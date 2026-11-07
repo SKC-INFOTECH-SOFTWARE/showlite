@@ -804,7 +804,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                                     SELECT wod.work_order_detail_id, wod.window_no, wod.width, wod.height, wod.location,
                                                                                         wod.description, wod.quantity AS order_qty,
                                                                                         wod.erection_pending, wod.glassfixing_pending, wod.completion_pending,
-                                                                                        wod.frame_dispatched, wod.glass_dispatched, wod.erection_dispatched,
+                                                                                        wod.frame_dispatched, wod.shutter_dispatched, wod.glass_dispatched, wod.erection_dispatched,
                                                                                         wod.glassfixing_dispatched, wod.completion_dispatched
                                                                                     FROM work_order_details wod
                                                                                     WHERE wod.work_order_id = ?
@@ -871,7 +871,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                                 SELECT wod.work_order_detail_id, wod.window_no, wod.width, wod.height, wod.location,
                                                                                     wod.description, wod.quantity AS order_qty,
                                                                                     wod.erection_pending, wod.glassfixing_pending, wod.completion_pending,
-                                                                                    wod.frame_dispatched, wod.glass_dispatched, wod.erection_dispatched,
+                                                                                    wod.frame_dispatched, wod.shutter_dispatched, wod.glass_dispatched, wod.erection_dispatched,
                                                                                     wod.glassfixing_dispatched, wod.completion_dispatched
                                                                                 FROM work_order_details wod
                                                                                 WHERE wod.work_order_id = ?

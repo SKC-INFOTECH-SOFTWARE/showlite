@@ -7,7 +7,7 @@ $alert_message = '';
 $alert_type = '';
 
 if (isset($_SESSION['alert_message'])) {
-    $alert_message = htmlspecialchars($_SESSION['alert_message']);
+    $alert_message = htmlspecialchars($_SESSION['alert_message'] ?? '');
     $alert_type = $_SESSION['alert_type'];
     unset($_SESSION['alert_message'], $_SESSION['alert_type']);
 }
@@ -562,7 +562,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                 <tbody>
                                                     <tr>
                                                         <td class="label-cell">Challan No <span class="text-danger">*</span></td>
-                                                        <td class="input-cell"><input type="text" class="form-control form-control-sm" name="challan_no" value="<?php echo htmlspecialchars($challan_data['challan_no']); ?>" autocomplete="off" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
+                                                        <td class="input-cell"><input type="text" class="form-control form-control-sm" name="challan_no" value="<?php echo htmlspecialchars($challan_data['challan_no'] ?? ''); ?>" autocomplete="off" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
                                                         <td class="label-cell">Client</td>
                                                         <td class="input-cell">
                                                             <?php if ($edit_mode): ?>
@@ -574,7 +574,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                     $result = $stmt->get_result();
                                                                     while ($row = $result->fetch_assoc()) {
                                                                         $selected = $challan_data['client_id'] == $row['client_id'] ? 'selected' : '';
-                                                                        echo "<option value='{$row['client_id']}' $selected>" . htmlspecialchars($row['name']) . "</option>";
+                                                                        echo "<option value='{$row['client_id']}' $selected>" . htmlspecialchars($row['name'] ?? '') . "</option>";
                                                                     }
                                                                     $stmt->close();
                                                                     ?>
@@ -601,7 +601,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                     ?>
                                                                 </select>
                                                             <?php else: ?>
-                                                                <input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars($challan_data['challan_for']); ?>" readonly>
+                                                                <input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars($challan_data['challan_for'] ?? ''); ?>" readonly>
                                                             <?php endif; ?>
                                                         </td>
                                                     </tr>
@@ -621,7 +621,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                         $result = $stmt->get_result();
                                                                         while ($row = $result->fetch_assoc()) {
                                                                             $selected = $challan_data['site_id'] == $row['site_id'] ? 'selected' : '';
-                                                                            echo "<option value='{$row['site_id']}' $selected>" . htmlspecialchars($row['site_name']) . "</option>";
+                                                                            echo "<option value='{$row['site_id']}' $selected>" . htmlspecialchars($row['site_name'] ?? '') . "</option>";
                                                                         }
                                                                         $stmt->close();
                                                                     }
@@ -649,7 +649,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                     ?>
                                                                 </select>
                                                             <?php else: ?>
-                                                                <input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars($challan_data['registration_no']); ?>" readonly>
+                                                                <input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars($challan_data['registration_no'] ?? ''); ?>" readonly>
                                                             <?php endif; ?>
                                                         </td>
                                                     </tr>
@@ -703,10 +703,10 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                             <?php foreach ($challan_details as $index => $detail): ?>
                                                                 <tr class="dynamic-row"<?php echo $edit_mode ? ' draggable="true"' : ''; ?>>
                                                                     <td class="row-number"<?php echo $edit_mode ? ' title="Drag to reorder"' : ''; ?>><?php echo $index + 1; ?></td>
-                                                                    <td><input type="text" class="location" name="location[]" value="<?php echo htmlspecialchars($detail['location']); ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
-                                                                    <td><input type="text" class="description" name="description[]" value="<?php echo htmlspecialchars($detail['description']); ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
+                                                                    <td><input type="text" class="location" name="location[]" value="<?php echo htmlspecialchars($detail['location'] ?? ''); ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
+                                                                    <td><input type="text" class="description" name="description[]" value="<?php echo htmlspecialchars($detail['description'] ?? ''); ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
                                                                     <td><input type="text" class="this_challan" name="this_challan[]" value="<?php echo number_format((float)$detail['this_challan'], 2); ?>" oninput="check_decimal(this);" maxlength="10" autocomplete="off" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
-                                                                    <td><input type="text" class="remarks" name="remarks[]" value="<?php echo htmlspecialchars($detail['remarks']); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
+                                                                    <td><input type="text" class="remarks" name="remarks[]" value="<?php echo htmlspecialchars($detail['remarks'] ?? ''); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
                                                                     <td class="text-center">
                                                                         <?php if ($edit_mode): ?>
                                                                             <button type="button" class="btn-remove" title="Remove row"><i class="fa-regular fa-trash-can"></i></button>
@@ -761,8 +761,8 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                     <?php if (!empty($packing_notes)): ?>
                                                                         <?php foreach ($packing_notes as $index => $note): ?>
                                                                             <tr class="packing-note-row">
-                                                                                <td><input type="text" style="font-size:14px !important;" name="note[]" class="note form-control form-control-sm" value="<?php echo htmlspecialchars($note['note']); ?>" maxlength="75" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
-                                                                                <td><input type="text" style="font-size:14px !important;" name="hsn[]" class="hsn form-control form-control-sm" value="<?php echo htmlspecialchars($note['hsn']); ?>" maxlength="20" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
+                                                                                <td><input type="text" style="font-size:14px !important;" name="note[]" class="note form-control form-control-sm" value="<?php echo htmlspecialchars($note['note'] ?? ''); ?>" maxlength="75" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
+                                                                                <td><input type="text" style="font-size:14px !important;" name="hsn[]" class="hsn form-control form-control-sm" value="<?php echo htmlspecialchars($note['hsn'] ?? ''); ?>" maxlength="20" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
                                                                                 <td class="text-center">
                                                                                     <?php if ($edit_mode): ?>
                                                                                         <button type="button" class="btn-remove" title="Remove row"><i class="fa-regular fa-trash-can"></i></button>
@@ -805,7 +805,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                     <?php endif; ?>
                                                     <a href="challan_print_scrap.php?challan_id=<?php echo $challan_id; ?>" target="_blank" rel="noopener" class="btn btn-primary action-btn"><i class="fa-solid fa-print"></i> Print</a>
                                                     <?php if ($is_latest_challan && can('challan_scrap', 'delete')): ?>
-                                                        <button type="button" class="btn btn-danger action-btn" id="delete_challan_btn" data-challan-no="<?php echo htmlspecialchars($challan_data['challan_no']); ?>"><i class="fa-regular fa-trash-can"></i> Delete</button>
+                                                        <button type="button" class="btn btn-danger action-btn" id="delete_challan_btn" data-challan-no="<?php echo htmlspecialchars($challan_data['challan_no'] ?? ''); ?>"><i class="fa-regular fa-trash-can"></i> Delete</button>
                                                     <?php endif; ?>
                                                     <?php if ($is_latest_challan): ?>
                                                         <a href="challan_details_scrap.php?id=<?php echo $challan_id; ?>&edit=true<?php echo $report_flag ? '&report=true' : ''; ?>" class="btn btn-warning action-btn"><i class="fa-regular fa-pen-to-square"></i> Edit Challan</a>
