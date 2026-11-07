@@ -2,6 +2,7 @@
 include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
+include "./config/direct_bill_helpers.php";
 
 // Bill No format: WC/<financial year range>/<3-digit sequence>, e.g. WC/26-27/001.
 // Same function/prefix as wo_bill_entry.php, and the query below isn't scoped by
@@ -41,6 +42,7 @@ function generate_bill_no($conn, $prefix = 'WC') {
 $alert_message = '';
 $alert_type = '';
 $challan_data = [];
+$client_state_codes = direct_bill_client_state_codes($conn);
 
 if (isset($_SESSION['alert_message'])) {
     $alert_message = htmlspecialchars($_SESSION['alert_message']);
@@ -53,12 +55,16 @@ if (!empty($_SESSION['temp_challan_data']['challan_ids'])) {
     // session's draft, so a page reload (or navigating away and back) doesn't silently
     // lose what was selected before Save was last clicked.
     $temp = $_SESSION['temp_challan_data'];
+    $challan_info = direct_bill_challan_info($conn, $temp['challan_ids']);
     foreach ($temp['challan_ids'] as $index => $challan_id) {
+        $info = $challan_info[(int)$challan_id] ?? [];
         $challan_data[] = [
             'challan_id' => $challan_id,
             'challan_no' => $temp['challan_no'][$index] ?? '',
             'challan_date' => $temp['challan_date'][$index] ?? '',
             'challan_sets' => $temp['challan_sets'][$index] ?? 0,
+            'challan_for' => $info['challan_for'] ?? '',
+            'link_text' => direct_bill_challan_link_text($info),
         ];
     }
 }
@@ -92,6 +98,14 @@ if (isset($_POST['submit'])) {
         $sgst_value = (float)$_POST['sgst_value'];
         $igst_value = (float)$_POST['igst_value'];
         $utgst_value = (float)$_POST['utgst_value'];
+
+        // GST split is decided by the GST switch (CGST + SGST, or IGST) and worked out here from the
+        // taxable value, not trusted from the browser.
+        $gst_rates = direct_bill_gst_rates($conn, ($_POST['gst_mode'] ?? '') === 'INTER');
+        $cgst_value = round($taxable_value_for_gst * $gst_rates['cgst'] / 100, 2);
+        $sgst_value = round($taxable_value_for_gst * $gst_rates['sgst'] / 100, 2);
+        $igst_value = round($taxable_value_for_gst * $gst_rates['igst'] / 100, 2);
+        $utgst_value = round($taxable_value_for_gst * $gst_rates['utgst'] / 100, 2);
         $direct_challan_total_sets = 0.0;
 
         $work_order_id = null;
@@ -137,8 +151,9 @@ if (isset($_POST['submit'])) {
                 ? $row_types[$index]
                 : 'ITEM';
 
-            $width = (int)($_POST['width'][$index] ?? 0);
-            $height = (int)($_POST['height'][$index] ?? 0);
+            // Width / height are free text (numbers, letters) and may be blank.
+            $width = direct_bill_clean_dim($_POST['width'][$index] ?? '');
+            $height = direct_bill_clean_dim($_POST['height'][$index] ?? '');
             $description = htmlspecialchars($_POST['description'][$index] ?? '');
             $unit_rate = (float)($_POST['unit_rate'][$index] ?? 0);
             $quantity = (float)($_POST['quantity'][$index] ?? 0);
@@ -152,15 +167,15 @@ if (isset($_POST['submit'])) {
                     $label = $row_type === 'DISCOUNT' ? 'Discount' : 'Additional charge';
                     throw new Exception("{$label} row #" . ($index + 1) . " is missing a description.");
                 }
-                $width = 0;
-                $height = 0;
+                $width = '';
+                $height = '';
                 $quantity = 1;
                 $unit_rate = 0;
                 $value = $row_type === 'DISCOUNT' ? -abs($value) : abs($value);
             }
 
             $stmt_details->bind_param(
-                "iddsddds",
+                "isssddds",
                 $bill_entry_id,
                 $width,
                 $height,
@@ -309,37 +324,80 @@ if (isset($_POST['submit'])) {
         /* Main action buttons (Add Row / Submit / Reset), matches wo_bill_entry.php pattern */
         .action-btn { font-size: 14px !important; padding: 8px 18px !important; border: none !important; border-radius: 5px !important; cursor: pointer !important; display: inline-flex !important; align-items: center !important; gap: 8px !important; }
 
-        /* Direct Challan modal: read-only Client/Site context strip */
-        .dc-context-bar { display: flex; gap: 12px; flex-wrap: wrap; background-color: #507596; border-radius: 8px; padding: 10px 16px; }
-        .dc-context-item { display: flex; flex-direction: column; gap: 2px; min-width: 140px; }
-        .dc-context-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.75); }
-        .dc-context-value { font-size: 14px; font-weight: 700; color: #ffffff; }
-
-        /* Direct Challan modal: Select Challan picker card */
-        .dc-picker-card { display: flex; gap: 16px; flex-wrap: wrap; background-color: #f7f9fa; border: 1px solid #dfe3e8; border-radius: 8px; padding: 14px 16px; }
-        .dc-picker-field { flex: 1 1 260px; min-width: 220px; }
-        .dc-picker-label { display: block; font-size: 12px; font-weight: 700; color: #495057; margin-bottom: 4px; }
-
-        /* Direct Challan modal: challan table - matches the main item table's look
-           (blue header, bordered cells) instead of rendering unstyled. */
-        #challanDetailsTable { width: 100% !important; border-collapse: collapse !important; }
-        #challanDetailsTable th, #challanDetailsTable td { border: 1px solid #dee2e6 !important; padding: 6px 8px !important; font-size: 13px !important; }
-        #challanDetailsTable th.text-center, #challanDetailsTable td.text-center { text-align: center !important; }
-        #challanDetailsTable th.text-start, #challanDetailsTable td.text-start { text-align: left !important; }
-        #challanDetailsTable th.text-end, #challanDetailsTable td.text-end { text-align: right !important; }
-        #challanDetailsTable thead th { background-color: #507596 !important; color: #ffffff !important; font-size: 13px !important; }
-        #challanDetailsTable tbody tr:nth-child(even) { background-color: #f8f9fa; }
-        #challanDetailsTable input { border: none !important; background: transparent !important; width: 100% !important; }
-        #challanDetailsTable .btn-remove { border: none !important; background: transparent !important; color: #dc3545 !important; cursor: pointer !important; }
-        #challanDetailsTable .empty-row td {
-            text-align: center !important;
-            color: #6c757d;
-            font-style: italic;
-            padding: 18px 8px !important;
+        /* ---------- Item table + summary table: one shared column grid ---------- */
+        /* Both tables use a fixed layout with the same column widths, and every number input in the
+           RATE / QTY / VALUE columns (items, charges, discounts, totals, taxes) has the same cell
+           padding, border and inner padding, so all figures end at exactly the same right edge. */
+        #workDetailsTable, .value-summary-table { table-layout: fixed !important; }
+        #workDetailsTable thead th.th-right { text-align: right !important; padding-right: 11px !important; }
+        #workDetailsTable thead th { padding-top: 4px; padding-bottom: 4px; }
+        #workDetailsTable tbody td { padding: 3px !important; }
+        #workDetailsTable tbody td.row-number { padding: 3px 0 !important; }
+        #dynamicRows td input[type="text"],
+        .value-summary-table .value-cell input {
+            box-sizing: border-box !important;
+            width: 100% !important;
+            height: 30px !important;
+            border: 1px solid #9da0a3 !important;
+            border-radius: 3px !important;
+            padding: 4px 8px !important;
+            margin: 0 !important;
+            background-clip: padding-box;
         }
+        #dynamicRows td input.unit_rate,
+        #dynamicRows td input.quantity,
+        #dynamicRows td input.value,
+        #dynamicRows td input.charge_value,
+        .value-summary-table .value-cell input { text-align: right !important; }
+        .value-summary-table .value-cell { padding: 3px !important; }
+        .value-summary-table .value-label { vertical-align: middle; }
+
+        /* GST switch: CGST + SGST  <->  IGST */
+        .gst-switch-wrap { display: inline-flex; align-items: center; gap: 10px; }
+        .gst-switch-wrap .gst-opt { font-size: 13px; font-weight: 600; color: #8a8f96; }
+        .gst-switch-wrap .gst-opt.active { color: #507596; font-weight: 700; }
+        .gst-switch-wrap .form-switch { padding: 0 !important; margin: 0 !important; min-height: 0; display: inline-flex; }
+        .gst-switch-wrap .form-check-input { float: none !important; margin: 0 !important; width: 2.6em; height: 1.3em; cursor: pointer; }
+        .gst-switch-wrap .form-check-input:checked { background-color: #507596 !important; border-color: #507596 !important; }
+        .gst-switch-wrap .form-check-input:disabled { cursor: not-allowed; opacity: .7; }
+
+        /* Challan numbers are links to the challan: no underline, ever. */
+        a.challan-link, a.challan-link:hover, a.challan-link:focus, a.challan-link:visited { text-decoration: none !important; }
+        a.challan-link { color: #0d6efd; font-weight: 600; }
+        a.challan-link:hover { color: #0a58ca; }
+
+        /* ---------- Direct Challan modal: same theme as the order-summary modals ---------- */
+        #challanModal .modal-content { border: none !important; border-radius: 6px !important; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25) !important; overflow: hidden; }
+        #challanModal .modal-header { background-color: #507596 !important; border-bottom: none !important; padding: 14px 20px !important; }
+        #challanModal .modal-title { color: #ffffff !important; font-size: 16px !important; font-weight: 700 !important; display: flex; align-items: center; gap: 8px; margin: 0 !important; }
+        #challanModal .modal-body { padding: 18px 20px !important; background-color: #fbfcfd !important; }
+        #challanModal .modal-footer { padding: 12px 20px !important; background-color: #fbfcfd !important; border-top: 1px solid #e9ecef !important; }
+        #challanModal .header-info-table { width: 100%; border: 1px solid #9da0a3 !important; table-layout: fixed; }
+        #challanModal .header-info-table td { border: 1px solid #9da0a3 !important; padding: 5px 8px !important; font-size: 14px !important; }
+        #challanModal .header-info-table td.label-cell { background-color: #f1f3f5 !important; font-weight: 700; font-size: 13px !important; }
+        #challanModal .header-info-table td.dc-value { background-color: #ffffff !important; font-weight: 600; }
+        #challanModal .dc-hint { font-size: 12px; color: #6c757d; margin: 6px 0 0 0; }
+        #challanModal .dc-section-title { font-size: 13px; font-weight: 700; color: #507596; margin: 14px 0 6px 0; text-transform: uppercase; letter-spacing: .03em; }
+        #challanDetailsTable { width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; border: 1px solid #9da0a3 !important; }
+        #challanDetailsTable th, #challanDetailsTable td { border: 1px solid #9da0a3 !important; padding: 6px 8px !important; font-size: 13px !important; vertical-align: middle; overflow-wrap: anywhere; }
+        #challanDetailsTable thead th { background-color: #507596 !important; color: #ffffff !important; text-align: center; }
+        #challanDetailsTable th.text-end, #challanDetailsTable td.text-end { text-align: right !important; }
+        #challanDetailsTable th.text-start, #challanDetailsTable td.text-start { text-align: left !important; }
+        #challanDetailsTable th.text-center, #challanDetailsTable td.text-center { text-align: center !important; }
+        #challanDetailsTable tbody tr:nth-child(even) { background-color: rgba(0, 0, 0, 0.05); }
+        #challanDetailsTable tbody tr:hover { background-color: rgba(0, 0, 0, 0.1); }
+        #challanDetailsTable input.this_challan { border: none !important; background: transparent !important; width: 100% !important; text-align: right !important; padding: 0 !important; }
+        #challanDetailsTable .btn-remove { border: none !important; background: transparent !important; color: #dc3545 !important; cursor: pointer !important; }
+        #challanDetailsTable .empty-row td { text-align: center !important; color: #6c757d; font-style: italic; padding: 18px 8px !important; }
         #challanDetailsTable tfoot td { background-color: #507596 !important; color: #ffffff !important; }
-        #challanDetailsTable tfoot td.value-label { text-align: right !important; font-size: 14px !important; }
-        #challanDetailsTable tfoot td input { background-color: #ffffff !important; color: #000 !important; padding: 4px 8px !important; border-radius: 4px !important; text-align: right !important; font-weight: 700 !important; }
+        #challanDetailsTable tfoot td.value-label { text-align: right !important; font-size: 14px !important; font-weight: 700; }
+        #challanDetailsTable tfoot td input { background-color: #ffffff !important; color: #000 !important; padding: 4px 8px !important; border: 1px solid #9da0a3 !important; border-radius: 3px !important; text-align: right !important; font-weight: 700 !important; width: 100% !important; box-sizing: border-box; }
+
+        /* Connected challans card (direct_bill_details.php) */
+        #connectedChallansTable { width: 100%; table-layout: fixed; border-collapse: collapse; border: 1px solid #9da0a3; }
+        #connectedChallansTable th, #connectedChallansTable td { border: 1px solid #9da0a3 !important; padding: 6px 8px !important; font-size: 14px !important; overflow-wrap: anywhere; }
+        #connectedChallansTable thead th { background-color: #507596 !important; color: #fff !important; text-align: center; }
+        #connectedChallansTable tfoot td { background-color: #507596 !important; color: #fff !important; font-weight: 700; }
 
         /* Focus / full-screen mode: hides the sidebar so the form gets full width */
         body.wo-full-screen .app-sidebar {
@@ -426,14 +484,14 @@ if (isset($_POST['submit'])) {
                                                     <td class="label-cell">Direct Order No. <span class="text-danger">*</span></td>
                                                     <td><input style="font-size: 14px !important;" type="text" class="form-control form-control-sm" id="direct_order_no" name="direct_order_no" value="" autocomplete="off" required></td>
                                                     <td colspan="2">
-                                                        <button type="button" id="direct_challan_btn" class="btn btn-primary action-btn w-100 justify-content-center"><i class="fa-solid fa-truck"></i> DIRECT CHALLAN</button>
+                                                        <button type="button" id="direct_challan_btn" class="btn btn-primary action-btn w-100 justify-content-center"><i class="fa-solid fa-truck"></i> DIRECT CHALLAN <span class="badge bg-light text-dark" id="dc_count"><?php echo count($challan_data); ?></span></button>
                                                     </td>
                                                 </tr>
                                             </tbody>
                                         </table>
                                     </div>
                                     <div class="card-body">
-                                        <div class="d-flex gap-2 mb-2">
+                                        <div class="d-flex gap-2 mb-2 justify-content-end">
                                             <button type="button" id="addChargeRow" class="btn btn-charges action-btn"><i class="fa-solid fa-plus"></i> Additional Charges</button>
                                             <button type="button" id="addDiscountRow" class="btn btn-discount action-btn"><i class="fa-solid fa-minus"></i> Discount</button>
                                         </div>
@@ -442,13 +500,13 @@ if (isset($_POST['submit'])) {
                                                 <thead>
                                                     <tr>
                                                         <th style="width:3%;">#</th>
-                                                        <th style="width:12%;">WIDTH (MM)</th>
+                                                        <th style="width:8%;">WIDTH <span style="text-transform:none;">(mm)</span></th>
                                                         <th style="width:3%;">X</th>
-                                                        <th style="width:12%;">HEIGHT (MM)</th>
-                                                        <th style="width:30%;">DESCRIPTION</th>
-                                                        <th style="width:12%;">RATE (Rs.)</th>
-                                                        <th style="width:12%;">QTY (Sets)</th>
-                                                        <th style="width:13%;">VALUE (Rs.)</th>
+                                                        <th style="width:8%;">HEIGHT <span style="text-transform:none;">(mm)</span></th>
+                                                        <th style="width:38%;">DESCRIPTION</th>
+                                                        <th class="th-right" style="width:12%;">RATE (Rs.)</th>
+                                                        <th class="th-right" style="width:12%;">QTY (Sets)</th>
+                                                        <th class="th-right" style="width:13%;">VALUE (Rs.)</th>
                                                         <th style="width:3%;">
                                                             <button type="button" id="addRow" class="btn-add" title="Add row"><i class="fa-solid fa-plus"></i></button>
                                                         </th>
@@ -457,9 +515,9 @@ if (isset($_POST['submit'])) {
                                                 <tbody id="dynamicRows">
                                                         <tr class="dynamic-row item-row">
                                                             <td class="row-number text-center">1</td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important;" class="width" name="width[]" maxlength="10" oninput="check_integer(this);" required></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important;" class="width" name="width[]" maxlength="20" autocomplete="off"></td>
                                                             <td class="text-center">X</td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important;" class="height" name="height[]" maxlength="10" oninput="check_integer(this);" required></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important;" class="height" name="height[]" maxlength="20" autocomplete="off"></td>
                                                             <td><textarea style="width: 100% !important; font-size:14px !important;" class="description" name="description[]" rows="1"></textarea></td>
                                                             <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" step="0.01" class="unit_rate" name="unit_rate[]" maxlength="10" oninput="check_decimal(this);" required></td>
                                                             <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" class="quantity" name="quantity[]" maxlength="10" oninput="check_decimal(this);" required></td>
@@ -475,10 +533,10 @@ if (isset($_POST['submit'])) {
                                         <table class="value-summary-table">
                                             <colgroup>
                                                 <col style="width:3%">
-                                                <col style="width:12%">
+                                                <col style="width:8%">
                                                 <col style="width:3%">
-                                                <col style="width:12%">
-                                                <col style="width:30%">
+                                                <col style="width:8%">
+                                                <col style="width:38%">
                                                 <col style="width:12%">
                                                 <col style="width:12%">
                                                 <col style="width:13%">
@@ -518,6 +576,21 @@ if (isset($_POST['submit'])) {
                                                 $utgst = $row_bill_tax['utgst'] ?? 0;
                                                 $utgst_desc = $row_bill_tax['utgst_desc'] ?? '';
                                                 ?>
+                                                <tr id="gst_switch_row">
+                                                    <td colspan="7" class="value-label">
+                                                        <span class="gst-switch-wrap">
+                                                            <span>GST Type :</span>
+                                                            <span class="gst-opt" id="gst_opt_intra">CGST + SGST</span>
+                                                            <span class="form-check form-switch">
+                                                                <input class="form-check-input" type="checkbox" role="switch" id="gst_switch" aria-label="Switch between CGST + SGST and IGST"  >
+                                                            </span>
+                                                            <span class="gst-opt" id="gst_opt_inter">IGST</span>
+                                                        </span>
+                                                        <input type="hidden" name="gst_mode" id="gst_mode" value="INTRA">
+                                                    </td>
+                                                    <td></td>
+                                                    <td></td>
+                                                </tr>
                                                 <tr id="cgst_row" style="display: <?php echo $cgst ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="7" class="value-label"><?php echo htmlspecialchars($cgst_desc); ?></td>
                                                     <td class="value-cell"><input type="text" id="cgst_value" name="cgst_value" value="" readonly></td>
@@ -572,40 +645,53 @@ if (isset($_POST['submit'])) {
                                     </div>
                                 </div>
                                 <div class="modal fade" id="challanModal" tabindex="-1" aria-labelledby="challanModalLabel" aria-hidden="true">
-                                    <div class="modal-dialog modal-lg">
+                                    <div class="modal-dialog modal-xl">
                                         <div class="modal-content">
                                             <div class="modal-header">
-                                                <h5 class="modal-title" id="challanModalLabel">Select Direct Challans</h5>
-                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                <h5 class="modal-title" id="challanModalLabel"><i class="fa-solid fa-truck"></i> Select Direct Challans</h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                                             </div>
                                             <div class="modal-body">
-                                                <div class="dc-context-bar mb-2">
-                                                    <div class="dc-context-item">
-                                                        <span class="dc-context-label">Client</span>
-                                                        <span class="dc-context-value" id="dc_ctx_client">—</span>
-                                                    </div>
-                                                    <div class="dc-context-item">
-                                                        <span class="dc-context-label">Site</span>
-                                                        <span class="dc-context-value" id="dc_ctx_site">—</span>
-                                                    </div>
-                                                </div>
-                                                <div class="dc-picker-card mb-2">
-                                                    <div class="dc-picker-field">
-                                                        <label class="dc-picker-label" for="challan_select">Select Challan</label>
-                                                        <select class="form-select form-select-sm" id="challan_select">
-                                                            <option value="">Select Challan</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
+                                                <table class="header-info-table mb-2">
+                                                    <tbody>
+                                                        <tr>
+                                                            <td class="label-cell" style="width:10%;">Client</td>
+                                                            <td class="dc-value" style="width:40%;" id="dc_ctx_client">—</td>
+                                                            <td class="label-cell" style="width:10%;">Site</td>
+                                                            <td class="dc-value" id="dc_ctx_site">—</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td class="label-cell">Select Challan</td>
+                                                            <td colspan="3">
+                                                                <select class="form-select form-select-sm" id="challan_select">
+                                                                    <option value="">Select Challan</option>
+                                                                </select>
+                                                            </td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                                <p class="dc-hint">Challans of this client and site that are not billed yet. Each line shows: Challan No — Date — what the challan is for — reference / linked work order — sets.</p>
+                                                <div class="dc-section-title">Selected challans</div>
                                                 <div class="modal-table-container">
                                                     <table id="challanDetailsTable">
+                                                        <colgroup>
+                                                            <col style="width:4%">
+                                                            <col style="width:17%">
+                                                            <col style="width:11%">
+                                                            <col style="width:26%">
+                                                            <col style="width:22%">
+                                                            <col style="width:12%">
+                                                            <col style="width:8%">
+                                                        </colgroup>
                                                         <thead>
                                                             <tr>
-                                                                <th class="text-center" style="width:5%;">#</th>
-                                                                <th class="text-start" style="width:35%;">Challan No</th>
-                                                                <th class="text-center" style="width:30%;">Date</th>
-                                                                <th class="text-end" style="width:20%;">This Challan</th>
-                                                                <th class="text-center" style="width:10%;">Action</th>
+                                                                <th class="text-center">#</th>
+                                                                <th class="text-start">Challan No</th>
+                                                                <th class="text-center">Date</th>
+                                                                <th class="text-start">Challan For</th>
+                                                                <th class="text-start">Reference / Linked To</th>
+                                                                <th class="text-end">This Challan (Sets)</th>
+                                                                <th class="text-center">Action</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody id="challanDynamicRows">
@@ -613,23 +699,27 @@ if (isset($_POST['submit'])) {
                                                                 <?php foreach ($challan_data as $index => $challan): ?>
                                                                     <tr class="challan-dynamic-row">
                                                                         <td class="challan-row-number text-center"><?php echo $index + 1; ?></td>
-                                                                        <td class="text-start"><input type="text" style="width: 100% !important; font-size:14px !important;" class="challan_no" name="challan_no[]" value="<?php echo htmlspecialchars($challan['challan_no']); ?>" readonly></td>
-                                                                        <td class="text-center"><input type="date" style="width: 100% !important; font-size:14px !important;" class="challan_date" name="challan_date[]" value="<?php echo htmlspecialchars($challan['challan_date']); ?>" readonly></td>
-                                                                        <td class="text-end"><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" class="this_challan" name="challan_sets[]" value="<?php echo htmlspecialchars(number_format($challan['challan_sets'], 2)); ?>" readonly></td>
-                                                                        <td class="text-center"><button type="button" class="btn-remove" title="Remove row"><i class="fa-regular fa-trash-can"></i></button></td>
-                                                                        <td style="display:none;"><input type="hidden" class="challan_id" name="challan_id[]" value="<?php echo htmlspecialchars($challan['challan_id']); ?>"></td>
+                                                                        <td class="text-start">
+                                                                            <a class="challan-link" href="challan_details.php?id=<?php echo (int)$challan['challan_id']; ?>" target="_blank" rel="noopener"><?php echo htmlspecialchars($challan['challan_no']); ?></a>
+                                                                            <input type="hidden" class="challan_no" name="challan_no[]" value="<?php echo htmlspecialchars($challan['challan_no']); ?>">
+                                                                        </td>
+                                                                        <td class="text-center"><?php echo $challan['challan_date'] ? date('d/m/Y', strtotime($challan['challan_date'])) : ''; ?><input type="hidden" class="challan_date" name="challan_date[]" value="<?php echo htmlspecialchars($challan['challan_date']); ?>"></td>
+                                                                        <td class="text-start"><?php echo htmlspecialchars($challan['challan_for'] ?: '—'); ?></td>
+                                                                        <td class="text-start"><?php echo htmlspecialchars($challan['link_text'] ?: '—'); ?></td>
+                                                                        <td class="text-end"><input type="text" class="this_challan" name="challan_sets[]" value="<?php echo htmlspecialchars(number_format((float)$challan['challan_sets'], 2, '.', '')); ?>" readonly></td>
+                                                                        <td class="text-center"><button type="button" class="btn-remove" title="Remove challan"><i class="fa-regular fa-trash-can"></i></button><input type="hidden" class="challan_id" name="challan_id[]" value="<?php echo htmlspecialchars($challan['challan_id']); ?>"></td>
                                                                     </tr>
                                                                 <?php endforeach; ?>
                                                             <?php else: ?>
                                                                 <tr class="empty-row">
-                                                                    <td colspan="5">No challans added yet — pick one above to add it here.</td>
+                                                                    <td colspan="7">No challans added yet — pick one above to add it here.</td>
                                                                 </tr>
                                                             <?php endif; ?>
                                                         </tbody>
                                                         <tfoot>
-                                                            <tr class="grand-total">
-                                                                <td colspan="3" class="value-label">Total This Challan</td>
-                                                                <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important; color:#000 !important; background-color:#fff !important;" id="challan_total_sets" name="challan_total_sets" value="" readonly></td>
+                                                            <tr>
+                                                                <td colspan="5" class="value-label">Total This Challan</td>
+                                                                <td><input type="text" id="challan_total_sets" name="challan_total_sets" value="" readonly></td>
                                                                 <td></td>
                                                             </tr>
                                                         </tfoot>
@@ -658,6 +748,57 @@ if (isset($_POST['submit'])) {
 
             // ---------- Focus / full-screen mode (hides sidebar) ----------
 
+            // ---------- Challan picker helpers ----------
+            function dcFormatDate(d) {
+                if (!d) return '';
+                var p = String(d).split('-');
+                return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : d;
+            }
+            // "WC/26-27/030 — 04/11/2026 — <what it is> — Ref: .. | W.O.: .. — 5.00 sets"
+            function dcOptionLabel(c) {
+                var parts = [c.challan_no, c.challan_date_formatted || dcFormatDate(c.challan_date)];
+                if (c.challan_for) parts.push(c.challan_for);
+                if (c.link_text) parts.push(c.link_text);
+                parts.push(parseFloat(c.this_challan || 0).toFixed(2) + ' sets');
+                return parts.join(' — ');
+            }
+            function dcBuildOption(c) {
+                return $('<option>').val(c.challan_id)
+                    .attr('data-no', c.challan_no)
+                    .attr('data-date', c.challan_date)
+                    .attr('data-for', c.challan_for || '')
+                    .attr('data-link', c.link_text || '')
+                    .attr('data-this-challan', c.this_challan)
+                    .text(dcOptionLabel(c));
+            }
+            // One row of the "selected challans" table. The challan number is a link (new tab) to the challan.
+            function dcBuildRow(c) {
+                var $tr = $('<tr class="challan-dynamic-row">');
+                $tr.append($('<td class="challan-row-number text-center">'));
+                $tr.append($('<td class="text-start">').append(
+                    $('<a class="challan-link" target="_blank" rel="noopener">').attr('href', 'challan_details.php?id=' + encodeURIComponent(c.challan_id)).text(c.challan_no),
+                    $('<input type="hidden" class="challan_no" name="challan_no[]">').val(c.challan_no)
+                ));
+                $tr.append($('<td class="text-center">').text(dcFormatDate(c.challan_date)).append(
+                    $('<input type="hidden" class="challan_date" name="challan_date[]">').val(c.challan_date)
+                ));
+                $tr.append($('<td class="text-start">').text(c.challan_for || '—'));
+                $tr.append($('<td class="text-start">').text(c.link_text || '—'));
+                $tr.append($('<td class="text-end">').append(
+                    $('<input type="text" class="this_challan" name="challan_sets[]" readonly>').val(parseFloat(c.this_challan || 0).toFixed(2))
+                ));
+                $tr.append($('<td class="text-center">').append(
+                    $('<button type="button" class="btn-remove" title="Remove challan"><i class="fa-regular fa-trash-can"></i></button>'),
+                    $('<input type="hidden" class="challan_id" name="challan_id[]">').val(c.challan_id)
+                ));
+                return $tr;
+            }
+            function dcEmptyRow() {
+                return '<tr class="empty-row"><td colspan="7">No challans added yet — pick one above to add it here.</td></tr>';
+            }
+            function dcRefreshCount() {
+                $('#dc_count').text($('.challan-dynamic-row').length);
+            }
             // DIRECT CHALLAN only makes sense once both Client and Site are picked
             // (challans are looked up by that pair) - keep the button disabled until
             // then instead of only warning after the click.
@@ -716,79 +857,63 @@ if (isset($_POST['submit'])) {
                     }
                     fillDirectChallanContextBar();
                     $('#challanModal').modal('show');
+                    loadEligibleChallans();
+                });
+
+                // Fills the picker with this client + site's unbilled challans, minus the ones already
+                // added in the table below (so the same challan can't be added twice).
+                function loadEligibleChallans() {
+                    var client_id = $('#client_id').val();
+                    var site_id = $('#site_id').val();
+                    if (!client_id || !site_id) return;
                     $.ajax({
                         url: 'get_direct_challans.php',
                         type: 'POST',
                         data: { client_id: client_id, site_id: site_id },
                         dataType: 'json',
                         success: function(data) {
-                            $('#challan_select').html('<option value="">Select Challan</option>');
-                            // Exclude challans already staged in this session's challan table
-                            // (session-restored on page load, or added earlier this session)
-                            // so the same challan can't be added twice.
-                            var alreadyStaged = $('.challan_id').map(function() { return $(this).val(); }).get();
-                            var eligible = data.filter(function(challan) {
-                                return !alreadyStaged.includes(challan.challan_id.toString());
-                            });
-                            if (eligible.length === 0) {
-                                $('#challan_select').append('<option value="">No eligible challans found</option>');
-                            } else {
-                                $.each(eligible, function(index, challan) {
-                                    $('#challan_select').append('<option value="' + challan.challan_id + '" data-no="' + challan.challan_no + '" data-date="' + challan.challan_date + '" data-this-challan="' + challan.this_challan + '">' + challan.challan_no + ' (' + challan.challan_date + ')</option>');
-                                });
+                            var $sel = $('#challan_select').empty().append('<option value="">Select Challan</option>');
+                            var staged = $('.challan_id').map(function() { return String($(this).val()); }).get();
+                            var eligible = (data || []).filter(function(c) { return c && c.challan_id && staged.indexOf(String(c.challan_id)) === -1; });
+                            if (!eligible.length) {
+                                $sel.empty().append('<option value="">No eligible challans found</option>');
+                                return;
                             }
+                            eligible.forEach(function(c) { $sel.append(dcBuildOption(c)); });
                         },
                         error: function(xhr, status, error) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Failed to load challans',
-                                text: error
-                            });
+                            Swal.fire({ icon: 'error', title: 'Failed to load challans', text: error });
                         }
                     });
-                });
+                }
 
                 $('#challan_select').change(function() {
                     var selected = $(this).find('option:selected');
                     var challan_id = $(this).val();
                     if (!challan_id) return;
-                    var challan_no = selected.data('no');
-                    var challan_date = selected.data('date');
-                    var this_challan = parseFloat(selected.data('this-challan') || 0).toFixed(2);
-                    var rowCount = $('.challan-dynamic-row').length + 1;
+                    var c = {
+                        challan_id: challan_id,
+                        challan_no: selected.attr('data-no'),
+                        challan_date: selected.attr('data-date'),
+                        challan_for: selected.attr('data-for'),
+                        link_text: selected.attr('data-link'),
+                        this_challan: selected.attr('data-this-challan')
+                    };
 
-                    var isDuplicate = false;
-                    $('.challan-dynamic-row').each(function() {
-                        if ($(this).find('.challan_id').val() === challan_id.toString()) {
-                            isDuplicate = true;
-                        }
-                    });
+                    var isDuplicate = $('.challan-dynamic-row .challan_id').filter(function() { return String($(this).val()) === String(challan_id); }).length > 0;
                     if (isDuplicate) {
-                        Swal.fire({
-                            icon: 'warning',
-                            title: 'Already added',
-                            text: 'Challan ' + challan_no + ' is already added.'
-                        });
+                        Swal.fire({ icon: 'warning', title: 'Already added', text: 'Challan ' + c.challan_no + ' is already added.' });
                         $(this).val('');
                         return;
                     }
 
                     $('#challanDynamicRows .empty-row').remove();
-                    $('#challanDynamicRows').append(
-                        '<tr class="challan-dynamic-row">' +
-                        '<td class="challan-row-number text-center">' + rowCount + '</td>' +
-                        '<td class="text-start"><input type="text" style="width: 100% !important; font-size:14px !important;" class="challan_no" name="challan_no[]" value="' + challan_no + '" readonly></td>' +
-                        '<td class="text-center"><input type="date" style="width: 100% !important; font-size:14px !important;" class="challan_date" name="challan_date[]" value="' + challan_date + '" readonly></td>' +
-                        '<td class="text-end"><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" class="this_challan" name="challan_sets[]" value="' + this_challan + '" readonly></td>' +
-                        '<td class="text-center"><button type="button" class="btn-remove" title="Remove row"><i class="fa-regular fa-trash-can"></i></button></td>' +
-                        '<td style="display:none;"><input type="hidden" class="challan_id" name="challan_id[]" value="' + challan_id + '"></td>' +
-                        '</tr>'
-                    );
+                    $('#challanDynamicRows').append(dcBuildRow(c));
+                    updateChallanRowNumbers();
                     updateChallanTotal();
                     $(this).val('');
                     $(this).find('option[value="' + challan_id + '"]').remove();
                 });
-
                 $('#addRow').click(function() {
                     var row = $('.dynamic-row.item-row').first().clone();
                     row.find('input, textarea').not('.row_type').val('');
@@ -879,40 +1004,10 @@ if (isset($_POST['submit'])) {
                     updateChallanRowNumbers();
                     updateChallanTotal();
                     if ($('.challan-dynamic-row').length === 0) {
-                        $('#challanDynamicRows').html('<tr class="empty-row"><td colspan="5">No challans added yet — pick one above to add it here.</td></tr>');
+                        $('#challanDynamicRows').html(dcEmptyRow());
                     }
-                    var client_id = $('#client_id').val();
-                    var site_id = $('#site_id').val();
-                    if (client_id && site_id) {
-                        $.ajax({
-                            url: 'get_direct_challans.php',
-                            type: 'POST',
-                            data: { client_id: client_id, site_id: site_id },
-                            dataType: 'json',
-                            success: function(data) {
-                                $('#challan_select').html('<option value="">Select Challan</option>');
-                                if (data.length === 0) {
-                                    $('#challan_select').append('<option value="">No eligible challans found</option>');
-                                } else {
-                                    var selectedChallans = $('.challan_id').map(function() { return $(this).val(); }).get();
-                                    $.each(data, function(index, challan) {
-                                        if (!selectedChallans.includes(challan.challan_id.toString())) {
-                                            $('#challan_select').append('<option value="' + challan.challan_id + '" data-no="' + challan.challan_no + '" data-date="' + challan.challan_date + '" data-this-challan="' + challan.this_challan + '">' + challan.challan_no + ' (' + challan.challan_date + ')</option>');
-                                        }
-                                    });
-                                }
-                            },
-                            error: function(xhr, status, error) {
-                                Swal.fire({
-                                    icon: 'error',
-                                    title: 'Failed to load challans',
-                                    text: error
-                                });
-                            }
-                        });
-                    }
+                    loadEligibleChallans();
                 });
-
                 $(document).on('input', '.quantity, .unit_rate', function() {
                     var row = $(this).closest('.dynamic-row');
                     var quantity = parseFloat(row.find('.quantity').val()) || 0;
@@ -1070,10 +1165,13 @@ if (isset($_POST['submit'])) {
                 var taxable_value = subtotal_value;
                 $('#taxable_value_for_gst').val(taxable_value.toFixed(2));
 
-                var cgst = <?php echo json_encode($cgst); ?> || 0;
-                var sgst = <?php echo json_encode($sgst); ?> || 0;
-                var igst = <?php echo json_encode($igst); ?> || 0;
-                var utgst = <?php echo json_encode($utgst); ?> || 0;
+                var inter = gstIsInter();
+                var igstRate = taxMaster.igst > 0 ? taxMaster.igst : (taxMaster.cgst + taxMaster.sgst);
+                var cgst = inter ? 0 : taxMaster.cgst;
+                var sgst = inter ? 0 : taxMaster.sgst;
+                var igst = inter ? igstRate : 0;
+                var utgst = inter ? 0 : taxMaster.utgst;
+                applyGstSwitchUi();
 
                 var cgst_value = taxable_value * (cgst / 100);
                 var sgst_value = taxable_value * (sgst / 100);
@@ -1095,9 +1193,45 @@ if (isset($_POST['submit'])) {
                     total_sets += parseFloat($(this).find('.this_challan').val()) || 0;
                 });
                 $('#challan_total_sets').val(total_sets.toFixed(2));
+                dcRefreshCount();
             }
 
+            // ---------- GST switch: CGST + SGST  <->  IGST ----------
+            var gstStates = <?php echo json_encode($client_state_codes ?: new stdClass()); ?>;
+            var taxMaster = {
+                cgst: parseFloat(<?php echo json_encode((float)$cgst); ?>) || 0,
+                sgst: parseFloat(<?php echo json_encode((float)$sgst); ?>) || 0,
+                igst: parseFloat(<?php echo json_encode((float)$igst); ?>) || 0,
+                utgst: parseFloat(<?php echo json_encode((float)$utgst); ?>) || 0
+            };
+            function gstIsInter() { return $('#gst_switch').is(':checked'); }
+            function gstDefaultInterForClient() {
+                var sc = String(gstStates[$('#client_id').val()] || '').trim();
+                return !(sc === '' || sc === '19');
+            }
+            // Shows only the tax rows that apply and keeps the hidden mode field in step with the switch.
+            function applyGstSwitchUi() {
+                var inter = gstIsInter();
+                $('#gst_mode').val(inter ? 'INTER' : 'INTRA');
+                $('#gst_opt_intra').toggleClass('active', !inter);
+                $('#gst_opt_inter').toggleClass('active', inter);
+                var igstRate = taxMaster.igst > 0 ? taxMaster.igst : (taxMaster.cgst + taxMaster.sgst);
+                $('#cgst_row').toggle(!inter && taxMaster.cgst > 0);
+                $('#sgst_row').toggle(!inter && taxMaster.sgst > 0);
+                $('#igst_row').toggle(inter && igstRate > 0);
+                $('#utgst_row').toggle(!inter && taxMaster.utgst > 0);
+            }
+            $('#gst_switch').on('change', function() { applyGstSwitchUi(); updateTotals(); });
+            // A different client can mean a different GST type: re-pick the default (still switchable by hand).
+            $('#client_id').on('change', function() {
+                $('#gst_switch').prop('checked', gstDefaultInterForClient());
+                updateTotals();
+            });
+
+            $('#gst_switch').prop('checked', gstDefaultInterForClient());
             updateTotals();
+            updateChallanRowNumbers();
+            updateChallanTotal();
             <?php if (!empty($challan_data)): ?>
                 updateChallanTotal();
             <?php endif; ?>

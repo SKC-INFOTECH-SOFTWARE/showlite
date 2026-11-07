@@ -74,7 +74,9 @@ if ($_GET['bill_entry_id']) {
                 be.taxable_value_for_gst AS taxable_value_for_gst,
                 be.cgst_value AS cgst_value,
                 be.sgst_value AS sgst_value,
-                (be.taxable_value_for_gst + be.cgst_value + be.sgst_value) AS total_taxable_value,
+                be.igst_value AS igst_value,
+                be.utgst_value AS utgst_value,
+                (be.taxable_value_for_gst + be.cgst_value + be.sgst_value + be.igst_value + be.utgst_value) AS total_taxable_value,
                 be.note_line_1,
                 be.note_line_2,
                 be.note_line_3,
@@ -93,6 +95,15 @@ if ($_GET['bill_entry_id']) {
     $result1 = $stmt1->get_result();
     $bill_entry = $result1->fetch_assoc();
     $stmt1->close();
+
+    // A bill with IGST prints one IGST line; any other prints CGST + SGST.
+    // (A bill saved before the GST switch existed may hold CGST, SGST and IGST together: it keeps the
+    // CGST + SGST layout and total it always printed.)
+    $is_igst_bill = (float)($bill_entry['igst_value'] ?? 0) > 0
+        && (float)($bill_entry['cgst_value'] ?? 0) == 0 && (float)($bill_entry['sgst_value'] ?? 0) == 0;
+    $bill_entry['total_taxable_value'] = (float)$bill_entry['taxable_value_for_gst']
+        + ($is_igst_bill ? (float)$bill_entry['igst_value'] : (float)$bill_entry['cgst_value'] + (float)$bill_entry['sgst_value'] + (float)$bill_entry['utgst_value']);
+    $igst_rate_shown = ((float)($tax_details['igst'] ?? 0) > 0) ? $tax_details['igst'] : ((float)($tax_details['cgst'] ?? 0) + (float)($tax_details['sgst'] ?? 0));
 
 
     // ====================================================================================================
@@ -464,8 +475,9 @@ if ($_GET['bill_entry_id']) {
                 <?php
                 $i = 0;
                 foreach ($bill_entry_details as $detail) {
-                    $width = (int)$detail['width'];
-                    $height = (int)$detail['height'];
+                    // Width / height are free text and may be blank.
+                    $width = htmlspecialchars(((string)$detail['width'] === '0') ? '' : (string)$detail['width']);
+                    $height = htmlspecialchars(((string)$detail['height'] === '0') ? '' : (string)$detail['height']);
                     $description = $detail['description'];
                     // Additional-charge/discount rows carry only a description and amount
                     // (stored width/height/rate = 0, qty = 1), so they get no item number and
@@ -484,7 +496,7 @@ if ($_GET['bill_entry_id']) {
                         </div>
                         <div style="width: 14%; text-align: center; border-left: 1px solid #cdd1cd;">
                             <p style="font-size: 10.5px; margin-top: 15px;">
-                                <?php if ($is_item_row): ?><?php echo $width; ?>&nbsp;&nbsp;X&nbsp;&nbsp;<?php echo $height; ?><?php endif; ?>
+                                <?php if ($is_item_row && ($width !== '' || $height !== '')): ?><?php echo $width; ?>&nbsp;&nbsp;X&nbsp;&nbsp;<?php echo $height; ?><?php endif; ?>
                             </p>
                         </div>
                         <div style="width: 39%; text-align: left; border-left: 1px solid #cdd1cd;">
@@ -536,17 +548,18 @@ if ($_GET['bill_entry_id']) {
                     <div style="width: 14%; text-align: center; border-left: 1px solid #00000000;"></div>
                     <div style="width: 39%; text-align: right; border-left: 1px solid #00000000;"></div>
                     <div style="width: 26%; text-align: left;">
-                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px;">
-                            CGST @ <?php echo $tax_details['cgst']; ?>%
+                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px;<?php echo $is_igst_bill ? ' border-bottom: 1px solid #333333;' : ''; ?>">
+                            <?php if ($is_igst_bill): ?>IGST @ <?php echo $igst_rate_shown; ?>%<?php else: ?>CGST @ <?php echo $tax_details['cgst']; ?>%<?php endif; ?>
                         </p>
                     </div>
-                    <div style="width: 1%; text-align: center;"></div>
+                    <div style="width: 1%; text-align: center;"><?php if ($is_igst_bill): ?><p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px; border-bottom: 1px solid #333333;">&nbsp;</p><?php endif; ?></div>
                     <div style="width: 13%; text-align: right;">
-                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;">
-                            <?php echo number_format(round($bill_entry['cgst_value'])); ?>
+                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;<?php echo $is_igst_bill ? ' border-bottom: 1px solid #333333;' : ''; ?>">
+                            <?php echo number_format(round($is_igst_bill ? $bill_entry['igst_value'] : $bill_entry['cgst_value'])); ?>
                         </p>
                     </div>
                 </div>
+                <?php if (!$is_igst_bill): ?>
                 <div style="display: flex;">
                     <div style="width: 7%; margin-top: 5px; text-align: center;"></div>
                     <div style="width: 14%; text-align: center; border-left: 1px solid #00000000;"></div>
@@ -565,6 +578,7 @@ if ($_GET['bill_entry_id']) {
                         </p>
                     </div>
                 </div>
+                <?php endif; ?>
                 <div style="display: flex;">
                     <div style="width: 7%; margin-top: 5px; text-align: center;"></div>
                     <div style="width: 14%; text-align: center; border-left: 1px solid #00000000;"></div>
