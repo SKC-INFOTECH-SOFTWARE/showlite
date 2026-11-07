@@ -2,6 +2,7 @@
 include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
+include "./config/format_helpers.php";
 
 // Session messages
 $alert_message = isset($_SESSION['alert_message']) ? htmlspecialchars($_SESSION['alert_message']) : '';
@@ -457,7 +458,7 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                                                         echo "<td>X</td>";
                                                         echo "<td>" . (int)$row['height'] . "</td>";
                                                         echo "<td>" . htmlspecialchars($row['description']) . "</td>";
-                                                        echo "<td>" . number_format($row['unit_rate']) . "</td>";
+                                                        echo "<td>" . inr_format($row['unit_rate']) . "</td>"; // the rate exactly as entered (2 decimals), not rounded
                                                         echo "<td>" . number_format((float)$row['quantity'], 2) . "</td>";
 
                                                         // Sum quantity for total row

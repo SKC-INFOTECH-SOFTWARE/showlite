@@ -2,6 +2,7 @@
 include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
+include "./config/format_helpers.php";
 
 $client_id     = (int)($_GET['client_id'] ?? 0);
 $site_id       = (int)($_GET['site_id'] ?? 0);
@@ -230,7 +231,7 @@ $col_count = 8 + count($billing_terms);
                     <td align="center" style="text-align:center;">X</td>
                     <td align="center" style="text-align:center;"><?php echo (int)$row['height']; ?></td>
                     <td align="left" style="text-align:left;"><?php echo htmlspecialchars($row['description']); ?></td>
-                    <td align="right" style="text-align:right;"><?php echo number_format($row['unit_rate']); ?></td>
+                    <td align="right" style="text-align:right; mso-number-format:'\@';"><?php echo inr_format($row['unit_rate']); ?></td>
                     <td align="right" style="text-align:right; mso-number-format:'0\.00';"><?php echo number_format((float)$row['quantity'], 2, '.', ''); ?></td>
                     <?php foreach ($billing_terms as $term): ?>
                         <td align="right" style="text-align:right; mso-number-format:'0\.00';"><?php echo number_format((float)($row['quantities'][$term['billing_terms_id']] ?? 0), 2, '.', ''); ?></td>

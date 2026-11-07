@@ -3,6 +3,7 @@ date_default_timezone_set('Asia/Kolkata');
 
 include "./config/db.php";
 include "./config/session.php";
+include "./config/format_helpers.php";
 
 $client_id     = (int)($_GET['client_id'] ?? 0);
 $site_id       = (int)($_GET['site_id'] ?? 0);
@@ -343,7 +344,7 @@ if ($work_order_id > 0) {
                         <td>X</td>
                         <td><?php echo (int)$row['height']; ?></td>
                         <td class="text-left"><?php echo htmlspecialchars($row['description']); ?></td>
-                        <td class="rate-col num"><?php echo number_format($row['unit_rate']); ?></td>
+                        <td class="rate-col num"><?php echo inr_format($row['unit_rate']); ?></td>
                         <td class="num"><?php echo number_format((float)$row['quantity'], 2); ?></td>
                         <?php foreach ($billing_terms as $term): ?>
                             <td class="num"><?php echo number_format((float)($row['quantities'][$term['billing_terms_id']] ?? 0), 2); ?></td>
