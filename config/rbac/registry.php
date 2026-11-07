@@ -56,7 +56,6 @@ $modules = [
         'quotation_long_details.php'       => 'details',
         'quotation_update_short.php'       => ['type' => 'edit', 'map' => $quotation_master_quick_add],
         'quotation_update_long.php'        => ['type' => 'edit', 'map' => $quotation_master_quick_add],
-        'quotation_details.php'            => 'report',
         'single_page_quotation.php'        => 'print',
         'multiple_page_quotation.php'      => 'print',
         'quotation_excel.php'              => 'print',
@@ -67,7 +66,6 @@ $modules = [
         'quotation_report.php'       => 'report',
         'quotation_report_excel.php' => 'print',
         'quotation_report_pdf.php'   => 'print',
-        'quotation_report_print.php' => 'print',
     ]],
     'q_company' => ['label' => 'Company Master', 'group' => 'quotation', 'section' => 'Quotation Master', 'actions' => $CRUD, 'pages' => [
         'quotation_company_master.php' => 'master',
@@ -348,7 +346,6 @@ $modules = [
     'master_challan_for' => ['label' => 'Challan For', 'group' => 'masters', 'section' => 'Challan Master', 'actions' => $CRUD, 'pages' => [
         'challan_for_master.php'       => ['type' => 'master', 'id_field' => 'challan_for_id'],
         'check_challan_for_exists.php' => 'endpoint',
-        'others_challan_json.php'      => 'endpoint',
     ]],
     'master_challan_notes' => ['label' => 'Challan Footer Notes', 'group' => 'masters', 'section' => 'Challan Master', 'actions' => $VIEW_EDIT, 'pages' => [
         'challan_notes_master.php' => ['type' => 'master', 'map' => ['submit' => 'edit']],
@@ -362,7 +359,6 @@ $modules = [
     ]],
     'master_bill_header' => ['label' => 'Billing Header', 'group' => 'masters', 'section' => 'Billing Master', 'actions' => $CRUD, 'pages' => [
         'bill_header_master.php'  => ['type' => 'master', 'id_field' => 'bill_header_id'],
-        'bill_header_handler.php' => ['type' => 'master', 'id_field' => 'bill_header_id'],
     ]],
     'master_bill_footer' => ['label' => 'Billing Top/Footer', 'group' => 'masters', 'section' => 'Billing Master', 'actions' => ['view', 'add', 'edit'], 'pages' => [
         'bill_footer_master.php' => ['type' => 'master', 'id_field' => 'bill_footer_id'],
@@ -464,7 +460,7 @@ return [
 
     'public'     => ['index.php', 'login.php', 'logout.php'],   // never checked
     'always'     => ['coming_soon.php', 'my_profile.php'],        // any logged-in user
-    'super_only' => ['skc_test.php'],                             // test/diagnostic pages
+    'super_only' => [],                                           // test/diagnostic pages (none at the moment)
     'libraries'  => ['number_to_words_inr.php'],                  // included, never requested directly
 
     'role_templates' => $role_templates,
