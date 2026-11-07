@@ -141,27 +141,35 @@ function dash_flow($conn, array $period, $client_id)
                    GROUP BY work_order_id) d ON d.work_order_id = wo.work_order_id
         WHERE wo.work_order_date BETWEEN ? AND ?" . sprintf($client_sql, 'wo'), $types, $params)[0];
 
-    // Sets dispatched, per challan group. OTHERS (direct/scrap challans) aren't window sets.
+    // Sets dispatched, per challan group. OTHERS (direct/scrap challans) aren't window sets, and Site Work
+    // (erection, glazing, completion) is work done on site, not dispatch - so the dispatched total is
+    // Materials + Glass (the same three things as the Dispatch tile) and Site Work is reported beside it.
     $dispatch = ['MATERIALS' => 0.0, 'GLASS' => 0.0, 'SITE WORK' => 0.0];
-    $challan_count = 0;
+    $challan_count = 0;       // challans behind the dispatched total (Materials + Glass)
+    $site_challan_count = 0;
     foreach (dash_query($conn, "SELECT COALESCE(cfm.challan_related_to, 'OTHERS') AS grp,
                 SUM(c.total_this_challan) AS sets, COUNT(*) AS cnt
             FROM challans c
             LEFT JOIN challan_for_master cfm ON cfm.challan_for_id = c.challan_for_id
             WHERE c.challan_date BETWEEN ? AND ?" . sprintf($client_sql, 'c') . "
             GROUP BY grp", $types, $params) as $r) {
-        $challan_count += (int)$r['cnt'];
+        if ($r['grp'] === 'SITE WORK') {
+            $site_challan_count += (int)$r['cnt'];
+        } elseif ($r['grp'] === 'MATERIALS' || $r['grp'] === 'GLASS') {
+            $challan_count += (int)$r['cnt'];
+        }
         if (isset($dispatch[$r['grp']])) {
             $dispatch[$r['grp']] = (float)$r['sets'];
         }
     }
 
-    // Billed taxable value (pre-GST), WORK ORDER vs DIRECT, plus the GST on it.
+    // Billed taxable value (pre-GST), WORK ORDER vs DIRECT, plus the GST on it. A bill is charged either IGST or
+    // CGST + SGST, never both - some bills have all three stored, so IGST wins when it is there.
     $billed = ['WORK ORDER' => 0.0, 'DIRECT' => 0.0];
     $bill_count = 0;
     $gst = 0.0;
     foreach (dash_query($conn, "SELECT bill_through, COUNT(*) AS cnt, SUM(taxable_value_for_gst) AS taxable,
-                SUM(cgst_value + sgst_value + igst_value + utgst_value) AS gst
+                SUM(IF(igst_value > 0, igst_value, cgst_value + sgst_value + utgst_value)) AS gst
             FROM bill_entries be
             WHERE be.bill_date BETWEEN ? AND ?" . sprintf($client_sql, 'be') . "
             GROUP BY bill_through", $types, $params) as $r) {
@@ -175,8 +183,9 @@ function dash_flow($conn, array $period, $client_id)
         'new_wo_count'  => (int)$wo['cnt'],
         'new_wo_value'  => (float)$wo['value'],
         'dispatch'      => $dispatch,
-        'dispatch_sets' => array_sum($dispatch),
+        'dispatch_sets' => $dispatch['MATERIALS'] + $dispatch['GLASS'],
         'challan_count' => $challan_count,
+        'site_challan_count' => $site_challan_count,
         'billed'        => $billed,
         'billed_total'  => array_sum($billed),
         'bill_count'    => $bill_count,

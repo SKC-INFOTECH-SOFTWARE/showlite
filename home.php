@@ -227,6 +227,7 @@ foreach ($clients as $c) {
               <div class="tile-label">Pending Billing</div>
               <div class="tile-value">₹ <?php echo wo_money($book['pending']); ?></div>
               <div class="tile-sub">order value not yet billed</div>
+              <a class="tile-link" href="<?php echo htmlspecialchars($analysis_base); ?>" aria-label="Open W.O. Analysis"></a>
             </div>
             <div class="tile highlight" style="--tile-accent:#198754;">
               <div class="tile-label">Ready to Bill</div>
@@ -239,12 +240,14 @@ foreach ($clients as $c) {
               <div class="tile-value"><?php echo wo_pct_text($book['dispatch_pct']); ?></div>
               <div class="pbar"><i style="width:<?php echo (float)($book['dispatch_pct'] ?? 0); ?>%"></i></div>
               <div class="tile-sub">frames, shutters &amp; glass delivered</div>
+              <a class="tile-link" href="<?php echo htmlspecialchars($analysis_base); ?>" aria-label="Open W.O. Analysis"></a>
             </div>
             <div class="tile" style="--tile-accent:#6f42c1;">
               <div class="tile-label">Site Work</div>
               <div class="tile-value"><?php echo wo_pct_text($book['site_pct']); ?></div>
               <div class="pbar"><i style="width:<?php echo (float)($book['site_pct'] ?? 0); ?>%"></i></div>
               <div class="tile-sub">erection, glazing &amp; completion done</div>
+              <a class="tile-link" href="<?php echo htmlspecialchars($analysis_base); ?>" aria-label="Open W.O. Analysis"></a>
             </div>
           </div>
 
@@ -259,7 +262,7 @@ foreach ($clients as $c) {
             <div class="tile" style="--tile-accent:#2a78d6;">
               <div class="tile-label">Sets Dispatched</div>
               <div class="tile-value"><?php echo wo_qty($flow['dispatch_sets']); ?> <small><?php echo $flow['challan_count']; ?> challan<?php echo $flow['challan_count'] == 1 ? '' : 's'; ?></small></div>
-              <div class="tile-sub">Materials <b><?php echo wo_qty($flow['dispatch']['MATERIALS']); ?></b> · Glass <b><?php echo wo_qty($flow['dispatch']['GLASS']); ?></b> · Site Work <b><?php echo wo_qty($flow['dispatch']['SITE WORK']); ?></b></div>
+              <div class="tile-sub">Materials <b><?php echo wo_qty($flow['dispatch']['MATERIALS']); ?></b> · Glass <b><?php echo wo_qty($flow['dispatch']['GLASS']); ?></b><br>Site Work done <b><?php echo wo_qty($flow['dispatch']['SITE WORK']); ?></b> <span style="color:var(--dash-ink-faint);">(<?php echo $flow['site_challan_count']; ?> challan<?php echo $flow['site_challan_count'] == 1 ? '' : 's'; ?>, not in total)</span></div>
             </div>
             <div class="tile" style="--tile-accent:#198754;">
               <div class="tile-label">Billed (Taxable)</div>
@@ -292,14 +295,17 @@ foreach ($clients as $c) {
               <div class="dash-card h-100" style="margin-bottom:0;">
                 <div class="card-header">
                   <h5>Open Work Orders <span class="hint">· billing position</span></h5>
-                  <div class="card-actions"><a href="<?php echo htmlspecialchars($analysis_base); ?>">View as table</a></div>
+                  <div class="card-actions">
+                    <?php if ($position_has_data): ?><button type="button" id="posMode" title="Switch between rupee value and share of each order">Show as %</button><?php endif; ?>
+                    <a href="<?php echo htmlspecialchars($analysis_base); ?>">View as table</a>
+                  </div>
                 </div>
                 <div class="card-body">
                   <?php if ($position_has_data): ?>
                     <div class="chart-box" style="height: <?php echo $position_height; ?>px;">
                       <canvas id="positionChart" role="img" aria-label="Stacked bar chart of billed, ready to bill and not yet done value for each open work order. The same figures are on the W.O. Analysis page."></canvas>
                     </div>
-                    <div class="chart-note">Largest pending first<?php echo count($book['open']) > 8 ? ' · top 8, the rest grouped as Others' : ''; ?> · click a bar to open that work order</div>
+                    <div class="chart-note">Largest pending first<?php echo count($book['open']) > 8 ? ' · top 8, the rest grouped as Others' : ''; ?> · the label at the end of each bar is the share billed · click a bar to open that work order</div>
                   <?php else: ?>
                     <div class="chart-empty">No open work orders.</div>
                   <?php endif; ?>
@@ -383,8 +389,79 @@ foreach ($clients as $c) {
     (function () {
       // Charts draw pre-computed figures only (config/dashboard_functions.php).
       const data = JSON.parse(document.getElementById('dashChartData').textContent);
-      WOCharts.renderMonthlyColumns(document.getElementById('monthlyChart'), data.monthly);
-      WOCharts.renderStackedBar(document.getElementById('positionChart'), data.position);
+      // Home-page-only labels drawn on the shared charts (wo_charts.js itself is used by W.O. Analysis too):
+      //  - Monthly Billing: the month's total above each column, so small direct bills still read.
+      //  - Open Work Orders: the share billed (or the order total in % view) at the end of each bar, so a small
+      //    work order next to a very large one can still be read.
+      Chart.register({
+        id: 'homeLabels',
+        afterDatasetsDraw: function (chart) {
+          const id = chart.canvas.id;
+          if (id !== 'monthlyChart' && id !== 'positionChart') return;
+          const dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+          const ctx = chart.ctx;
+          ctx.save();
+          ctx.fillStyle = dark ? '#c3c2b7' : '#52514e';
+          ctx.font = '600 11px ' + Chart.defaults.font.family;
+          const sets = chart.data.datasets;
+          const n = chart.data.labels.length;
+          for (let i = 0; i < n; i++) {
+            let total = 0, last = -1;
+            sets.forEach(function (ds, k) { const v = chart.$raw ? chart.$raw[k][i] : ds.data[i]; total += v; if (ds.data[i] > 0) last = k; });
+            if (last < 0 || total <= 0) continue;
+            const el = chart.getDatasetMeta(last).data[i];
+            if (id === 'monthlyChart') {
+              ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+              ctx.fillText('₹ ' + WOCharts.inrShort(total), el.x, el.y - 4);
+            } else {
+              const billed = chart.$raw ? chart.$raw[0][i] : sets[0].data[i];
+              const text = chart.$mode === 'pct' ? '₹ ' + WOCharts.inrShort(total) : Math.round(billed * 100 / total) + '% billed';
+              ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+              ctx.fillText(text, el.x + 6, el.y);
+            }
+          }
+          ctx.restore();
+        }
+      });
+
+      const monthlyChart = WOCharts.renderMonthlyColumns(document.getElementById('monthlyChart'), data.monthly);
+      if (monthlyChart) { monthlyChart.options.layout = { padding: { top: 14 } }; monthlyChart.update(); }
+
+      const positionChart = WOCharts.renderStackedBar(document.getElementById('positionChart'), data.position);
+      if (positionChart) {
+        const pos = data.position;
+        const raw = [pos.billed, pos.ready, pos.not_done];
+        positionChart.$raw = raw;
+        positionChart.$mode = 'value';
+        const tipCb = positionChart.options.plugins.tooltip.callbacks;
+        const valueTick = positionChart.options.scales.x.ticks.callback;
+        const valueLabel = tipCb.label;
+        const valueFooter = tipCb.footer;
+        // room at the end of the bars for the labels
+        positionChart.options.layout = { padding: { right: 78 } };
+        positionChart.update();
+
+        const modeBtn = document.getElementById('posMode');
+        if (modeBtn) modeBtn.addEventListener('click', function () {
+          const pct = positionChart.$mode !== 'pct';
+          positionChart.$mode = pct ? 'pct' : 'value';
+          positionChart.data.datasets.forEach(function (ds, k) {
+            ds.data = raw[k].map(function (v, i) {
+              const t = raw[0][i] + raw[1][i] + raw[2][i];
+              return pct ? (t > 0 ? v * 100 / t : 0) : v;
+            });
+          });
+          positionChart.options.scales.x.max = pct ? 100 : undefined;
+          positionChart.options.scales.x.ticks.callback = pct ? function (v) { return v + '%'; } : valueTick;
+          tipCb.label = pct ? function (item) {
+            const v = raw[item.datasetIndex][item.dataIndex];
+            return ' ' + item.dataset.label + ': ' + Math.round(item.raw) + '%  (₹ ' + WOCharts.inrFull(v) + ')';
+          } : valueLabel;
+          tipCb.footer = valueFooter;   // the total is the same in both views
+          modeBtn.textContent = pct ? 'Show as ₹' : 'Show as %';
+          positionChart.update();
+        });
+      }
 
       // Client change reloads with the current period kept.
       document.getElementById('clientSelect').addEventListener('change', function () {
