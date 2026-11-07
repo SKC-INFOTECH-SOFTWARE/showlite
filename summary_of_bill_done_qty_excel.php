@@ -144,7 +144,7 @@ if ($work_order_id > 0) {
                         $aluminium_qty += floatval($qty);
                         continue;
                     }
-                    $quantities[$billing_terms_id] = floatval($qty);
+                    $quantities[$billing_terms_id] = (isset($quantities[$billing_terms_id]) ? $quantities[$billing_terms_id] : 0) + floatval($qty); // a window billed in several bills adds up
                     $total_billing_quantities[$billing_terms_id] += floatval($qty);
                 }
             }
@@ -207,16 +207,16 @@ $col_count = 8 + count($billing_terms);
             <td colspan="<?php echo $col_count; ?>">&nbsp;</td>
         </tr>
         <tr>
-            <th style="background-color:#dfe6ec; font-weight:bold;" align="center">No.</th>
-            <th style="background-color:#dfe6ec; font-weight:bold;" align="center">W.No.</th>
-            <th style="background-color:#dfe6ec; font-weight:bold;" align="center">Width</th>
-            <th style="background-color:#dfe6ec; font-weight:bold;" align="center">X</th>
-            <th style="background-color:#dfe6ec; font-weight:bold;" align="center">Height</th>
-            <th style="background-color:#dfe6ec; font-weight:bold;" align="left">Description</th>
-            <th style="background-color:#dfe6ec; font-weight:bold;" align="right">Rate</th>
-            <th style="background-color:#dfe6ec; font-weight:bold;" align="center">Qty</th>
+            <th style="background-color:#dfe6ec; font-weight:bold; text-align:center;" align="center">No.</th>
+            <th style="background-color:#dfe6ec; font-weight:bold; text-align:center;" align="center">W.No.</th>
+            <th style="background-color:#dfe6ec; font-weight:bold; text-align:center;" align="center">Width (mm)</th>
+            <th style="background-color:#dfe6ec; font-weight:bold; text-align:center;" align="center">X</th>
+            <th style="background-color:#dfe6ec; font-weight:bold; text-align:center;" align="center">Height (mm)</th>
+            <th style="background-color:#dfe6ec; font-weight:bold; text-align:left;" align="left">Description</th>
+            <th style="background-color:#dfe6ec; font-weight:bold; text-align:right;" align="right">Rate</th>
+            <th style="background-color:#dfe6ec; font-weight:bold; text-align:right;" align="right">Qty</th>
             <?php foreach ($billing_terms as $term): ?>
-                <th style="background-color:#ecd9c4; font-weight:bold;" align="center"><?php echo htmlspecialchars(strtoupper($term['short_form'])); ?></th>
+                <th style="background-color:#ecd9c4; font-weight:bold; text-align:right;" align="right"><?php echo htmlspecialchars(strtoupper($term['short_form'])); ?></th>
             <?php endforeach; ?>
         </tr>
     </thead>
@@ -224,25 +224,25 @@ $col_count = 8 + count($billing_terms);
         <?php if (!empty($rows)): ?>
             <?php $i = 1; foreach ($rows as $row): ?>
                 <tr>
-                    <td align="center"><?php echo $i++; ?></td>
-                    <td align="center"><?php echo htmlspecialchars($row['window_no']); ?></td>
-                    <td align="center"><?php echo (int)$row['width']; ?></td>
-                    <td align="center">X</td>
-                    <td align="center"><?php echo (int)$row['height']; ?></td>
-                    <td align="left"><?php echo htmlspecialchars($row['description']); ?></td>
-                    <td align="right"><?php echo number_format($row['unit_rate']); ?></td>
-                    <td align="center"><?php echo htmlspecialchars($row['quantity']); ?></td>
+                    <td align="center" style="text-align:center;"><?php echo $i++; ?></td>
+                    <td align="center" style="text-align:center;"><?php echo htmlspecialchars($row['window_no']); ?></td>
+                    <td align="center" style="text-align:center;"><?php echo (int)$row['width']; ?></td>
+                    <td align="center" style="text-align:center;">X</td>
+                    <td align="center" style="text-align:center;"><?php echo (int)$row['height']; ?></td>
+                    <td align="left" style="text-align:left;"><?php echo htmlspecialchars($row['description']); ?></td>
+                    <td align="right" style="text-align:right;"><?php echo number_format($row['unit_rate']); ?></td>
+                    <td align="right" style="text-align:right; mso-number-format:'0\.00';"><?php echo number_format((float)$row['quantity'], 2, '.', ''); ?></td>
                     <?php foreach ($billing_terms as $term): ?>
-                        <td align="center"><?php echo htmlspecialchars($row['quantities'][$term['billing_terms_id']] ?? 0); ?></td>
+                        <td align="right" style="text-align:right; mso-number-format:'0\.00';"><?php echo number_format((float)($row['quantities'][$term['billing_terms_id']] ?? 0), 2, '.', ''); ?></td>
                     <?php endforeach; ?>
                 </tr>
             <?php endforeach; ?>
             <tr>
-                <td colspan="6" align="right" style="font-weight:bold; background-color:#f1f3f5;">Total</td>
-                <td align="center" style="font-weight:bold; background-color:#f1f3f5;">-</td>
-                <td align="center" style="font-weight:bold; background-color:#f1f3f5;"><?php echo htmlspecialchars($total_quantity); ?></td>
+                <td colspan="6" align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5;">Total</td>
+                <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5;"></td>
+                <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'0\.00';"><?php echo number_format($total_quantity, 2, '.', ''); ?></td>
                 <?php foreach ($billing_terms as $term): ?>
-                    <td align="center" style="font-weight:bold; background-color:#f1f3f5;"><?php echo htmlspecialchars($total_billing_quantities[$term['billing_terms_id']]); ?></td>
+                    <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'0\.00';"><?php echo number_format($total_billing_quantities[$term['billing_terms_id']], 2, '.', ''); ?></td>
                 <?php endforeach; ?>
             </tr>
         <?php else: ?>

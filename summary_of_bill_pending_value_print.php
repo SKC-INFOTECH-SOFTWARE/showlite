@@ -3,6 +3,7 @@ date_default_timezone_set('Asia/Kolkata');
 
 include "./config/db.php";
 include "./config/session.php";
+include "./config/format_helpers.php";
 
 $client_id     = (int)($_GET['client_id'] ?? 0);
 $site_id       = (int)($_GET['site_id'] ?? 0);
@@ -242,7 +243,12 @@ if ($work_order_id > 0) {
         .data-table th.billing-term-col {
             background-color: #ecd9c4;
         }
-        .data-table td.text-left { text-align: left; }
+        /* A header is aligned like the values under it: numbers right, text left, codes centred. These outrank the
+           table-wide "text-align:center" above (a plain .text-left would lose to it). */
+        .data-table th.text-left, .data-table td.text-left { text-align: left; }
+        .data-table th.num, .data-table td.num { text-align: right; }
+        .data-table th.text-left { width: 20%; } /* DESCRIPTION: keep it readable next to the money columns */
+        .data-table th.ctr, .data-table td.ctr { text-align: center; }
         .data-table tfoot td {
             font-weight: bold;
             background-color: #f1f3f5;
@@ -321,38 +327,38 @@ if ($work_order_id > 0) {
     <table class="data-table">
         <thead>
             <tr>
-                <th>No.</th>
-                <th>W.No.</th>
-                <th>WIDTH</th>
-                <th>X</th>
-                <th>HEIGHT</th>
-                <th>DESCRIPTION</th>
-                <th>RATE</th>
-                <th>QTY</th>
-                <th>VALUE</th>
+                <th class="ctr">No.</th>
+                <th class="ctr">W.No.</th>
+                <th class="ctr">WIDTH <span style="text-transform:none;">(mm)</span></th>
+                <th class="ctr">X</th>
+                <th class="ctr">HEIGHT <span style="text-transform:none;">(mm)</span></th>
+                <th class="text-left">DESCRIPTION</th>
+                <th class="num">RATE</th>
+                <th class="num">QTY</th>
+                <th class="num">VALUE</th>
                 <?php foreach ($billing_terms as $term): ?>
-                    <th class="billing-term-col"><?php echo strtoupper(htmlspecialchars($term['short_form'])); ?></th>
+                    <th class="billing-term-col num"><?php echo strtoupper(htmlspecialchars($term['short_form'])); ?></th>
                 <?php endforeach; ?>
-                <th>TOTAL</th>
+                <th class="num">TOTAL</th>
             </tr>
         </thead>
         <tbody>
             <?php if (!empty($rows)): ?>
                 <?php $i = 1; foreach ($rows as $row): ?>
                     <tr>
-                        <td><?php echo $i++; ?></td>
-                        <td><?php echo htmlspecialchars($row['window_no']); ?></td>
-                        <td><?php echo (int)$row['width']; ?></td>
-                        <td>X</td>
-                        <td><?php echo (int)$row['height']; ?></td>
+                        <td class="ctr"><?php echo $i++; ?></td>
+                        <td class="ctr"><?php echo htmlspecialchars($row['window_no']); ?></td>
+                        <td class="ctr"><?php echo (int)$row['width']; ?></td>
+                        <td class="ctr">X</td>
+                        <td class="ctr"><?php echo (int)$row['height']; ?></td>
                         <td class="text-left"><?php echo htmlspecialchars($row['description']); ?></td>
-                        <td><?php echo number_format($row['unit_rate']); ?></td>
-                        <td><?php echo htmlspecialchars($row['quantity']); ?></td>
-                        <td><?php echo number_format($row['unit_rate'] * $row['quantity']); ?></td>
+                        <td class="num"><?php echo inr_format($row['unit_rate']); ?></td>
+                        <td class="num"><?php echo number_format((float)$row['quantity'], 2); ?></td>
+                        <td class="num"><?php echo inr_format($row['unit_rate'] * $row['quantity']); ?></td>
                         <?php foreach ($billing_terms as $term): ?>
-                            <td><?php echo number_format($row['pending_by_term'][$term['billing_terms_id']] ?? 0); ?></td>
+                            <td class="num"><?php echo inr_format($row['pending_by_term'][$term['billing_terms_id']] ?? 0); ?></td>
                         <?php endforeach; ?>
-                        <td><?php echo number_format($row['row_pending_total']); ?></td>
+                        <td class="num"><?php echo inr_format($row['row_pending_total']); ?></td>
                     </tr>
                 <?php endforeach; ?>
             <?php else: ?>
@@ -364,14 +370,14 @@ if ($work_order_id > 0) {
         <?php if (!empty($rows)): ?>
         <tfoot>
             <tr>
-                <td colspan="6">Total</td>
-                <td>-</td>
-                <td><?php echo htmlspecialchars($total_quantity); ?></td>
-                <td><?php echo number_format($total_value); ?></td>
+                <td colspan="6" class="num">Total</td>
+                <td class="num"></td>
+                <td class="num"><?php echo number_format($total_quantity, 2); ?></td>
+                <td class="num"><?php echo inr_format($total_value); ?></td>
                 <?php foreach ($billing_terms as $term): ?>
-                    <td><?php echo number_format($total_pending_values[$term['billing_terms_id']]); ?></td>
+                    <td class="num"><?php echo inr_format($total_pending_values[$term['billing_terms_id']]); ?></td>
                 <?php endforeach; ?>
-                <td><?php echo number_format($grand_total_pending_value); ?></td>
+                <td class="num"><?php echo inr_format($grand_total_pending_value); ?></td>
             </tr>
         </tfoot>
         <?php endif; ?>

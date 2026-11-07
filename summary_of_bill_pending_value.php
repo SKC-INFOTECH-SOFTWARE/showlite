@@ -2,6 +2,7 @@
 include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
+include "./config/format_helpers.php";
 
 // Session messages
 $alert_message = isset($_SESSION['alert_message']) ? htmlspecialchars($_SESSION['alert_message']) : '';
@@ -32,6 +33,29 @@ if ($filters['client_id'] && $filters['site_id']) {
 
 // Initialize bill_entry for selected work order
 $bill_entry = ['work_order_id' => $filters['work_order_id']];
+
+// Client / Site / Work Order cards shown under the filters (same cards as summary_of_work_done.php).
+$heading_chips = [];
+if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
+    $chip_stmt = $conn->prepare("
+        SELECT cm.name AS client_name, sm.site_name, w.work_order_no, w.work_order_date
+        FROM work_orders w
+        LEFT JOIN client_master cm ON cm.client_id = w.client_id
+        LEFT JOIN site_master sm ON sm.site_id = w.site_id
+        WHERE w.work_order_id = ? AND w.client_id = ? AND w.site_id = ?
+    ");
+    $chip_stmt->bind_param('iii', $filters['work_order_id'], $filters['client_id'], $filters['site_id']);
+    $chip_stmt->execute();
+    $chip = $chip_stmt->get_result()->fetch_assoc();
+    $chip_stmt->close();
+    if ($chip) {
+        $wo_value = $chip['work_order_no'];
+        if (!empty($chip['work_order_date'])) $wo_value .= ' (' . date('d-m-Y', strtotime($chip['work_order_date'])) . ')';
+        $heading_chips[] = ['Client', $chip['client_name'] ?? '', 'bi-person-badge', null];
+        $heading_chips[] = ['Site', $chip['site_name'] ?? '', 'bi-geo-alt', null];
+        $heading_chips[] = ['Work Order', $wo_value, 'bi-file-earmark-text', 'work_order_details.php?id=' . (int)$filters['work_order_id']];
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -117,6 +141,49 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
         .modal-body .table {
             margin-bottom: 0;
         }
+
+        /* Client / Site / Work Order cards (same look as summary_of_work_done.php) */
+        .filter-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 10px;
+            padding: 2px 2px 4px;
+            margin-top: 12px;
+        }
+        .filter-chip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: #ffffff;
+            border: 1px solid #e3e7ec;
+            border-radius: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            padding: 8px 12px;
+            min-width: 0;
+            text-decoration: none;
+        }
+        a.filter-chip-link { cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
+        a.filter-chip-link:hover, a.filter-chip-link:focus-visible { border-color: #1f6feb; box-shadow: 0 2px 8px rgba(31,111,235,0.18); }
+        a.filter-chip-link .filter-chip-value { color: #1f6feb; }
+        a.filter-chip-link:hover .filter-chip-value { text-decoration: none; }
+        .filter-chip .filter-chip-icon {
+            width: 30px; height: 30px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; flex-shrink: 0;
+            background-color: #eef4fb; color: #2a5f8a;
+        }
+        .filter-chip .filter-chip-body { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+        .filter-chip .filter-chip-label {
+            font-weight: 700; color: #8a93a2; text-transform: uppercase;
+            font-size: 10px; letter-spacing: .04em; line-height: 1.2;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .filter-chip .filter-chip-value {
+            display: block; font-weight: 700; color: #1f2d3d;
+            font-size: 13px; line-height: 1.3;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
 
         /* Focus / full-screen mode: hides the sidebar so the report table gets full width */
         body.wo-full-screen .app-sidebar { display: none !important; }
@@ -222,6 +289,21 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
                                             <button type="submit" class="btn btn-sm btn-success"><i class="fa-solid fa-search"></i> Search</button>
                                         </div>
                                     </form>
+
+                                    <?php if ($heading_chips): ?>
+                                        <div class="filter-summary">
+                                            <?php foreach ($heading_chips as [$chip_label, $chip_value, $chip_icon, $chip_link]): ?>
+                                                <?php $chip_tag = $chip_link ? 'a' : 'span'; ?>
+                                                <<?php echo $chip_tag; ?> class="filter-chip<?php echo $chip_link ? ' filter-chip-link' : ''; ?>"<?php echo $chip_link ? ' href="' . htmlspecialchars($chip_link) . '" target="_blank" rel="noopener" title="Open ' . htmlspecialchars($chip_value) . '"' : ''; ?>>
+                                                    <span class="filter-chip-icon"><i class="bi <?php echo htmlspecialchars($chip_icon); ?>"></i></span>
+                                                    <span class="filter-chip-body">
+                                                        <span class="filter-chip-label"><?php echo htmlspecialchars($chip_label); ?></span>
+                                                        <span class="filter-chip-value"<?php echo $chip_link ? '' : ' title="' . htmlspecialchars($chip_value) . '"'; ?>><?php echo htmlspecialchars($chip_value); ?></span>
+                                                    </span>
+                                                </<?php echo $chip_tag; ?>>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
                             </div>
 
@@ -233,9 +315,9 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
                                                 <tr>
                                                     <th>No.</th>
                                                     <th>W.No.</th>
-                                                    <th>WIDTH</th>
+                                                    <th>WIDTH <span style="text-transform:none;">(mm)</span></th>
                                                     <th>X</th>
-                                                    <th>HEIGHT</th>
+                                                    <th>HEIGHT <span style="text-transform:none;">(mm)</span></th>
                                                     <th>DESCRIPTION</th>
                                                     <th>RATE</th>
                                                     <th>QTY</th>
@@ -388,9 +470,9 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
                                                         echo "<td>X</td>";
                                                         echo "<td>" . (int)$row['height'] . "</td>";
                                                         echo "<td>" . htmlspecialchars($row['description']) . "</td>";
-                                                        echo "<td>" . number_format($row['unit_rate']) . "</td>";
-                                                        echo "<td>" . htmlspecialchars($order_qty) . "</td>";
-                                                        echo "<td>" . number_format($row['unit_rate'] * $order_qty) . "</td>";
+                                                        echo "<td>" . inr_format($row['unit_rate']) . "</td>";
+                                                        echo "<td>" . number_format($order_qty, 2) . "</td>";
+                                                        echo "<td>" . inr_format($row['unit_rate'] * $order_qty) . "</td>";
 
                                                         // Pending per term = order qty (this window's full order quantity)
                                                         // minus billed qty, valued at rate and scaled by percentage. A
@@ -425,10 +507,10 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
 
                                                             $row_pending_total += $pending_value;
                                                             $total_pending_values[$term['billing_terms_id']] += $pending_value;
-                                                            echo "<td>" . number_format($pending_value) . "</td>";
+                                                            echo "<td>" . inr_format($pending_value) . "</td>";
                                                         }
                                                         $grand_total_pending_value += $row_pending_total;
-                                                        echo "<td>" . number_format($row_pending_total) . "</td>";
+                                                        echo "<td>" . inr_format($row_pending_total) . "</td>";
                                                         echo "</tr>";
                                                     }
                                                     $stmt->close();
@@ -436,13 +518,13 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
                                                     // Total row
                                                     echo "<tr class='total-row'>";
                                                     echo "<td colspan='6'>Total</td>";
-                                                    echo "<td>-</td>";
-                                                    echo "<td>" . htmlspecialchars($total_quantity) . "</td>";
-                                                    echo "<td>" . number_format($total_value) . "</td>";
+                                                    echo "<td></td>"; // no total for a rate
+                                                    echo "<td>" . number_format($total_quantity, 2) . "</td>";
+                                                    echo "<td>" . inr_format($total_value) . "</td>";
                                                     foreach ($billing_terms as $term) {
-                                                        echo "<td>" . number_format($total_pending_values[$term['billing_terms_id']]) . "</td>";
+                                                        echo "<td>" . inr_format($total_pending_values[$term['billing_terms_id']]) . "</td>";
                                                     }
-                                                    echo "<td>" . number_format($grand_total_pending_value) . "</td>";
+                                                    echo "<td>" . inr_format($grand_total_pending_value) . "</td>";
                                                     echo "</tr>";
                                                 } else {
                                                     $colspan = 11 + count($billing_terms);

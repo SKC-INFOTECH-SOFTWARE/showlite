@@ -138,7 +138,7 @@ if ($work_order_id > 0) {
                         $aluminium_qty += floatval($qty);
                         continue;
                     }
-                    $quantities[$billing_terms_id] = floatval($qty);
+                    $quantities[$billing_terms_id] = (isset($quantities[$billing_terms_id]) ? $quantities[$billing_terms_id] : 0) + floatval($qty); // a window billed in several bills adds up
                     $total_billing_quantities[$billing_terms_id] += floatval($qty);
                 }
             }
@@ -226,7 +226,11 @@ if ($work_order_id > 0) {
         .data-table th.billing-term-col {
             background-color: #ecd9c4;
         }
-        .data-table td.text-left { text-align: left; }
+        /* A header is aligned like the values under it: numbers right, text left, codes centred. These outrank the
+           table-wide "text-align:center" above (a plain .text-left would lose to it). */
+        .data-table th.text-left, .data-table td.text-left { text-align: left; }
+        .data-table th.num, .data-table td.num { text-align: right; }
+        .data-table th.ctr, .data-table td.ctr { text-align: center; }
         .data-table tfoot td {
             font-weight: bold;
             background-color: #f1f3f5;
@@ -316,16 +320,16 @@ if ($work_order_id > 0) {
     <table class="data-table" id="reportDataTable">
         <thead>
             <tr>
-                <th>No.</th>
-                <th>W.No.</th>
-                <th>WIDTH</th>
-                <th>X</th>
-                <th>HEIGHT</th>
-                <th>DESCRIPTION</th>
-                <th class="rate-col">RATE</th>
-                <th>QTY</th>
+                <th class="ctr">No.</th>
+                <th class="ctr">W.No.</th>
+                <th class="ctr">WIDTH <span style="text-transform:none;">(mm)</span></th>
+                <th class="ctr">X</th>
+                <th class="ctr">HEIGHT <span style="text-transform:none;">(mm)</span></th>
+                <th class="text-left">DESCRIPTION</th>
+                <th class="rate-col num">RATE</th>
+                <th class="num">QTY</th>
                 <?php foreach ($billing_terms as $term): ?>
-                    <th class="billing-term-col"><?php echo strtoupper(htmlspecialchars($term['short_form'])); ?></th>
+                    <th class="billing-term-col num"><?php echo strtoupper(htmlspecialchars($term['short_form'])); ?></th>
                 <?php endforeach; ?>
             </tr>
         </thead>
@@ -339,10 +343,10 @@ if ($work_order_id > 0) {
                         <td>X</td>
                         <td><?php echo (int)$row['height']; ?></td>
                         <td class="text-left"><?php echo htmlspecialchars($row['description']); ?></td>
-                        <td class="rate-col"><?php echo number_format($row['unit_rate']); ?></td>
-                        <td><?php echo htmlspecialchars($row['quantity']); ?></td>
+                        <td class="rate-col num"><?php echo number_format($row['unit_rate']); ?></td>
+                        <td class="num"><?php echo number_format((float)$row['quantity'], 2); ?></td>
                         <?php foreach ($billing_terms as $term): ?>
-                            <td><?php echo htmlspecialchars($row['quantities'][$term['billing_terms_id']] ?? 0); ?></td>
+                            <td class="num"><?php echo number_format((float)($row['quantities'][$term['billing_terms_id']] ?? 0), 2); ?></td>
                         <?php endforeach; ?>
                     </tr>
                 <?php endforeach; ?>
@@ -355,11 +359,11 @@ if ($work_order_id > 0) {
         <?php if (!empty($rows)): ?>
         <tfoot>
             <tr>
-                <td colspan="6">Total</td>
-                <td class="rate-col">-</td>
-                <td><?php echo htmlspecialchars($total_quantity); ?></td>
+                <td colspan="6" class="num">Total</td>
+                <td class="rate-col num"></td>
+                <td class="num"><?php echo number_format($total_quantity, 2); ?></td>
                 <?php foreach ($billing_terms as $term): ?>
-                    <td><?php echo htmlspecialchars($total_billing_quantities[$term['billing_terms_id']]); ?></td>
+                    <td class="num"><?php echo number_format($total_billing_quantities[$term['billing_terms_id']], 2); ?></td>
                 <?php endforeach; ?>
             </tr>
         </tfoot>

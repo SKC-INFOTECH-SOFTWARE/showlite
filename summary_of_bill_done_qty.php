@@ -32,6 +32,29 @@ if ($filters['client_id'] && $filters['site_id']) {
 
 // Initialize bill_entry for selected work order
 $bill_entry = ['work_order_id' => $filters['work_order_id']];
+
+// Client / Site / Work Order cards shown under the filters (same cards as summary_of_work_done.php).
+$heading_chips = [];
+if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
+    $chip_stmt = $conn->prepare("
+        SELECT cm.name AS client_name, sm.site_name, w.work_order_no, w.work_order_date
+        FROM work_orders w
+        LEFT JOIN client_master cm ON cm.client_id = w.client_id
+        LEFT JOIN site_master sm ON sm.site_id = w.site_id
+        WHERE w.work_order_id = ? AND w.client_id = ? AND w.site_id = ?
+    ");
+    $chip_stmt->bind_param('iii', $filters['work_order_id'], $filters['client_id'], $filters['site_id']);
+    $chip_stmt->execute();
+    $chip = $chip_stmt->get_result()->fetch_assoc();
+    $chip_stmt->close();
+    if ($chip) {
+        $wo_value = $chip['work_order_no'];
+        if (!empty($chip['work_order_date'])) $wo_value .= ' (' . date('d-m-Y', strtotime($chip['work_order_date'])) . ')';
+        $heading_chips[] = ['Client', $chip['client_name'] ?? '', 'bi-person-badge', null];
+        $heading_chips[] = ['Site', $chip['site_name'] ?? '', 'bi-geo-alt', null];
+        $heading_chips[] = ['Work Order', $wo_value, 'bi-file-earmark-text', 'work_order_details.php?id=' . (int)$filters['work_order_id']];
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -122,17 +145,76 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
         #reportTable .total-row td:nth-child(n+2) {
             text-align: center;
         }
-        .clickable {
+        /* Quantities that open the bill list look like links all the time, not only on hover. The id selector
+           is needed to outrank the table's own cell colour. */
+        #reportTable td.clickable {
             cursor: pointer;
             color: #0d6efd;
+            font-weight: 600;
+            text-decoration: none;
         }
-        .clickable:hover {
+        #reportTable td.clickable:hover {
             color: #0a58ca;
-            text-decoration: underline;
+            text-decoration: none;
+        }
+        /* Bill numbers in the Bill Details popup: links without underline, opening the bill in a new tab. */
+        a.bill-link, a.bill-link:hover, a.bill-link:focus { text-decoration: none; }
+        a.bill-link { color: #0d6efd; font-weight: 600; }
+        a.bill-link:hover { color: #0a58ca; }
+
+        /* Client / Site / Work Order cards (same look as summary_of_work_done.php) */
+        .filter-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 10px;
+            padding: 2px 2px 4px;
+            margin-top: 12px;
+        }
+        .filter-chip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: #ffffff;
+            border: 1px solid #e3e7ec;
+            border-radius: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            padding: 8px 12px;
+            min-width: 0;
+            text-decoration: none;
+        }
+        a.filter-chip-link { cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
+        a.filter-chip-link:hover, a.filter-chip-link:focus-visible { border-color: #1f6feb; box-shadow: 0 2px 8px rgba(31,111,235,0.18); }
+        a.filter-chip-link .filter-chip-value { color: #1f6feb; }
+        a.filter-chip-link:hover .filter-chip-value { text-decoration: none; }
+        .filter-chip .filter-chip-icon {
+            width: 30px; height: 30px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; flex-shrink: 0;
+            background-color: #eef4fb; color: #2a5f8a;
+        }
+        .filter-chip .filter-chip-body { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+        .filter-chip .filter-chip-label {
+            font-weight: 700; color: #8a93a2; text-transform: uppercase;
+            font-size: 10px; letter-spacing: .04em; line-height: 1.2;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .filter-chip .filter-chip-value {
+            display: block; font-weight: 700; color: #1f2d3d;
+            font-size: 13px; line-height: 1.3;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .modal-body .table {
             margin-bottom: 0;
         }
+        /* Bill Details popup: a header is aligned like the values under it (bill no left, date centred,
+           quantity right); fixed widths so the columns line up whatever the bill numbers are. */
+        #billDetailsTable { table-layout: fixed; width: 100%; }
+        #billDetailsTable th { background-color: #507596; color: #fff; font-size: 14px; vertical-align: middle; }
+        #billDetailsTable td { font-size: 14px; vertical-align: middle; }
+        #billDetailsTable .col-bill { text-align: left; white-space: nowrap; }
+        #billDetailsTable .col-date { text-align: center; }
+        #billDetailsTable .col-qty { text-align: right; padding-right: 14px; }
+        #billDetailsTable .empty-cell { text-align: center; color: #6c757d; font-style: italic; }
 
         /* Focus / full-screen mode: hides the sidebar so the report table gets full width */
         body.wo-full-screen .app-sidebar { display: none !important; }
@@ -238,6 +320,21 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
                                             <button type="submit" class="btn btn-sm btn-success"><i class="fa-solid fa-search"></i> Search</button>
                                         </div>
                                     </form>
+
+                                    <?php if ($heading_chips): ?>
+                                        <div class="filter-summary">
+                                            <?php foreach ($heading_chips as [$chip_label, $chip_value, $chip_icon, $chip_link]): ?>
+                                                <?php $chip_tag = $chip_link ? 'a' : 'span'; ?>
+                                                <<?php echo $chip_tag; ?> class="filter-chip<?php echo $chip_link ? ' filter-chip-link' : ''; ?>"<?php echo $chip_link ? ' href="' . htmlspecialchars($chip_link) . '" target="_blank" rel="noopener" title="Open ' . htmlspecialchars($chip_value) . '"' : ''; ?>>
+                                                    <span class="filter-chip-icon"><i class="bi <?php echo htmlspecialchars($chip_icon); ?>"></i></span>
+                                                    <span class="filter-chip-body">
+                                                        <span class="filter-chip-label"><?php echo htmlspecialchars($chip_label); ?></span>
+                                                        <span class="filter-chip-value"<?php echo $chip_link ? '' : ' title="' . htmlspecialchars($chip_value) . '"'; ?>><?php echo htmlspecialchars($chip_value); ?></span>
+                                                    </span>
+                                                </<?php echo $chip_tag; ?>>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
                             </div>
 
@@ -249,9 +346,9 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
                                                 <tr>
                                                     <th>No.</th>
                                                     <th>W.No.</th>
-                                                    <th>WIDTH</th>
+                                                    <th>WIDTH <span style="text-transform:none;">(mm)</span></th>
                                                     <th>X</th>
-                                                    <th>HEIGHT</th>
+                                                    <th>HEIGHT <span style="text-transform:none;">(mm)</span></th>
                                                     <th>DESCRIPTION</th>
                                                     <th>RATE</th>
                                                     <th>QTY</th>
@@ -361,7 +458,7 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
                                                         echo "<td>" . (int)$row['height'] . "</td>";
                                                         echo "<td>" . htmlspecialchars($row['description']) . "</td>";
                                                         echo "<td>" . number_format($row['unit_rate']) . "</td>";
-                                                        echo "<td>" . htmlspecialchars($row['quantity']) . "</td>";
+                                                        echo "<td>" . number_format((float)$row['quantity'], 2) . "</td>";
 
                                                         // Sum quantity for total row
                                                         $total_quantity += floatval($row['quantity']);
@@ -380,7 +477,7 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
                                                                         $aluminium_qty += floatval($qty);
                                                                         continue;
                                                                     }
-                                                                    $quantities[$billing_terms_id] = $qty;
+                                                                    $quantities[$billing_terms_id] = (isset($quantities[$billing_terms_id]) ? floatval($quantities[$billing_terms_id]) : 0) + floatval($qty); // a window billed in several bills adds up
                                                                     // Sum billing term quantities for total row
                                                                     $total_billing_quantities[$billing_terms_id] += floatval($qty);
                                                                 }
@@ -409,9 +506,9 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
                                                                 $drill_ids[] = $aluminium_billing_terms_id;
                                                             }
                                                             if ($qty != '0') {
-                                                                echo "<td class='clickable' data-billing-terms-ids='" . implode(',', $drill_ids) . "' data-window-no='{$row['window_no']}' data-work-order-id='{$workOrderId}'>" . htmlspecialchars($qty) . "</td>";
+                                                                echo "<td class='clickable' data-billing-terms-ids='" . implode(',', $drill_ids) . "' data-window-no='{$row['window_no']}' data-work-order-id='{$workOrderId}'>" . number_format((float)$qty, 2) . "</td>";
                                                             } else {
-                                                                echo "<td>" . htmlspecialchars($qty) . "</td>";
+                                                                echo "<td>" . number_format((float)$qty, 2) . "</td>";
                                                             }
                                                         }
                                                         echo "</tr>";
@@ -421,10 +518,10 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
                                                     // Total row
                                                     echo "<tr class='total-row'>";
                                                     echo "<td colspan='6'>Total</td>";
-                                                    echo "<td>-</td>";
-                                                    echo "<td>" . htmlspecialchars($total_quantity) . "</td>";
+                                                    echo "<td></td>"; // no total for a rate
+                                                    echo "<td>" . number_format($total_quantity, 2) . "</td>";
                                                     foreach ($billing_terms as $term) {
-                                                        echo "<td>" . htmlspecialchars($total_billing_quantities[$term['billing_terms_id']]) . "</td>";
+                                                        echo "<td>" . number_format($total_billing_quantities[$term['billing_terms_id']], 2) . "</td>";
                                                     }
                                                     echo "</tr>";
                                                 } else {
@@ -447,12 +544,17 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
                                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                         </div>
                                         <div class="modal-body">
-                                            <table class="table table-bordered">
+                                            <table class="table table-bordered" id="billDetailsTable">
+                                                <colgroup>
+                                                    <col style="width:46%">
+                                                    <col style="width:27%">
+                                                    <col style="width:27%">
+                                                </colgroup>
                                                 <thead>
                                                     <tr>
-                                                        <th>Bill No</th>
-                                                        <th>Bill Date</th>
-                                                        <th>Quantity</th>
+                                                        <th class="col-bill">Bill No.</th>
+                                                        <th class="col-date">Bill Date</th>
+                                                        <th class="col-qty">Quantity</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody id="challan-details"></tbody>
@@ -543,23 +645,29 @@ $bill_entry = ['work_order_id' => $filters['work_order_id']];
                     $.ajax({
                         url: 'get_challan_details_for_bill_summary.php',
                         type: 'POST',
-                        data: { billing_terms_ids, window_no, work_order_id },
+                        data: { billing_terms_ids, window_no, work_order_id, from_date: <?php echo json_encode($filters['from_date']); ?>, to_date: <?php echo json_encode($filters['to_date']); ?> },
                         dataType: 'json',
                         success: function(data) {
                             let html = '';
                             if (data.length > 0) {
+                                const esc = s => $('<div>').text(s == null ? '' : String(s)).html();
                                 data.forEach(item => {
-                                    html += `<tr><td>${item.bill_no}</td><td>${item.bill_date}</td><td>${item.quantity}</td></tr>`;
+                                    // A direct bill opens on its own page; every bill here is a work-order bill unless marked DIRECT.
+                                    const page = item.bill_through === 'DIRECT' ? 'direct_bill_details.php' : 'wo_bill_details.php';
+                                    const billLink = '<a class="bill-link" href="' + page + '?id=' + encodeURIComponent(item.bill_entry_id) + '" target="_blank" rel="noopener">' + esc(item.bill_no) + '</a>';
+                                    const d = String(item.bill_date || '').split('-');
+                                    const billDate = d.length === 3 ? d[2] + '/' + d[1] + '/' + d[0] : esc(item.bill_date);
+                                    html += '<tr><td class="col-bill">' + billLink + '</td><td class="col-date">' + billDate + '</td><td class="col-qty">' + (parseFloat(item.quantity) || 0).toFixed(2) + '</td></tr>';
                                 });
                             } else {
-                                html = '<tr><td colspan="3">No bill details found.</td></tr>';
+                                html = '<tr><td colspan="3" class="empty-cell">No bill details found.</td></tr>';
                             }
                             $('#challan-details').html(html);
                             $('#challanModal').modal('show');
                         },
                         error: function(xhr, status, error) {
                             console.error('Failed to load bill details:', error);
-                            $('#challan-details').html('<tr><td colspan="3">Error loading bill details.</td></tr>');
+                            $('#challan-details').html('<tr><td colspan="3" class="empty-cell">Error loading bill details.</td></tr>');
                             $('#challanModal').modal('show');
                         }
                     });
