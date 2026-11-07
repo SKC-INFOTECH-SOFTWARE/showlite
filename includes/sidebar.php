@@ -133,12 +133,34 @@ $receipt_invoice_report_pages = [
   .nav-item .active{
     font-weight: 600;
   }
-  /* The open group's header stays pinned at the top while you scroll through its items */
-  .app-sidebar .sidebar-menu > .nav-item.menu-open > .nav-link {
+  /* The open group's header stays pinned at the top while you scroll through its items.
+     It must be fully opaque in every state: AdminLTE paints an open/active header with a see-through or
+     transparent background, which let the items scrolling underneath show through the header text.
+     So the sidebar's own solid colour sits underneath, with AdminLTE's usual tint laid over it. */
+  .app-sidebar .sidebar-wrapper .sidebar-menu > .nav-item.menu-open > .nav-link {
     position: sticky;
     top: 0;
     z-index: 2;
-    background: var(--bs-secondary-bg-subtle);
+    background-color: var(--bs-secondary-bg-subtle) !important;
+    background-image: linear-gradient(var(--lte-sidebar-hover-bg), var(--lte-sidebar-hover-bg));
+  }
+  /* the open group of the page you are on has no tint in AdminLTE (its active item is highlighted instead) */
+  .app-sidebar .sidebar-wrapper .sidebar-menu > .nav-item.menu-open > .nav-link.active:not(:hover) {
+    background-image: none;
+  }
+  /* A solid strip stuck to the top edge of the scrolling menu, level with the wrapper's own 0.5rem top padding.
+     The pinned header sits just under it, so nothing scrolled behind shows in the gap above the header.
+     It takes no room in the layout (the negative margins cancel its height). */
+  .app-sidebar .sidebar-wrapper::before {
+    content: '';
+    display: block;
+    position: sticky;
+    top: -0.5rem;
+    height: 0.5rem;
+    margin: -0.5rem -0.5rem 0;
+    background-color: var(--bs-secondary-bg-subtle);
+    z-index: 3;
+    pointer-events: none;
   }
   /* A guide line down the left so the items visibly belong to the group above them */
   .app-sidebar .sidebar-menu > .nav-item > .nav-treeview {
