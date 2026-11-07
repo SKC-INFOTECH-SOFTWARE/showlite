@@ -49,6 +49,7 @@ function challan_register_from_sql() {
 /**
  * " AND ..." conditions for the filter set against the join above. $skip names the filters to leave out
  * (used when listing the options of a dropdown). Returns [sql, types, params].
+ * @return array{0: string, 1: string, 2: array}
  */
 function challan_register_where(array $f, array $skip = []) {
     $sql = '';
@@ -84,7 +85,10 @@ function challan_register_where(array $f, array $skip = []) {
     return [$sql, $types, $params];
 }
 
-/** The report rows: [sql, types, params]. A challan billed twice on one bill (two sheets) is listed once. */
+/**
+ * The report rows: [sql, types, params]. A challan billed twice on one bill (two sheets) is listed once.
+ * @return array{0: string, 1: string, 2: array}
+ */
 function challan_register_report_query(array $f, $sort_dir = 'DESC') {
     $sort_dir = strtoupper($sort_dir) === 'ASC' ? 'ASC' : 'DESC';
     [$w, $t, $p] = challan_register_where($f);

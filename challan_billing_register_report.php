@@ -69,6 +69,7 @@ function challan_details_url($related_to, $short_form, $challan_id, $back_query_
 
 // Query for challan billing report
 $result = null;
+$stmt = null;
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
     [$sql, $types, $params] = challan_register_report_query($filters, $sort_dir);
     $stmt = $conn->prepare($sql);
@@ -356,7 +357,7 @@ $order_ref = $sel['work_order_id'] === 'direct' ? 'direct'
                                                 </tr>
                                             <?php
                                             }
-                                            $stmt->close();
+                                            if ($stmt) $stmt->close();
                                             ?>
                                         </tbody>
                                     </table>
