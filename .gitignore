@@ -1,0 +1,18 @@
+# Runtime files
+logs/*
+!logs/.htaccess
+uploads/*
+!uploads/.gitkeep
+
+# Database backups made before migrations (contain real client / bill data)
+database/
+
+# Editor / tool local settings
+.claude/
+.vscode/
+.idea/
+
+# OS junk
+Thumbs.db
+.DS_Store
+desktop.ini

@@ -1,0 +1,190 @@
+/*
+ * Proforma invoice pages: create_proforma_invoice.php, view_proforma_invoice.php,
+ * update_proforma_invoice.php, and the create/view/update_gst_receipt_voucher.php pages. Same colours and layout as create_long_quotation.php /
+ * work_order_entry.php / work_order_details.php (#507596 headers, label|field grid,
+ * fixed footer bar with the totals and the page's buttons).
+ */
+body { margin: 0; overflow-x: hidden !important; }
+table { width: 100%; border-collapse: collapse; border: 1px solid #9da0a3; }
+td { border: 1px solid #9da0a3 !important; vertical-align: middle; }
+th { border: 1px solid #9da0a3 !important; background-color: #507596 !important; color: white !important; text-align: center !important; }
+
+input, textarea, select {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    border: 1px solid #ccd0d5 !important;
+    font-size: 15px !important;
+    font-weight: normal !important;
+    padding: 4px 8px !important;
+}
+.form-control, .form-select { font-size: 15px !important; font-weight: normal !important; padding: 5px !important; }
+.card-body { padding: 5px !important; }
+.app-content { padding: 5px !important; padding-bottom: 90px !important; }   /* room for the fixed footer */
+.form-label { font-size: 14px !important; margin-bottom: 1px !important; font-weight: 700 !important; }
+h5 { font-size: 16px !important; margin: 5px 0 !important; font-weight: 600 !important; }
+input[readonly], textarea[readonly], select:disabled { background-color: #eef1f4 !important; border-color: #dfe3e8 !important; color: #333 !important; opacity: 1 !important; }
+.alert { position: relative; z-index: 1000; }
+
+/* Header info table (label | field pairs) */
+.header-info-table { width: 100%; table-layout: fixed; font-size: 15px; }
+.header-info-table td { padding: 4px 8px !important; vertical-align: middle !important; }
+.header-info-table .label-cell {
+    width: 12%;
+    background-color: #f1f3f5 !important;
+    font-weight: 700;
+    font-size: 14px !important;
+    white-space: normal;
+    word-break: break-word;
+}
+.header-info-table .input-cell { width: 21.33%; }
+.header-info-table input.form-control,
+.header-info-table select.form-select { font-size: 14px !important; font-weight: normal !important; padding: 4px 8px !important; }
+.header-info-table .blank-cell { background-color: transparent !important; border: none !important; }
+
+/* Details table */
+.table-container {
+    width: 100% !important;
+    background-color: white !important;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.3) !important;
+}
+#invoiceDetailsTable { table-layout: fixed; width: 100%; }
+#invoiceDetailsTable thead tr > th { position: sticky; top: 0; z-index: 2; font-size: 14px !important; padding: 6px 4px !important; }
+#invoiceDetailsTable td { font-size: 14px !important; padding: 3px 4px !important; vertical-align: middle !important; }
+#invoiceDetailsTable td input {
+    font-size: 13px !important;
+    padding: 1px 6px !important;
+    margin: 0 !important;
+    background-color: #fff !important;
+    border: 1px solid #ccd0d5 !important;
+    border-radius: 2px !important;
+    height: 26px !important;
+    line-height: 24px !important;
+    color: #000 !important;
+}
+#invoiceDetailsTable td input[readonly] { background-color: #eef1f4 !important; border-color: #dfe3e8 !important; }
+#invoiceDetailsTable td input:focus {
+    border-color: #507596 !important;
+    box-shadow: 0 0 0 2px rgba(80, 117, 150, 0.25) !important;
+    outline: none !important;
+}
+#invoiceDetailsTable td input.amount,
+#invoiceDetailsTable td input.num { text-align: right !important; }
+#invoiceDetailsTable td.summary-label { font-size: 14px !important; font-weight: 700 !important; text-align: right !important; }
+#invoiceDetailsTable tbody#dynamicRows tr:nth-child(even) { background-color: rgba(0, 0, 0, 0.05) !important; }
+#invoiceDetailsTable tbody#dynamicRows tr:hover { background-color: rgba(0, 0, 0, 0.1) !important; }
+.grand-total td { font-weight: bold !important; background-color: #507596 !important; color: white !important; }
+
+/* Tax rows: "[ 9.00 ] % SGST" in the label cell, amount beside it */
+#invoiceDetailsTable td.gst-label { padding: 2px 8px !important; }
+#invoiceDetailsTable td.gst-label .gst-inline-label { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; width: 100%; }
+#invoiceDetailsTable td.gst-label input { width: 70px !important; flex-shrink: 0; text-align: right !important; }
+#invoiceDetailsTable td.gst-label .gst-suffix { font-size: 14px; font-weight: 700; flex-shrink: 0; white-space: nowrap; }
+#invoiceDetailsTable td.words-cell input { text-align: right !important; font-style: italic; }
+
+#invoiceDetailsTable td.action-cell { padding: 2px !important; text-align: center !important; }
+.btn-remove {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 26px !important;
+    background-color: #fff !important;
+    color: #c82333 !important;
+    border: 1.5px solid #c82333 !important;
+    border-radius: 4px !important;
+    font-size: 12px !important;
+    cursor: pointer !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+.btn-remove:hover { background-color: #c82333 !important; color: #fff !important; }
+
+/* Buttons (same set as work_order_details.php) */
+.action-btn {
+    font-size: 15px !important;
+    padding: 9px 22px !important;
+    border: none !important;
+    border-radius: 5px !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    text-decoration: none !important;
+}
+.btn-success.action-btn { background-color: rgb(0, 185, 62) !important; color: white !important; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important; }
+.btn-success.action-btn:hover { background-color: rgb(2, 126, 53) !important; color: white !important; }
+.btn-primary.action-btn { background-color: #0d6efd !important; color: white !important; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important; }
+.btn-primary.action-btn:hover { background-color: #0a58ca !important; color: white !important; }
+.btn-warning.action-btn { background-color: #ffc107 !important; color: #000 !important; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important; }
+.btn-warning.action-btn:hover { background-color: #e0a800 !important; color: #000 !important; }
+.btn-danger.action-btn { background-color: rgb(243, 3, 27) !important; color: white !important; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important; }
+.btn-danger.action-btn:hover { background-color: rgb(218, 1, 8) !important; color: white !important; }
+.btn-secondary.action-btn { background-color: #6c757d !important; color: #fff !important; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important; }
+.btn-secondary.action-btn:hover { background-color: #565e64 !important; color: #fff !important; }
+.btn-add.action-btn { padding: 8px 18px !important; font-size: 14px !important; }
+
+/* ITDS / advance request lines */
+.itds-table td { padding: 5px 8px !important; font-size: 14px; }
+.itds-table .label-cell { background-color: #f1f3f5 !important; font-weight: 700; white-space: nowrap; }
+.itds-table .unit { font-weight: 700; white-space: nowrap; width: 1%; }
+.itds-table input { text-align: right !important; font-size: 14px !important; padding: 4px 8px !important; }
+.itds-table input#itds_persentage { text-align: center !important; }
+
+/* Notes: editor (create/update) and read-only view */
+.ql-container { background: #ffffff; border: 1px solid #ced4da; height: 200px; }
+.ql-editor { height: 200px; font-weight: normal !important; }
+.ql-editor strong, .ql-editor b { font-weight: bold !important; }
+.note-viewer { border: 1px solid #dfe3e8; background: #fff; padding: 10px 14px; min-height: 80px; font-size: 14px; border-radius: 3px; }
+.note-viewer p:last-child { margin-bottom: 0; }
+.note-viewer .empty { color: #8a8f96; font-style: italic; }
+
+/* "EDITING" banner on the update page */
+.editing-status-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.editing-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-weight: 700; font-size: 14px;
+    padding: 5px 12px; border-radius: 20px;
+    background-color: #fff3cd; color: #664d03;
+}
+.change-status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+.change-status-badge.status-idle { background-color: #e9ecef; color: #6c757d; }
+.change-status-badge.status-changed { background-color: #cfe2ff; color: #084298; }
+
+/* Fixed footer bar: totals on the left, the page's buttons on the right. Never has to be
+   scrolled to. Left offset matches the AdminLTE sidebar width. */
+.form-footer-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    position: fixed;
+    bottom: 0;
+    left: 250px;
+    right: 0;
+    z-index: 1030;
+    background-color: #fff !important;
+    padding: 14px 18px !important;
+    border-top: 2px solid #507596;
+    box-shadow: 0 -3px 10px rgba(0, 0, 0, 0.18);
+}
+body.sidebar-collapse .form-footer-actions { left: 4.6rem; }
+body.wo-full-screen .form-footer-actions { left: 0 !important; }
+@media (max-width: 991.98px) {
+    .form-footer-actions { left: 0 !important; }
+}
+.form-footer-buttons { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.form-footer-buttons form { margin: 0; }
+.grand-total-summary {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    font-size: 14px !important;
+    font-weight: 600;
+    background-color: #f1f3f5;
+    padding: 8px 14px;
+    border-radius: 5px;
+    border: 1px solid #dfe3e8;
+    flex-wrap: wrap;
+}
+.grand-total-summary span.value { color: #507596; font-weight: 700; }

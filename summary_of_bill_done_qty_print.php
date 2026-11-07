@@ -1,0 +1,379 @@
+<?php
+date_default_timezone_set('Asia/Kolkata');
+
+include "./config/db.php";
+include "./config/session.php";
+
+$client_id     = (int)($_GET['client_id'] ?? 0);
+$site_id       = (int)($_GET['site_id'] ?? 0);
+$work_order_id = (int)($_GET['work_order_id'] ?? 0);
+$from_date     = $_GET['from_date'] ?? '';
+$to_date       = $_GET['to_date'] ?? '';
+
+/*---------------- Company Details ----------------*/
+$company = [];
+$companyQry = $conn->query("SELECT company_name FROM company_details_master LIMIT 1");
+if ($companyQry && $companyQry->num_rows) {
+    $company = $companyQry->fetch_assoc();
+}
+
+/*---------------- Filter labels ----------------*/
+$filter_client_name = '';
+$filter_site_name = '';
+$filter_work_order_no = '';
+
+if ($client_id > 0) {
+    $cStmt = $conn->prepare("SELECT name FROM client_master WHERE client_id = ?");
+    $cStmt->bind_param("i", $client_id);
+    $cStmt->execute();
+    $cRes = $cStmt->get_result()->fetch_assoc();
+    $filter_client_name = $cRes['name'] ?? '';
+}
+if ($site_id > 0) {
+    $sStmt = $conn->prepare("SELECT site_name FROM site_master WHERE site_id = ?");
+    $sStmt->bind_param("i", $site_id);
+    $sStmt->execute();
+    $sRes = $sStmt->get_result()->fetch_assoc();
+    $filter_site_name = $sRes['site_name'] ?? '';
+}
+if ($work_order_id > 0) {
+    $wStmt = $conn->prepare("SELECT work_order_no FROM work_orders WHERE work_order_id = ?");
+    $wStmt->bind_param("i", $work_order_id);
+    $wStmt->execute();
+    $wRes = $wStmt->get_result()->fetch_assoc();
+    $filter_work_order_no = $wRes['work_order_no'] ?? '';
+}
+
+/*---------------- Billing terms for this work order (ALUMINIUM merges into FRAMES/SHUTTERS) ---------------*/
+$billing_terms = [];
+$aluminium_billing_terms_id = null;
+$frames_col_index = null;
+$shutters_col_index = null;
+if ($work_order_id > 0) {
+    $btStmt = $conn->prepare("SELECT bt.billing_terms_id, bm.short_form
+                               FROM work_order_billing_terms bt
+                               JOIN billing_terms_master bm ON bt.billing_terms_id = bm.billing_terms_id
+                               WHERE bt.work_order_id = ?
+                               ORDER BY bm.display_order, bt.billing_terms_id");
+    $btStmt->bind_param("i", $work_order_id);
+    $btStmt->execute();
+    $btResult = $btStmt->get_result();
+    while ($row = $btResult->fetch_assoc()) {
+        $short_form_upper = strtoupper(trim($row['short_form']));
+        if ($short_form_upper === 'ALUMINIUM') {
+            $aluminium_billing_terms_id = $row['billing_terms_id'];
+            continue;
+        }
+        if ($short_form_upper === 'FRAMES') {
+            $frames_col_index = count($billing_terms);
+        } elseif ($short_form_upper === 'SHUTTERS') {
+            $shutters_col_index = count($billing_terms);
+        }
+        $billing_terms[] = $row;
+    }
+    $btStmt->close();
+}
+
+/*---------------- Row data ----------------*/
+$rows = [];
+$total_quantity = 0;
+$total_billing_quantities = array_fill_keys(array_column($billing_terms, 'billing_terms_id'), 0);
+
+if ($work_order_id > 0) {
+    $date_join_sql = '';
+    $date_params = [];
+    $date_types = '';
+    if ($from_date) {
+        $date_join_sql .= " AND be.bill_date >= ?";
+        $date_params[] = $from_date;
+        $date_types .= 's';
+    }
+    if ($to_date) {
+        $date_join_sql .= " AND be.bill_date <= ?";
+        $date_params[] = $to_date;
+        $date_types .= 's';
+    }
+
+    $query = "
+        SELECT
+            wod.work_order_detail_id,
+            wod.window_no,
+            wod.width,
+            wod.height,
+            wod.description,
+            wod.unit_rate,
+            wod.quantity,
+            GROUP_CONCAT(
+                CASE
+                    WHEN be.bill_entry_id IS NOT NULL THEN CONCAT(bs.billing_terms_id, ':', bsd.this_bill_qty)
+                    ELSE NULL
+                END
+                ORDER BY bs.billing_terms_id
+            ) AS billing_term_quantities
+        FROM work_order_details wod
+        LEFT JOIN bill_summary_details bsd ON bsd.work_order_detail_id = wod.work_order_detail_id
+        LEFT JOIN bill_summary bs ON bs.bill_summary_id = bsd.bill_summary_id
+        LEFT JOIN bill_entries be ON be.bill_entry_id = bs.bill_entry_id AND be.work_order_id = ?{$date_join_sql}
+        WHERE wod.work_order_id = ?
+            AND (wod.row_type = 'ITEM' OR wod.row_type IS NULL)
+        GROUP BY wod.work_order_detail_id, wod.window_no
+    ";
+    $stmt = $conn->prepare($query);
+    $types = 'i' . $date_types . 'i';
+    $params = array_merge([$work_order_id], $date_params, [$work_order_id]);
+    $stmt->bind_param($types, ...$params);
+    $stmt->execute();
+    $result = $stmt->get_result();
+
+    while ($row = $result->fetch_assoc()) {
+        $total_quantity += floatval($row['quantity']);
+
+        $quantities = [];
+        $aluminium_qty = 0.0;
+        if ($row['billing_term_quantities']) {
+            foreach (explode(',', $row['billing_term_quantities']) as $qty_pair) {
+                if ($qty_pair) {
+                    list($billing_terms_id, $qty) = explode(':', $qty_pair);
+                    if ($aluminium_billing_terms_id !== null && $billing_terms_id == $aluminium_billing_terms_id) {
+                        $aluminium_qty += floatval($qty);
+                        continue;
+                    }
+                    $quantities[$billing_terms_id] = floatval($qty);
+                    $total_billing_quantities[$billing_terms_id] += floatval($qty);
+                }
+            }
+        }
+        if ($aluminium_qty > 0) {
+            if ($frames_col_index !== null) {
+                $frames_id = $billing_terms[$frames_col_index]['billing_terms_id'];
+                $quantities[$frames_id] = (isset($quantities[$frames_id]) ? $quantities[$frames_id] : 0) + $aluminium_qty;
+                $total_billing_quantities[$frames_id] += $aluminium_qty;
+            }
+            if ($shutters_col_index !== null) {
+                $shutters_id = $billing_terms[$shutters_col_index]['billing_terms_id'];
+                $quantities[$shutters_id] = (isset($quantities[$shutters_id]) ? $quantities[$shutters_id] : 0) + $aluminium_qty;
+                $total_billing_quantities[$shutters_id] += $aluminium_qty;
+            }
+        }
+
+        $row['quantities'] = $quantities;
+        $rows[] = $row;
+    }
+    $stmt->close();
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Bill Summary QTY</title>
+    <style>
+        html, body { margin: 0; padding: 0; }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12px;
+            color: #000000;
+            background-color: #000000;
+            line-height: 1.4;
+        }
+        .a4-page {
+            width: 297mm;
+            min-height: 210mm;
+            margin: 10mm auto;
+            padding: 12mm 15mm;
+            background-color: #ffffff;
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
+            box-sizing: border-box;
+            position: relative;
+        }
+        .header-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: none;
+            margin-bottom: 20px;
+        }
+        .header-table td { border: none; padding: 0; vertical-align: top; }
+        .company-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin: 0 0 5px 0;
+            text-transform: uppercase;
+        }
+        .company-info { font-size: 12px; margin: 0; }
+        .report-meta-box { text-align: right; }
+        .filter-section {
+            border: 1px double #000000;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+        .filter-grid { display: table; width: 100%; }
+        .filter-row { display: table-row; }
+        .filter-item { display: table-cell; padding: 3px 15px 3px 0; font-size: 12px; }
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .data-table th,
+        .data-table td {
+            border: 1px solid #000000;
+            padding: 5px 6px;
+            text-align: center;
+            vertical-align: middle;
+        }
+        .data-table th {
+            background-color: #dfe6ec;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 11px;
+        }
+        .data-table th.billing-term-col {
+            background-color: #ecd9c4;
+        }
+        .data-table td.text-left { text-align: left; }
+        .data-table tfoot td {
+            font-weight: bold;
+            background-color: #f1f3f5;
+        }
+        .print-toolbar {
+            width: 297mm;
+            margin: 10mm auto 0 auto;
+            text-align: right;
+        }
+        .print-toolbar button {
+            background-color: #0056b3;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-left: 8px;
+        }
+        .print-toolbar button:hover { background-color: #004085; }
+        .print-toolbar button.toggle-rate-btn {
+            background-color: #6c757d;
+        }
+        .print-toolbar button.toggle-rate-btn:hover { background-color: #565e64; }
+        /* Toggled via the Hide/Show Rate button - hides the RATE column both on
+           screen and in the printed output. */
+        .data-table.rate-hidden .rate-col {
+            display: none;
+        }
+        @page {
+            size: A4 landscape;
+            margin: 12mm;
+            @bottom-center {
+                content: "Page " counter(page);
+                font-size: 10px;
+                color: #000000;
+            }
+        }
+        @media print {
+            body { background-color: #ffffff !important; font-size: 11px; }
+            .a4-page { width: auto; min-height: auto; margin: 0; padding: 0; box-shadow: none; }
+            .print-toolbar { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="print-toolbar">
+        <button type="button" class="toggle-rate-btn" id="toggleRateBtn">Hide Rate</button>
+        <button onclick="window.print()">PRINT REPORT</button>
+    </div>
+    <div class="a4-page">
+
+    <table class="header-table">
+        <tr>
+            <td>
+                <div class="company-title">
+                    <img src="./dist/assets/img/logo.jpg" alt="Company Logo" style="height: 30px; vertical-align: middle; margin-right: 10px;">
+                    <?php echo htmlspecialchars($company['company_name'] ?? 'COMPANY NAME'); ?>
+                </div>
+            </td>
+            <td class="report-meta-box">
+                <div class="company-info">
+                    <strong>Bill Summary - QTY</strong><br>
+                    <?php echo date("d-m-Y h:i:s A"); ?>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="filter-section">
+        <div class="filter-grid">
+            <div class="filter-row">
+                <div class="filter-item"><strong>Client:</strong> <?php echo htmlspecialchars($filter_client_name); ?></div>
+                <div class="filter-item"><strong>Site:</strong> <?php echo htmlspecialchars($filter_site_name); ?></div>
+                <div class="filter-item"><strong>Work Order:</strong> <?php echo htmlspecialchars($filter_work_order_no); ?></div>
+                <?php if ($from_date != ''): ?>
+                    <div class="filter-item"><strong>From:</strong> <?php echo date('d-m-Y', strtotime($from_date)); ?></div>
+                <?php endif; ?>
+                <?php if ($to_date != ''): ?>
+                    <div class="filter-item"><strong>To:</strong> <?php echo date('d-m-Y', strtotime($to_date)); ?></div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <table class="data-table" id="reportDataTable">
+        <thead>
+            <tr>
+                <th>No.</th>
+                <th>W.No.</th>
+                <th>WIDTH</th>
+                <th>X</th>
+                <th>HEIGHT</th>
+                <th>DESCRIPTION</th>
+                <th class="rate-col">RATE</th>
+                <th>QTY</th>
+                <?php foreach ($billing_terms as $term): ?>
+                    <th class="billing-term-col"><?php echo strtoupper(htmlspecialchars($term['short_form'])); ?></th>
+                <?php endforeach; ?>
+            </tr>
+        </thead>
+        <tbody>
+            <?php if (!empty($rows)): ?>
+                <?php $i = 1; foreach ($rows as $row): ?>
+                    <tr>
+                        <td><?php echo $i++; ?></td>
+                        <td><?php echo htmlspecialchars($row['window_no']); ?></td>
+                        <td><?php echo (int)$row['width']; ?></td>
+                        <td>X</td>
+                        <td><?php echo (int)$row['height']; ?></td>
+                        <td class="text-left"><?php echo htmlspecialchars($row['description']); ?></td>
+                        <td class="rate-col"><?php echo number_format($row['unit_rate']); ?></td>
+                        <td><?php echo htmlspecialchars($row['quantity']); ?></td>
+                        <?php foreach ($billing_terms as $term): ?>
+                            <td><?php echo htmlspecialchars($row['quantities'][$term['billing_terms_id']] ?? 0); ?></td>
+                        <?php endforeach; ?>
+                    </tr>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <tr>
+                    <td colspan="<?php echo 8 + count($billing_terms); ?>">No work order selected or no data found.</td>
+                </tr>
+            <?php endif; ?>
+        </tbody>
+        <?php if (!empty($rows)): ?>
+        <tfoot>
+            <tr>
+                <td colspan="6">Total</td>
+                <td class="rate-col">-</td>
+                <td><?php echo htmlspecialchars($total_quantity); ?></td>
+                <?php foreach ($billing_terms as $term): ?>
+                    <td><?php echo htmlspecialchars($total_billing_quantities[$term['billing_terms_id']]); ?></td>
+                <?php endforeach; ?>
+            </tr>
+        </tfoot>
+        <?php endif; ?>
+    </table>
+
+    </div>
+    <script>
+        document.getElementById('toggleRateBtn').addEventListener('click', function() {
+            var table = document.getElementById('reportDataTable');
+            table.classList.toggle('rate-hidden');
+            var isHidden = table.classList.contains('rate-hidden');
+            this.textContent = isHidden ? 'Show Rate' : 'Hide Rate';
+        });
+    </script>
+</body>
+</html>

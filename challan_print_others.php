@@ -1,0 +1,762 @@
+<?php
+include "./config/db.php";
+include "./config/session.php";
+include "./config/globals.php";
+
+if (!function_exists('challan_print_text')) {
+    function challan_print_text($value) {
+        $value = (string) $value;
+        do {
+            $previous = $value;
+            $value = htmlspecialchars_decode($value, ENT_QUOTES | ENT_HTML5);
+        } while ($value !== $previous);
+        return htmlspecialchars($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+}
+
+if (!function_exists('challan_print_trim')) {
+    function challan_print_trim($value, $length) {
+        $value = (string) $value;
+        do {
+            $previous = $value;
+            $value = htmlspecialchars_decode($value, ENT_QUOTES | ENT_HTML5);
+        } while ($value !== $previous);
+        return htmlspecialchars(mb_substr($value, 0, $length), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+}
+
+if (!function_exists('format_eway_inr')) {
+    function format_eway_inr($value) {
+        $number = (string) (int) round($value);
+        $lastThree = substr($number, -3);
+        $rest = substr($number, 0, -3);
+        if ($rest !== '') {
+            $rest = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', $rest);
+            $number = $rest . ',' . $lastThree;
+        }
+        return $number;
+    }
+}
+
+// company details ================================================
+$query = "SELECT * FROM company_details_master";
+$stmt = $conn->prepare($query);
+$stmt->execute();
+$result = $stmt->get_result();
+$company_details = $result->fetch_assoc();
+
+// challan notes ================================================
+$query_note = "SELECT * FROM challan_notes_master WHERE 1";
+$stmt_note = $conn->prepare($query_note);
+$stmt_note->execute();
+$result_note = $stmt_note->get_result();
+$packing_notes = [];
+while ($row = $result_note->fetch_assoc()) {
+    $packing_notes[] = $row;
+}
+
+$show_eway_bill = isset($_GET['eway_bill']) && $_GET['eway_bill'] === 'true';
+$eway_bill_value = 0;
+
+if (isset($_GET['challan_id'])) {
+    $challan_id = $_GET['challan_id'];
+
+    if ($show_eway_bill) {
+        $stmt_eway = $conn->prepare("SELECT eway_bill_value FROM challans WHERE challan_id = ?");
+        $stmt_eway->bind_param("i", $challan_id);
+        $stmt_eway->execute();
+        $eway_row = $stmt_eway->get_result()->fetch_assoc();
+        $eway_bill_value = $eway_row ? (float)$eway_row['eway_bill_value'] : 0;
+        $stmt_eway->close();
+    }
+
+    // challan type ================================================
+    $stmt1 = $conn->prepare(
+        "SELECT
+            cfm.challan_related_to, cfm.challan_for, cfm.default_unit, cfm.top_display_note
+        FROM challans c
+        JOIN challan_for_master cfm ON c.challan_for_id = cfm.challan_for_id
+        WHERE c.challan_id = ? "
+    );
+    $stmt1->bind_param("i", $challan_id);
+    $stmt1->execute();
+    $result1 = $stmt1->get_result();
+    $challan_details1 = $result1->fetch_assoc();
+    $challan_type = $challan_details1['challan_related_to'];
+    $challan_for = $challan_details1['challan_for'];
+    $default_unit = $challan_details1['default_unit'];
+    $top_display_note = challan_print_text($challan_details1['top_display_note']);
+
+    // Table header text (SL.No / [this] / QUANTITY box) -- OTHERS/DIRECT challans pull
+    // their own row from master_challan_table_header (header_for='DIRECT'), same pattern
+    // as challan_print_materials.php (header_for='MATERIALS') and challan_print_glass.php
+    // (header_for='GLASS').
+    $select_query = "SELECT * FROM master_challan_table_header WHERE header_for='DIRECT' AND is_active=1";
+    $stmt_select = $conn->prepare($select_query);
+    $stmt_select->execute();
+    $result_select = $stmt_select->get_result();
+    $challan_header = $result_select->fetch_assoc();
+
+    // challan main  ================================================
+    // work_order_id/vehicle_id are nullable for OTHERS/DIRECT challans, so these joins
+    // are LEFT JOINs and the fields are printed blank when absent (see markup below).
+    $query_1 = "SELECT
+                    c.challan_no,
+                    c.challan_date,
+                    cm.name as client_name,
+                    cm.address as client_address,
+                    cm.state as client_state,
+                    cm.state_code as client_state_code,
+                    cm.gstin as client_gstin,
+                    cm.pan_no as client_pan_no,
+                    sm.site_name,
+                    sm.site_address,
+                    wo.work_order_no,
+                    wo.work_order_date,
+                    vm.model_name as vehicle_model,
+                    vm.registration_no
+
+                FROM challans as c
+                LEFT JOIN client_master as cm ON c.client_id = cm.client_id
+                LEFT JOIN site_master as sm ON c.site_id = sm.site_id
+                LEFT JOIN work_orders as wo ON c.work_order_id = wo.work_order_id
+                LEFT JOIN vehicle_master as vm ON c.vehicle_id = vm.vehicle_id
+                WHERE c.challan_id = ?";
+    $stmt_1 = $conn->prepare($query_1);
+    $stmt_1->bind_param("i", $challan_id);
+    $stmt_1->execute();
+    $result_1 = $stmt_1->get_result();
+    $row_1 = $result_1->fetch_assoc();
+
+    // challan details content ================================================
+    // OTHERS/DIRECT challan_details rows are free-text (location/description/remarks
+    // typed directly on entry) with no work_order_detail_id link, so there is no join
+    // to work_order_details/glass_type_master here -- unlike materials/glass prints.
+    $query_details = "SELECT
+                        cd.challan_detail_id,
+                        cd.location,
+                        cd.description,
+                        cd.this_challan,
+                        cd.remarks
+                    FROM challan_details as cd
+                    WHERE cd.challan_id = ?";
+    $stmt_details = $conn->prepare($query_details);
+    $stmt_details->bind_param("i", $challan_id);
+    $stmt_details->execute();
+    $result_details = $stmt_details->get_result();
+    $challan_details = [];
+    while ($row_details = $result_details->fetch_assoc()) {
+        $challan_details[] = $row_details;
+    }
+
+    // challan packing notes ================================================
+    $query_note1 = "SELECT * FROM challan_packing_note WHERE challan_id=?";
+    $stmt_note1 = $conn->prepare($query_note1);
+    $stmt_note1->bind_param("i", $challan_id);
+    $stmt_note1->execute();
+    $result_note1 = $stmt_note1->get_result();
+    $challan_packing_notes = [];
+    while ($row1 = $result_note1->fetch_assoc()) {
+        $challan_packing_notes[] = $row1;
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delivery Challan</title>
+    <style>
+        /* Normalizes the box model across every element. Without
+           this, an element with width:X% PLUS a border renders wider
+           than X% (border is added on top of the width instead of
+           being absorbed inside it). Only the very first header row
+           (SL.No / header text / QUANTITY) had box-sizing:border-box
+           set explicitly -- every other bordered row in this file
+           didn't, so different rows computed slightly different
+           actual widths and the vertical grid lines didn't line up
+           row-to-row. This single rule fixes that everywhere at once
+           without touching any of the existing percentages/spacing. */
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Verdana, Tahoma, sans-serif;
+            font-size: 11.5px;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            background-color: #000000;
+        }
+
+        /* Verdana/Tahoma mix: Verdana for regular body text (better small-size
+           readability), Tahoma for bold/emphasis text (more compact, keeps
+           labels and totals from wrapping in the same space as before). */
+        b, strong, u {
+            font-family: Tahoma, Verdana, sans-serif;
+        }
+
+        @page {
+            size: A4;
+            margin: 0.6cm 1.2cm;
+            background-color: white;
+        }
+
+        p {
+            margin: 0;
+            padding: 0;
+            font-size: 10.5px;
+        }
+        .print_page {
+            width: 21cm;
+            height: 29.7cm;
+            position: absolute;
+            left: 50%;
+            transform: translate(-50%, 0);
+            box-sizing: border-box;
+            padding: 0.6cm 1.2cm;
+            background-color: white;
+        }
+        #page_margin {
+            position: relative;
+            height: 100%;
+
+        }
+
+        /* ---- Floating print button (screen only) ---- */
+        .print-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            padding: 10px 22px;
+            background-color: #1f6feb;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 13.5px;
+            font-weight: 700;
+            font-family: Tahoma, Verdana, sans-serif;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+        }
+        .print-btn:hover {
+            background-color: #1a5fc9;
+        }
+
+        @media print {
+            body {
+                margin: 0;
+                padding: 0;
+                font-family: Verdana, Tahoma, sans-serif;
+                font-size: 11.5px;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            /* Fluid layout: page margins come from @page (and the browser's own
+               Margins / Scale print settings) instead of a hard-coded A4 box. */
+            .print_page {
+                position: static;
+                width: auto;
+                height: auto;
+                border: none;
+                transform: none;
+                left: auto;
+                padding: 0;
+            }
+            #page_margin {
+                padding: 0;
+                border: none;
+                height: auto;
+                box-sizing: border-box;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button type="button" class="print-btn no-print" onclick="window.print()">🖨 Print</button>
+
+    <section class="print_page">
+        <div id="page_margin">
+            <div style="font-size: 11px;">
+            <!-- Consignee -->
+            <div>
+                <p style="text-align: right;">Original for Consignee / Transporter's Copy / Consigner's Copy</p>
+            </div>
+            <!-- DELIVERY CHALLAN challan_no challan_date -->
+            <div style="display:flex;   margin-top: 10px;">
+                <div style="width: 33.33%;">
+                    <img src="./dist/assets/img/logo.jpg" width="55px" alt="logo">
+                </div>
+                <div style="width: 33.33%;">
+                    <p style="font-size: 15.5px; font-weight: 700; text-align: center; font-family: Tahoma, Verdana, sans-serif;">DELIVERY CHALLAN</p>
+                </div>
+                <div style="width: 1%;"></div>
+                <div style="width: 32.33%;">
+                    <div>
+                        <div style="display:flex;">
+                            <div style="width: 90px; flex-shrink: 0; text-align: left; white-space: nowrap;">Challan No</div>
+                            <div style="width: 10px; flex-shrink: 0; text-align: left;">:</div>
+                            <div style="text-align: left; padding-left: 4px; white-space: nowrap;"><b><?php echo challan_print_text($row_1['challan_no']);?></b></div>
+                        </div>
+                        <div style="display:flex;">
+                            <div style="width: 90px; flex-shrink: 0; text-align: left; white-space: nowrap;">Challan Date</div>
+                            <div style="width: 10px; flex-shrink: 0; text-align: left;">:</div>
+                            <div style="text-align: left; padding-left: 4px; white-space: nowrap;"><?php echo date('d/m/Y', strtotime($row_1['challan_date']));?></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- company_name -->
+            <div style="width:100%">
+                <p style="font-size: 17.5px; font-weight: 700; text-align: left; font-family: 'Times New Roman', Times, serif;">
+                    <?php echo challan_print_text($company_details['company_name']);?>
+                </p>
+            </div>
+            <!-- regd_office  email =========================================-->
+            <div style="display: flex; margin-top: 2px;">
+                <div style="width: 70%; display: flex;">
+                    <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
+                        <span style="font-size: 11px; font-weight: 700!important;">Regd.Office</span>
+                    </div>
+                    <div style="width: 10px; flex-shrink: 0; padding-right: 5px; font-weight: 700!important;">
+                        :
+                    </div>
+                    <div>
+                        <?php echo challan_print_text($company_details['regd_office']);?>
+                    </div>
+                </div>
+                <div style="width: 30%;">
+                    <div style="text-align:right;">Email : <?php echo challan_print_text($company_details['email']);?></div>
+                </div>
+            </div>
+            <!-- place_of_despatch  phone_no -->
+            <div style="display: flex; margin-top: 2px;">
+                <div style="width: 70%; display: flex;">
+                    <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
+                        <span style="font-size: 11px; font-weight: 700!important;">Place of Despatch</span>
+                    </div>
+                    <div style="width: 10px; flex-shrink: 0; padding-right: 5px; font-weight: 700!important;">
+                        :
+                    </div>
+                    <div>
+                       <?php echo challan_print_text($company_details['place_of_despatch']);?>
+                    </div>
+                </div>
+                <div style="width: 30%;">
+                    <div style="text-align:right;">Phones : <?php echo challan_print_text($company_details['phone_no']);?></div>
+                </div>
+            </div>
+            <!-- state state_code -->
+            <div style="display: flex; margin-top: 2px;">
+                <div style="width: 70%; display: flex;">
+                    <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
+                        <span style="font-size: 11px; font-weight: 700!important;">State</span>
+                    </div>
+                    <div style="width: 10px; flex-shrink: 0; padding-right: 5px; font-weight: 700!important;">
+                        :
+                    </div>
+                    <div>
+                       <?php echo challan_print_text($company_details['state']);?>, State Code : <?php echo challan_print_text($company_details['state_code']);?>
+                    </div>
+                </div>
+                <div style="width: 30%;">
+                    <div style="text-align:right;"></div>
+                </div>
+            </div>
+            <!-- gst - cin - pan_no -->
+            <div style="display: flex; margin-top: 2px;">
+                <div style="width: 70%; display: flex;">
+                    <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
+                        <span style="font-size: 11px; font-weight: 700!important;">GSTIN</span>
+                    </div>
+                    <div style="width: 10px; flex-shrink: 0; padding-right: 5px; font-weight: 700!important;">
+                        :
+                    </div>
+                    <div style="display: flex; width: 100%;">
+                        <div style="width: 35%; white-space: nowrap;"><b><?php echo challan_print_text($company_details['gstin']);?></b></div>
+                        <div style="width: 65%; text-align: left; white-space: nowrap;">CIN : <?php echo challan_print_text($company_details['cin']);?></div>
+                    </div>
+                </div>
+                <div style="width: 30%; ">
+                    <div style="text-align:right;">
+                        PAN : <?php echo challan_print_text($company_details['pan_no']);?>
+                    </div>
+                </div>
+            </div>
+            <!-- msme (parallel to CIN, same row layout, empty GSTIN/PAN slots) -->
+            <div style="display: flex; margin-top: 2px;">
+                <div style="width: 70%; display: flex;">
+                    <div style="width: 112px; flex-shrink: 0; white-space: nowrap;"></div>
+                    <div style="width: 10px; flex-shrink: 0; padding-right: 5px;"></div>
+                    <div style="display: flex; width: 100%;">
+                        <div style="width: 35%; white-space: nowrap;"></div>
+                        <div style="width: 65%; text-align: left; white-space: nowrap;">MSME : <?php echo challan_print_text($company_details['msme'] ?? '');?></div>
+                    </div>
+                </div>
+                <div style="width: 30%; "></div>
+            </div>
+            <!-- Consignee Details ======================================= -->
+            <div style="width:100% ; font-size: 11px;">
+                <b><u> Consignee Details : </u></b>
+            </div>
+            <!-- client_name client_pan_no-->
+            <div style="display: flex; margin-top: 2px;">
+                <div style="width: 70%; display: flex;">
+                    <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
+                        <span style="font-size: 11px;">Name</span>
+                    </div>
+                    <div style="width: 10px; flex-shrink: 0; padding-right: 5px;">
+                        :
+                    </div>
+                    <div style="font-size: 11px;">
+                        <b><?php echo challan_print_text($row_1['client_name']);?></b>
+                        <!-- <?php echo" - PAN : ".challan_print_text($row_1['client_pan_no']);?> -->
+                    </div>
+                </div>
+                <div style="width: 30%;">
+                    <div style="text-align:right;"></div>
+                </div>
+            </div>
+            <!-- client_address ---------WORK ORDER NO -->
+            <div style="display: flex; margin-top: 2px;">
+                <div style="width: 61%; display: flex;">
+                    <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
+                        <span style="font-size: 11px;">Office Address</span>
+                    </div>
+                    <div style="width: 10px; flex-shrink: 0; padding-right: 5px;">
+                        :
+                    </div>
+                    <div>
+                        <?php echo challan_print_text($row_1['client_address']);?>
+                    </div>
+                </div>
+                <div style="width: 39%; padding-left: 0;">
+                    <div style="display:flex;">
+                        <div style="width: 114px; padding-right: 4px; flex-shrink: 0; text-align: left; white-space: nowrap;"><span style="font-size: 11px; font-weight: bold;">WORK ORDER NO</span></div>
+                        <div style="width: 10px; flex-shrink: 0; text-align: left; font-weight: bold;">:</div>
+                        <div style="text-align: left; padding-left: 4px; white-space: nowrap;"><?php echo challan_print_text(!empty($row_1['work_order_no']) ? $row_1['work_order_no'] : 'Direct');?></div>
+                    </div>
+                </div>
+            </div>
+            <!-- Delivery At (Site) -->
+            <div style="display: flex; margin-top: 2px;">
+                <div style="width: 70%; display: flex;">
+                    <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
+                        <span style="font-size: 11px;">Delivery At (Site)</span>
+                    </div>
+                    <div style="width: 10px; flex-shrink: 0; padding-right: 5px;">
+                        :
+                    </div>
+                    <div>
+                       <?php echo challan_print_text($row_1['site_name']);?>
+                    </div>
+                </div>
+                <div style="width: 30%;">
+                    <div style="text-align:right;"></div>
+                </div>
+            </div>
+            <!-- Site Address--------WORK ORDER DATE -->
+            <div style="display: flex; margin-top: 2px;">
+                <div style="width: 61%; display: flex;">
+                    <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
+                        <span style="font-size: 11px;">Site Address</span>
+                    </div>
+                    <div style="width: 10px; flex-shrink: 0; padding-right: 5px;">
+                        :
+                    </div>
+                    <div>
+                       <?php echo challan_print_text($row_1['site_address']);?>
+                    </div>
+                </div>
+                <div style="width: 39%; padding-left: 0;">
+                        <div style="display:flex;">
+                             <div style="width: 114px; padding-right: 4px; flex-shrink: 0; text-align: left; white-space: nowrap;"><span style="font-size: 11px; font-weight: bold;">WORK ORDER DATE</span></div>
+                             <div style="width: 10px; flex-shrink: 0; text-align: left; font-weight: bold;">:</div>
+                             <div style="text-align: left; padding-left: 4px; white-space: nowrap;"><?php echo !empty($row_1['work_order_date']) ? date('d/m/Y', strtotime($row_1['work_order_date'])) : '';?></div>
+                        </div>
+                </div>
+            </div>
+            <!-- State client_state  client_state_code -->
+            <div style="display: flex; margin-top: 2px;">
+                <div style="width: 70%; display: flex;">
+                    <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
+                        <span style="font-size: 11px;">State</span>
+                    </div>
+                    <div style="width: 10px; flex-shrink: 0; padding-right: 5px;">
+                        :
+                    </div>
+                    <div>
+                       <?php echo challan_print_text($row_1['client_state']);?>, State Code : <?php echo challan_print_text($row_1['client_state_code']);?>
+                    </div>
+                </div>
+                <div style="width: 30%;">
+                    <div style="text-align:right;"></div>
+                </div>
+            </div>
+            <!-- GSTIN client_gstin -->
+            <div style="display: flex; margin-top: 2px;">
+                <div style="width: 70%; display: flex;">
+                    <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
+                        <span style="font-size: 11px;"><b>GSTIN</b></span>
+                    </div>
+                    <div style="width: 10px; flex-shrink: 0; padding-right: 5px;">
+                        :
+                    </div>
+                    <div style="font-size: 11px;">
+                      <b><?php echo challan_print_text($row_1['client_gstin']);?></b>
+                    </div>
+                </div>
+                <div style="width: 30%;">
+                    <div style="text-align:right;"></div>
+                </div>
+            </div>
+</div>
+            <!-- Converted to a real <table> so the SL.No / content / QUANTITY
+                 columns share ONE column-width calculation for every row.
+                 Stacked flex divs (the old approach) each compute widths
+                 independently, so percentage-to-pixel rounding can drift by
+                 a pixel from row to row over a tall page -- that drift is
+                 what showed up as misaligned/broken borders. A table with
+                 border-collapse + a shared colgroup can't drift: every row
+                 is guaranteed the same column widths by construction. -->
+            <table style="width: 100%; margin-top: 6px; border: 1px solid #000000; border-collapse: collapse; table-layout: fixed;">
+                <colgroup>
+                    <col style="width: 6%;">
+                    <col style="width: 83%;">
+                    <col style="width: 11%;">
+                </colgroup>
+                <!-- Header row: SL.No / DESCRIPTION OF (header_for=DIRECT) / QUANTITY -->
+                <tr>
+                    <td style="border-right: 1px solid #000000; border-bottom: 1px solid #000000; text-align: center; vertical-align: middle;">
+                        <b>SL.No.</b>
+                    </td>
+                    <td style="border-right: 1px solid #000000; border-bottom: 1px solid #000000; text-align: center; vertical-align: middle; padding-top: 2px; padding-bottom: 2px;">
+                        <p style="font-size: 11.5px; margin: 0;"><?php echo ($challan_header['line_1'] ?? '') !== '' ? challan_print_text($challan_header['line_1']) : '&nbsp;';?></p>
+                        <p style="font-size: 11.5px; margin: 0;"><?php echo ($challan_header['line_2'] ?? '') !== '' ? challan_print_text($challan_header['line_2']) : '&nbsp;';?></p>
+                        <p style="font-size: 11.5px; margin: 0;"><b><?php echo ($challan_header['line_3'] ?? '') !== '' ? challan_print_text($challan_header['line_3']) : '&nbsp;';?></b></p>
+                    </td>
+                    <td style="border-bottom: 1px solid #000000; text-align: center; vertical-align: middle; padding: 2px 1px;">
+                        <b style="font-size: 10.5px; word-break: break-word;">QUANTITY</b>
+                    </td>
+                </tr>
+
+                <!-- top_display_note / challan_type row -->
+                <tr>
+                    <td style="text-align: center; vertical-align: top;">
+                        <p style="margin-top: 5px; margin-bottom: 5px;"> </p>
+                    </td>
+                    <td style="border-right: 1px solid #000000; border-left: 1px solid #000000; text-align: left; vertical-align: top;">
+                        <p style="margin-top: 5px; margin-bottom: 5px;padding-left: 5px;">
+                            <?php echo $top_display_note;?> <b><?php echo $challan_for;?></b>
+                        </p>
+                    </td>
+                    <td style="text-align: center; vertical-align: top;">
+                        <p style="margin-top: 5px; margin-bottom: 5px;"> </p>
+                    </td>
+                </tr>
+
+                <!-- LOCATION / DESCRIPTION / REMARKS header
+                     (no window/width/height/glass-type columns -- OTHERS/DIRECT
+                     challan_details rows are free-text, not tied to a work order line item) -->
+                <tr>
+                    <td style="border-right: 1px solid #000000; text-align: center; vertical-align: top;">
+                        <div style="margin-top: 20px;"> </div>
+                    </td>
+                    <td style="vertical-align: top;">
+                        <div style="width: 100%;margin-top: 16px; font-size: 11.5px;">
+                            <div style="display: flex; ">
+                                <div style="width: 20%; text-align:center; padding-left: 5px;"><b><u>LOCATION</u></b></div>
+                                <div style="width: 55%; text-align:left;"><b><u>DESCRIPTION</u></b></div>
+                                <div style="width: 25%; text-align:center;"><b><u>REMARKS</u></b></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="border-left: 1px solid #000000; text-align: center; vertical-align: top;">
+                        <p style="margin-top: 5px;"> </p>
+                    </td>
+                </tr>
+
+                <?php
+                $total_this_challan = 0;
+                for ($i = 0; $i < count($challan_details); $i++) {
+                    $total_this_challan += $challan_details[$i]['this_challan'];
+                    if ($default_unit == 'SET' && $challan_details[$i]['this_challan'] > 1) {
+                    $default_unit = 'SETS';
+                    }
+                    if ($default_unit == 'PC' && $challan_details[$i]['this_challan'] > 1) {
+                    $default_unit = 'PCS';
+                    }
+                ?>
+                <tr>
+                    <td style="border-right: 1px solid #000000; text-align: center; vertical-align: top;">
+                        <div style="margin-top: 1px;">
+                            <?php
+                            if (isset($challan_details[$i]['challan_detail_id'])) {
+                                echo ($i + 1) . ".";
+                            } else {
+                                echo "&nbsp;";
+                            }
+                            ?>
+                        </div>
+                    </td>
+                    <td style="vertical-align: top;">
+                        <div style="width: 100%;margin-top: 1px; ">
+                            <div style="display: flex; ">
+                                <div style="width: 20%; text-align:center; padding-left: 5px;"><?php echo challan_print_text($challan_details[$i]['location']); ?></div>
+                                <div style="width: 55%; text-align:left; line-height: 1;"><?php echo challan_print_text($challan_details[$i]['description']); ?></div>
+                                <div style="width: 25%; text-align:center;"><?php echo challan_print_text($challan_details[$i]['remarks']); ?></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="border-left: 1px solid #000000; text-align: right; padding-right: 5px; white-space: nowrap; vertical-align: top;">
+                        <p style="margin-top: 1px;">
+                            <?php echo challan_print_text($challan_details[$i]['this_challan'])." $default_unit"; ?>
+                        </p>
+                    </td>
+                </tr>
+                <?php
+                }
+                ?>
+                <?php
+                for($i=1; $i <=15-count($challan_details); $i++) {
+                ?>
+                <tr>
+                    <td style="border-right: 1px solid #000000; text-align: center; vertical-align: top;">
+                        <div style="margin-top: 1px;">
+                            &nbsp;
+                        </div>
+                    </td>
+                    <td style="vertical-align: top;">
+                        <div style="width: 100%;margin-top: 1px; font-size: 11.5px;">
+                            <div style="display: flex; ">
+                                <div style="width: 20%; padding-left: 5px;" >&nbsp;</div>
+                                <div style="width: 55%;">&nbsp;</div>
+                                <div style="width: 25%;">&nbsp;</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="border-left: 1px solid #000000; text-align: center; vertical-align: top;">
+                        <p style="margin-top: 1px;"></p>
+                    </td>
+                </tr>
+                <?php
+                }
+                ?>
+                <tr>
+                    <td style="border-right: 1px solid #000000; text-align: center; vertical-align: top;">
+                        <div style="margin-top: 2px;"> </div>
+                    </td>
+                    <td style="vertical-align: top;">
+                        <div style="width: 100%;margin-top: 2px; font-size: 11px;">
+                            <div style="display: flex; ">
+                                <div style="width: 20%; padding-left: 5px;" ><b style="text-decoration: underline; text-decoration-color: #999999; text-decoration-thickness: 1px;">Packing / Note :</b> </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="border-left: 1px solid #000000; text-align: center; vertical-align: top;">
+                        <p style="margin-top: 10px;"></p>
+                    </td>
+                </tr>
+                <?php
+                for($i=0; $i <=9; $i++)
+                {
+                ?>
+                <tr>
+                    <td style="border-right: 1px solid #000000; text-align: center; vertical-align: top;">
+                        <div style="margin-top: 1px;">
+
+                        </div>
+                    </td>
+                    <td style="vertical-align: top;">
+                        <div style="display: flex; font-size: 11px;">
+                            <div style="width: 78%;margin-top: 1px;  padding-left: 5px;">
+                                <?php echo ($challan_packing_notes[$i]['note'] ?? '') !== '' ? challan_print_trim($challan_packing_notes[$i]['note'], 75) : '&nbsp;'; ?>
+                            </div>
+                            <div style="width: 22%;margin-top: 1px;  padding-left: 5px;">
+                                <?php echo ($challan_packing_notes[$i]['hsn'] ?? '') !== '' ? challan_print_trim($challan_packing_notes[$i]['hsn'], 20) : '&nbsp;'; ?>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="border-left: 1px solid #000000; text-align: center; vertical-align: top;">
+                        <p style="margin-top: 1px;"></p>
+                    </td>
+                </tr>
+                <?php
+                }
+                ?>
+                <tr>
+                    <td style="border-right: 1px solid #000000; text-align: center; vertical-align: top;">
+                        <div>
+                            &nbsp;
+                        </div>
+                    </td>
+                    <td style="vertical-align: top;">
+                        <div style="display: flex;">
+                            <div style="width: 78%;  padding-left: 5px;">
+                                &nbsp;
+                            </div>
+                            <div style="width: 22%;  padding-left: 5px;">
+                                &nbsp;
+                            </div>
+                        </div>
+                    </td>
+                    <td style="border-left: 1px solid #000000; text-align: center; vertical-align: top;">
+                        <p></p>
+                    </td>
+                </tr>
+
+                <!-- Mode of Despatch / Vehicle No / TOTAL -->
+                <tr>
+                    <td colspan="2" style="border-right: 1px solid #000000; border-top: 1px solid #000000; vertical-align: top;">
+                        <div style="display: flex;">
+                            <div style="width: 49.5%; margin-bottom: 5px; margin-top: 5px; padding-left: 5px;"><b> Mode of Despatch : </b><?php echo challan_print_text($row_1['vehicle_model'] ?? '');?></div>
+                            <div style="width: 49.5%; margin-bottom: 5px; margin-top: 5px;"><b> Vehicle No : </b> <?php echo challan_print_text($row_1['registration_no'] ?? '');?> </div>
+                            <div style="width: 11%; margin-bottom: 5px; margin-top: 5px; text-align: right; padding-right: 5px;"><b> TOTAL</b></div>
+                        </div>
+                    </td>
+                    <td style="border-top: 1px solid #000000; text-align: right; padding-right: 5px; white-space: nowrap; vertical-align: middle;">
+                        <b><?php echo $total_this_challan." ".$default_unit;?></b>
+                    </td>
+                </tr>
+            </table>
+            <!-- First Section using index 0 -->
+            <div style="width:100%; margin-top: 4px; font-size: 11.5px;">
+                <b>
+                    <?php echo challan_print_text($packing_notes[0]['note']); ?><?php if ($show_eway_bill): ?> <?php echo format_eway_inr($eway_bill_value); ?>/-<?php endif; ?>
+                </b>
+            </div>
+
+            <!-- Middle Section using index 1 to n-2 -->
+            <div style="width:100%; margin-top: 4px; font-size: 11.5px;">
+                <?php for ($i = 1; $i < count($packing_notes) - 1; $i++) : ?>
+                    <p><?php echo challan_print_text($packing_notes[$i]['note']); ?></p>
+                <?php endfor; ?>
+            </div>
+
+            <!-- Last Section using last index -->
+            <div style="width:100%; margin-top: 4px; font-size: 11.5px;">
+                <b>
+                    <?php echo challan_print_text(end($packing_notes)['note']); ?>
+                </b>
+            </div>
+
+            <div style="width:100% ; display: flex; margin-top: 30px; font-size: 11.5px;">
+                <div style="width: 50%; text-align: left;">
+                    <b>Signature of Recipient & Stamp</b>
+                </div>
+                <div style="width: 50%; text-align: right;">
+                    <b>For SHOWLITE ALUMINIUM INDUSTRIES (P) LTD.</b>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>
