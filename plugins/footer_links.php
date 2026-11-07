@@ -11,5 +11,25 @@
     integrity="sha384-0pUGZvbkm6XF6gxjEnlmuGrJXVbNuzT9qBBavbLwCsOGabYfZo0T0to5eqruptLy"
     crossorigin="anonymous"></script>
 <script src="dist/js/adminlte.js"></script>
+<script>
+// Sidebar: when a group is opened, scroll the sidebar so its items are in view (the header stays visible).
+document.addEventListener('DOMContentLoaded', function () {
+  const wrapper = document.querySelector('.sidebar-wrapper');
+  if (!wrapper) return;
+  wrapper.addEventListener('click', function (e) {
+    const link = e.target.closest('.nav-link[href="#"]');          // a group header
+    if (!link) return;
+    const li = link.closest('.nav-item');
+    setTimeout(function () {                                        // wait for the 300 ms slide animation
+      if (!li.classList.contains('menu-open')) return;
+      const box = wrapper.getBoundingClientRect(), r = li.getBoundingClientRect();
+      if (r.bottom > box.bottom)                                    // items run below the visible area
+        wrapper.scrollTop += Math.min(r.bottom - box.bottom + 12, r.top - box.top - 8);
+      else if (r.top < box.top)                                     // header is above the visible area
+        wrapper.scrollTop -= box.top - r.top + 8;
+    }, 320);
+  });
+});
+</script>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>

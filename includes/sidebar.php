@@ -133,6 +133,27 @@ $receipt_invoice_report_pages = [
   .nav-item .active{
     font-weight: 600;
   }
+  /* The open group's header stays pinned at the top while you scroll through its items */
+  .app-sidebar .sidebar-menu > .nav-item.menu-open > .nav-link {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--bs-secondary-bg-subtle);
+  }
+  /* A guide line down the left so the items visibly belong to the group above them */
+  .app-sidebar .sidebar-menu > .nav-item > .nav-treeview {
+    position: relative;
+  }
+  .app-sidebar .sidebar-menu > .nav-item > .nav-treeview::before {
+    content: '';
+    position: absolute;
+    left: .5rem;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: rgba(0, 0, 0, .12);
+    pointer-events: none;      /* drawn over the links' left edge; takes no width, so labels keep their room */
+  }
 </style>
 
 <aside class="app-sidebar bg-secondary-subtle" data-bs-theme="light">
