@@ -2,6 +2,8 @@
 include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
+include "./config/format_helpers.php";
+include "./config/bill_register_filters.php";
 
 // session messages
 $alert_message = '';
@@ -13,16 +15,18 @@ if (isset($_SESSION['alert_message'])) {
     unset($_SESSION['alert_message'], $_SESSION['alert_type']);
 }
 
-$from_date = isset($_GET['from_date']) ? $_GET['from_date'] : '';
-$to_date = isset($_GET['to_date']) ? $_GET['to_date'] : '';
-$client_id = isset($_GET['client_id']) ? (int)$_GET['client_id'] : '';
-$site_id = isset($_GET['site_id']) ? (int)$_GET['site_id'] : '';
-// 'direct' means "Direct billing, no work order"; a numeric value is a real work_order_id;
-// empty means no filter applied. Matches the same convention as challan_report.php.
-$work_order_id = isset($_GET['work_order_id']) ? trim($_GET['work_order_id']) : '';
-$bill_no = isset($_GET['bill_no']) ? htmlspecialchars(trim($_GET['bill_no'])) : '';
-$bill_through = isset($_GET['bill_through']) ? htmlspecialchars(trim($_GET['bill_through'])) : '';
-
+// Chain: Client -> Site -> Work Order No / Direct Order No -> Bill No (+ Bill Type, dates). Cleaned and
+// shared with the print and Excel exports in config/bill_register_filters.php.
+$filters = bill_register_filters_from_request($_GET);
+$from_date = $filters['from_date'];
+$to_date = $filters['to_date'];
+$client_id = $filters['client_id'];
+$site_id = $filters['site_id'];
+// A work order id, or 'direct' (every direct bill: kept for older links).
+$work_order_id = $filters['work_order_id'];
+$direct_order_no = $filters['direct_order_no'];
+$bill_no = $filters['bill_no'];
+$bill_through = $filters['bill_through'];
 $sort_dir = (isset($_GET['sort_dir']) && strtolower($_GET['sort_dir']) === 'asc') ? 'ASC' : 'DESC';
 
 function bill_register_sort_link($current_sort_dir) {
@@ -60,47 +64,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
             LEFT JOIN site_master sm ON be.site_id = sm.site_id
             WHERE 1=1";
 
-    $params = [];
-    $types = '';
-
-    if ($from_date) {
-        $sql .= " AND be.bill_date >= ?";
-        $params[] = $from_date;
-        $types .= 's';
-    }
-    if ($to_date) {
-        $sql .= " AND be.bill_date <= ?";
-        $params[] = $to_date;
-        $types .= 's';
-    }
-    if ($client_id) {
-        $sql .= " AND be.client_id = ?";
-        $params[] = $client_id;
-        $types .= 'i';
-    }
-    if ($site_id) {
-        $sql .= " AND be.site_id = ?";
-        $params[] = $site_id;
-        $types .= 'i';
-    }
-    if ($work_order_id === 'direct') {
-        $sql .= " AND be.work_order_id IS NULL";
-    } elseif ($work_order_id !== '') {
-        $sql .= " AND be.work_order_id = ?";
-        $params[] = (int)$work_order_id;
-        $types .= 'i';
-    }
-    if ($bill_no) {
-        $sql .= " AND (be.bill_no = ? OR be.direct_order_no = ?)";
-        $params[] = $bill_no;
-        $params[] = $bill_no;
-        $types .= 'ss';
-    }
-    if ($bill_through) {
-        $sql .= " AND be.bill_through = ?";
-        $params[] = $bill_through;
-        $types .= 's';
-    }
+    [$where_sql, $types, $params] = bill_register_where($filters);
+    $sql .= $where_sql;
     $sql .= " ORDER BY be.bill_date {$sort_dir}, be.bill_entry_id {$sort_dir}";
 
     $stmt = $conn->prepare($sql);
@@ -118,18 +83,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
     }
 }
 
-// Distinct bill numbers (WORK ORDER's bill_no and DIRECT's direct_order_no share one
-// dropdown, matching the LIKE-search this field used to run against both columns).
-$bill_no_options = [];
-$bill_no_stmt = $conn->prepare("
-    SELECT DISTINCT COALESCE(bill_no, direct_order_no) AS bill_no
-    FROM bill_entries
-    WHERE bill_no IS NOT NULL OR direct_order_no IS NOT NULL
-    ORDER BY bill_no
-");
-$bill_no_stmt->execute();
-$bill_no_options = array_column($bill_no_stmt->get_result()->fetch_all(MYSQLI_ASSOC), 'bill_no');
-$bill_no_stmt->close();
+// Options of every dropdown, narrowed by the choices before it (the same logic the AJAX refresh uses).
+$filter_opts = bill_register_resolve($conn, $filters);
+$sel = $filter_opts['resolved'];
 ?>
 <!doctype html>
 <html lang="en">
@@ -184,6 +140,8 @@ $bill_no_stmt->close();
             text-align: center;
             font-size: 14px;
         }
+        /* The bill number stays on one line (the column grows to fit it). */
+        #reportTable th.bill-no-col, #reportTable td.bill-no-col { white-space: nowrap; }
         #reportTable td.text-start {
             text-align: left !important;
         }
@@ -258,44 +216,30 @@ $bill_no_stmt->close();
                                                     <td class="label-cell">Client</td>
                                                     <td class="input-cell">
                                                         <select class="form-select" name="client_id" id="client_id">
-                                                            <option value="">Select Client</option>
-                                                            <?php
-                                                            $client_stmt = $conn->prepare("SELECT client_id, name FROM client_master");
-                                                            $client_stmt->execute();
-                                                            $client_result = $client_stmt->get_result();
-                                                            while ($row = $client_result->fetch_assoc()) {
-                                                                $selected = $client_id == $row['client_id'] ? 'selected' : '';
-                                                                echo "<option value='{$row['client_id']}' $selected>" . htmlspecialchars($row['name']) . "</option>";
-                                                            }
-                                                            $client_stmt->close();
-                                                            ?>
+                                                            <option value="">All Clients</option>
+                                                            <?php foreach ($filter_opts['clients'] as $o): ?>
+                                                                <option value="<?php echo (int)$o['id']; ?>" <?php echo $sel['client_id'] === (int)$o['id'] ? 'selected' : ''; ?>><?php echo htmlspecialchars($o['name']); ?></option>
+                                                            <?php endforeach; ?>
                                                         </select>
                                                     </td>
-                                                    <td class="label-cell">Date/Period</td>
+                                                    <td class="label-cell">Bill No.</td>
                                                     <td class="input-cell">
-                                                        <div class="date-range-cell">
-                                                            <input type="date" class="form-control" name="from_date" value="<?php echo htmlspecialchars($from_date); ?>">
-                                                            <span>-</span>
-                                                            <input type="date" class="form-control" name="to_date" value="<?php echo htmlspecialchars($to_date); ?>">
-                                                        </div>
+                                                        <select class="form-select" name="bill_no" id="bill_no">
+                                                            <option value="">All Bills</option>
+                                                            <?php foreach ($filter_opts['bills'] as $o): ?>
+                                                                <option value="<?php echo htmlspecialchars($o['bill_no']); ?>" <?php echo $sel['bill_no'] === $o['bill_no'] ? 'selected' : ''; ?>><?php echo htmlspecialchars($o['label']); ?></option>
+                                                            <?php endforeach; ?>
+                                                        </select>
                                                     </td>
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Site</td>
                                                     <td class="input-cell">
                                                         <select class="form-select" name="site_id" id="site_id">
-                                                            <option value="">Select Site</option>
-                                                            <?php
-                                                            $site_stmt = $conn->prepare("SELECT site_id, site_name FROM site_master WHERE client_id = ? OR ? = ''");
-                                                            $site_stmt->bind_param("ii", $client_id, $client_id);
-                                                            $site_stmt->execute();
-                                                            $site_result = $site_stmt->get_result();
-                                                            while ($row = $site_result->fetch_assoc()) {
-                                                                $selected = $site_id == $row['site_id'] ? 'selected' : '';
-                                                                echo "<option value='{$row['site_id']}' $selected>" . htmlspecialchars($row['site_name']) . "</option>";
-                                                            }
-                                                            $site_stmt->close();
-                                                            ?>
+                                                            <option value="">All Sites</option>
+                                                            <?php foreach ($filter_opts['sites'] as $o): ?>
+                                                                <option value="<?php echo (int)$o['id']; ?>" <?php echo $sel['site_id'] === (int)$o['id'] ? 'selected' : ''; ?>><?php echo htmlspecialchars($o['name']); ?></option>
+                                                            <?php endforeach; ?>
                                                         </select>
                                                     </td>
                                                     <td class="label-cell">Bill Type</td>
@@ -308,37 +252,45 @@ $bill_no_stmt->close();
                                                     </td>
                                                 </tr>
                                                 <tr>
-                                                    <td class="label-cell">Work Order No</td>
+                                                    <td class="label-cell">Work Order No. / Direct Order No.</td>
                                                     <td class="input-cell">
-                                                        <select class="form-select" name="work_order_id" id="work_order_id">
-                                                            <option value="">Select Work Order</option>
-                                                            <option value="direct" <?php echo $work_order_id === 'direct' ? 'selected' : ''; ?>>Direct (no work order)</option>
-                                                            <?php
-                                                            $wo_stmt = $conn->prepare("
-                                                                SELECT work_order_id, work_order_no
-                                                                FROM work_orders
-                                                                WHERE (site_id = ? OR ? = '')
-                                                                ORDER BY work_order_date DESC
-                                                            ");
-                                                            $wo_stmt->bind_param("ii", $site_id, $site_id);
-                                                            $wo_stmt->execute();
-                                                            $wo_result = $wo_stmt->get_result();
-                                                            while ($row = $wo_result->fetch_assoc()) {
-                                                                $selected = ((string)$work_order_id === (string)$row['work_order_id']) ? 'selected' : '';
-                                                                echo "<option value='{$row['work_order_id']}' $selected>" . htmlspecialchars($row['work_order_no']) . "</option>";
-                                                            }
-                                                            $wo_stmt->close();
-                                                            ?>
+                                                        <?php
+                                                        // One dropdown for both kinds of order; the two hidden fields are what is submitted
+                                                        // (work_order_id for a work order, direct_order_no for a direct order).
+                                                        $order_ref = $sel['work_order_id'] === 'direct' ? 'direct'
+                                                            : ($sel['work_order_id'] !== '' ? 'wo:' . $sel['work_order_id']
+                                                            : ($sel['direct_order_no'] !== '' ? 'do:' . $sel['direct_order_no'] : ''));
+                                                        ?>
+                                                        <select class="form-select" id="order_ref">
+                                                            <option value="">All Work Orders / Direct Orders</option>
+                                                            <?php if ($sel['work_order_id'] === 'direct'): ?>
+                                                                <option value="direct" selected>All direct bills</option>
+                                                            <?php endif; ?>
+                                                            <?php if (!empty($filter_opts['work_orders'])): ?>
+                                                                <optgroup label="Work Orders">
+                                                                    <?php foreach ($filter_opts['work_orders'] as $o): ?>
+                                                                        <option value="wo:<?php echo (int)$o['id']; ?>" <?php echo $order_ref === 'wo:' . $o['id'] ? 'selected' : ''; ?>><?php echo htmlspecialchars($o['no']); ?></option>
+                                                                    <?php endforeach; ?>
+                                                                </optgroup>
+                                                            <?php endif; ?>
+                                                            <?php if (!empty($filter_opts['direct_orders'])): ?>
+                                                                <optgroup label="Direct Orders">
+                                                                    <?php foreach ($filter_opts['direct_orders'] as $o): ?>
+                                                                        <option value="do:<?php echo htmlspecialchars($o); ?>" <?php echo $order_ref === 'do:' . $o ? 'selected' : ''; ?>><?php echo htmlspecialchars($o); ?></option>
+                                                                    <?php endforeach; ?>
+                                                                </optgroup>
+                                                            <?php endif; ?>
                                                         </select>
+                                                        <input type="hidden" name="work_order_id" id="work_order_id" value="<?php echo htmlspecialchars($sel['work_order_id']); ?>">
+                                                        <input type="hidden" name="direct_order_no" id="direct_order_no" value="<?php echo htmlspecialchars($sel['direct_order_no']); ?>">
                                                     </td>
-                                                    <td class="label-cell">Bill No</td>
+                                                    <td class="label-cell">Date/Period</td>
                                                     <td class="input-cell">
-                                                        <select class="form-select" name="bill_no">
-                                                            <option value="">All</option>
-                                                            <?php foreach ($bill_no_options as $option): ?>
-                                                                <option value="<?php echo htmlspecialchars($option); ?>" <?php echo $bill_no === $option ? 'selected' : ''; ?>><?php echo htmlspecialchars($option); ?></option>
-                                                            <?php endforeach; ?>
-                                                        </select>
+                                                        <div class="date-range-cell">
+                                                            <input type="date" class="form-control" name="from_date" id="from_date" value="<?php echo htmlspecialchars($from_date); ?>">
+                                                            <span>-</span>
+                                                            <input type="date" class="form-control" name="to_date" id="to_date" value="<?php echo htmlspecialchars($to_date); ?>">
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             </tbody>
@@ -358,18 +310,18 @@ $bill_no_stmt->close();
                                         <thead>
                                             <tr>
                                                 <th>#</th>
-                                                <th>Bill No</th>
+                                                <th class="bill-no-col">Bill No.</th>
                                                 <th>
                                                     <a href="<?php echo htmlspecialchars(bill_register_sort_link($sort_dir)); ?>" class="text-decoration-none text-white" title="Sort by Bill Date">
                                                         Bill Date
                                                         <i class="fa-solid <?php echo $sort_dir === 'ASC' ? 'fa-arrow-up' : 'fa-arrow-down'; ?>"></i>
                                                     </a>
                                                 </th>
-                                                <th>WC Basic Value</th>
-                                                <th>Tax Total</th>
-                                                <th>Bill Value</th>
+                                                <th>WC Basic Value (Rs.)</th>
+                                                <th>Tax Total (Rs.)</th>
+                                                <th>Bill Value (Rs.)</th>
                                                 <th>Bill Type</th>
-                                                <th>WO No</th>
+                                                <th>WO No.</th>
                                                 <th class="text-start">Client</th>
                                                 <th class="text-start">Site</th>
                                             </tr>
@@ -393,21 +345,21 @@ $bill_no_stmt->close();
                                                 $bill_link = $is_direct
                                                     ? "direct_bill_details.php?id={$row['bill_entry_id']}{$back_suffix}"
                                                     : "wo_bill_details.php?id={$row['bill_entry_id']}{$back_suffix}";
-                                                $bill_no_display = $is_direct ? ($row['direct_order_no'] ?: $row['bill_no']) : $row['bill_no'];
+                                                $bill_no_display = $row['bill_no'];
 
                                                 $wo_link = $row['work_order_id']
                                                     ? "<a href='work_order_details.php?id={$row['work_order_id']}' class='text-decoration-none text-primary'>" . htmlspecialchars($row['work_order_no']) . "</a>"
-                                                    : "<span class='text-muted'>DIRECT</span>";
+                                                    : htmlspecialchars($row['direct_order_no'] ?: 'DIRECT');
 
                                                 $bill_through_badge = $is_direct ? 'DIRECT' : 'WORK ORDER';
 
                                                 echo "<tr>
                                                     <td>{$i}</td>
-                                                    <td><a href='{$bill_link}' class='text-decoration-none text-primary' target='_blank'>" . htmlspecialchars($bill_no_display) . "</a></td>
+                                                    <td class='bill-no-col'><a href='{$bill_link}' class='text-decoration-none text-primary' target='_blank'>" . htmlspecialchars($bill_no_display) . "</a></td>
                                                     <td>" . ($row['bill_date'] ? date('d/m/Y', strtotime($row['bill_date'])) : 'N/A') . "</td>
-                                                    <td class='text-end'>" . number_format((float)$row['subtotal_value'], 2, '.', '') . "</td>
-                                                    <td class='text-end'>" . number_format($tax_total, 2, '.', '') . "</td>
-                                                    <td class='text-end'>" . number_format($bill_value, 2, '.', '') . "</td>
+                                                    <td class='text-end'>" . inr_format($row['subtotal_value']) . "</td>
+                                                    <td class='text-end'>" . inr_format($tax_total) . "</td>
+                                                    <td class='text-end'>" . inr_format($bill_value) . "</td>
                                                     <td>{$bill_through_badge}</td>
                                                     <td>{$wo_link}</td>
                                                     <td class='text-start'>" . htmlspecialchars($row['client_name'] ?? '') . "</td>
@@ -421,9 +373,9 @@ $bill_no_stmt->close();
                                         <tfoot>
                                             <tr>
                                                 <td colspan="3">TOTAL</td>
-                                                <td class="text-end"><?php echo number_format($total_basic, 2, '.', ''); ?></td>
-                                                <td class="text-end"><?php echo number_format($total_tax, 2, '.', ''); ?></td>
-                                                <td class="text-end"><?php echo number_format($total_bill_value, 2, '.', ''); ?></td>
+                                                <td class="text-end"><?php echo inr_format($total_basic); ?></td>
+                                                <td class="text-end"><?php echo inr_format($total_tax); ?></td>
+                                                <td class="text-end"><?php echo inr_format($total_bill_value); ?></td>
                                                 <td colspan="4"></td>
                                             </tr>
                                         </tfoot>
@@ -446,41 +398,85 @@ $bill_no_stmt->close();
 
                 // ---------- Focus / full-screen mode (hides sidebar) ----------
 
-                $('#client_id').change(function() {
-                    var client_id = $(this).val();
+                // ---------- Filters: Client -> Site -> Work Order / Direct Order -> Bill No ----------
+                // Whenever a choice changes, the dropdowns after it are re-filled with only what has bills under
+                // the choices made (get_bill_register_filters.php), and any choice that no longer fits is cleared.
+                var filterSeq = 0;
+
+                function orderHidden() {
+                    var v = $('#order_ref').val() || '';
+                    var wo = '', dno = '';
+                    if (v.indexOf('wo:') === 0) wo = v.slice(3);
+                    else if (v === 'direct') wo = 'direct';
+                    else if (v.indexOf('do:') === 0) dno = v.slice(3);
+                    $('#work_order_id').val(wo);
+                    $('#direct_order_no').val(dno);
+                }
+
+                function fillSelect($sel, placeholder, items, selected) {
+                    $sel.empty().append($('<option>').val('').text(placeholder));
+                    items.forEach(function(it) {
+                        $sel.append($('<option>').val(it.value).text(it.text));
+                    });
+                    $sel.val(String(selected));
+                    if ($sel.val() === null) $sel.val('');
+                }
+
+                function applyFilterOptions(d) {
+                    var r = d.resolved;
+                    fillSelect($('#client_id'), 'All Clients', d.clients.map(function(o) { return { value: o.id, text: o.name }; }), r.client_id || '');
+                    fillSelect($('#site_id'), 'All Sites', d.sites.map(function(o) { return { value: o.id, text: o.name }; }), r.site_id || '');
+
+                    var $o = $('#order_ref').empty().append($('<option>').val('').text('All Work Orders / Direct Orders'));
+                    if (r.work_order_id === 'direct') $o.append($('<option>').val('direct').text('All direct bills'));
+                    if (d.work_orders.length) {
+                        var $g = $('<optgroup label="Work Orders">');
+                        d.work_orders.forEach(function(w) { $g.append($('<option>').val('wo:' + w.id).text(w.no)); });
+                        $o.append($g);
+                    }
+                    if (d.direct_orders.length) {
+                        var $g2 = $('<optgroup label="Direct Orders">');
+                        d.direct_orders.forEach(function(n) { $g2.append($('<option>').val('do:' + n).text(n)); });
+                        $o.append($g2);
+                    }
+                    var ref = r.work_order_id === 'direct' ? 'direct' : (r.work_order_id ? 'wo:' + r.work_order_id : (r.direct_order_no ? 'do:' + r.direct_order_no : ''));
+                    $o.val(ref);
+                    if ($o.val() === null) $o.val('');
+                    orderHidden();
+
+                    fillSelect($('#bill_no'), 'All Bills', d.bills.map(function(b) { return { value: b.bill_no, text: b.label }; }), r.bill_no || '');
+                }
+
+                function refreshFilters() {
+                    orderHidden();
+                    var seq = ++filterSeq;
                     $.ajax({
-                        url: 'get_sites.php',
-                        type: 'POST',
-                        data: { client_id: client_id },
+                        url: 'get_bill_register_filters.php',
+                        type: 'GET',
                         dataType: 'json',
-                        success: function(data) {
-                            $('#site_id').html('<option value="">Select Site</option>');
-                            $.each(data, function(index, site) {
-                                $('#site_id').append('<option value="' + site.site_id + '">' + site.site_name + '</option>');
-                            });
-                            $('#work_order_id').html('<option value="">Select Work Order</option><option value="direct">Direct (no work order)</option>');
+                        data: {
+                            client_id: $('#client_id').val(),
+                            site_id: $('#site_id').val(),
+                            work_order_id: $('#work_order_id').val(),
+                            direct_order_no: $('#direct_order_no').val(),
+                            bill_no: $('#bill_no').val(),
+                            bill_through: $('#bill_through').val(),
+                            from_date: $('#from_date').val(),
+                            to_date: $('#to_date').val()
+                        },
+                        success: function(d) {
+                            if (seq !== filterSeq) return; // a newer change is already on its way
+                            applyFilterOptions(d);
                         }
                     });
-                });
+                }
 
-                $('#site_id').change(function() {
-                    var site_id = $(this).val();
-                    var client_id = $('#client_id').val();
-                    $('#work_order_id').html('<option value="">Select Work Order</option><option value="direct">Direct (no work order)</option>');
-                    if (!site_id) return;
-                    $.ajax({
-                        url: 'get_work_orders.php',
-                        type: 'POST',
-                        data: { site_id: site_id, client_id: client_id },
-                        dataType: 'json',
-                        success: function(data) {
-                            $.each(data, function(index, work_order) {
-                                $('#work_order_id').append('<option value="' + work_order.work_order_id + '">' + work_order.work_order_no + '</option>');
-                            });
-                        }
-                    });
-                });
-
+                // A change in a higher dropdown clears the lower ones before re-filling them.
+                $('#client_id').on('change', function() { $('#site_id').val(''); $('#order_ref').val(''); $('#bill_no').val(''); refreshFilters(); });
+                $('#site_id').on('change', function() { $('#order_ref').val(''); $('#bill_no').val(''); refreshFilters(); });
+                $('#order_ref').on('change', function() { $('#bill_no').val(''); refreshFilters(); });
+                $('#bill_through, #from_date, #to_date').on('change', refreshFilters);
+                $('#reportFilterForm').on('submit', orderHidden);
                 $('#printReportBtn').on('click', function() {
                     window.open('bill_register_report_print.php' + window.location.search, '_blank');
                 });

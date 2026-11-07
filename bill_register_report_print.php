@@ -4,22 +4,19 @@ date_default_timezone_set('Asia/Kolkata');
 
 include "./config/db.php";
 include "./config/session.php";
+include "./config/format_helpers.php";
 
-$from_date     = $_GET['from_date'] ?? '';
-$to_date       = $_GET['to_date'] ?? '';
-$client_id     = (int)($_GET['client_id'] ?? 0);
-$site_id       = (int)($_GET['site_id'] ?? 0);
-$work_order_id = trim($_GET['work_order_id'] ?? '');
-$bill_no       = trim($_GET['bill_no'] ?? '');
-$bill_through  = trim($_GET['bill_through'] ?? '');
-
-/*---------------- Company Details ----------------*/
-$company = [];
-$companyQry = $conn->query("SELECT company_name, email, phone_no FROM company_details_master LIMIT 1");
-
-if ($companyQry && $companyQry->num_rows) {
-    $company = $companyQry->fetch_assoc();
-}
+// Filters: cleaned and shared with the report page (config/bill_register_filters.php).
+require_once "./config/bill_register_filters.php";
+$filters = bill_register_filters_from_request($_GET);
+$from_date     = $filters['from_date'];
+$to_date       = $filters['to_date'];
+$client_id     = $filters['client_id'];
+$site_id       = $filters['site_id'];
+$work_order_id = $filters['work_order_id'];
+$direct_order_no = $filters['direct_order_no'];
+$bill_no       = $filters['bill_no'];
+$bill_through  = $filters['bill_through'];
 
 /*---------------- Fetch Dynamic Names for Applied Filters ----------------*/
 $filter_client_name = '';
@@ -43,8 +40,9 @@ if ($site_id > 0) {
 }
 
 if ($work_order_id !== '' && $work_order_id !== 'direct') {
+    $wo_id_int = (int)$work_order_id;
     $wStmt = $conn->prepare("SELECT work_order_no FROM work_orders WHERE work_order_id = ?");
-    $wStmt->bind_param("i", (int)$work_order_id);
+    $wStmt->bind_param("i", $wo_id_int);
     $wStmt->execute();
     $wRes = $wStmt->get_result()->fetch_assoc();
     $filter_work_order_no = $wRes['work_order_no'] ?? '';
@@ -76,50 +74,10 @@ $sql = "SELECT
 $params = [];
 $types = '';
 
-if ($from_date) {
-    $sql .= " AND be.bill_date >= ?";
-    $params[] = $from_date;
-    $types .= 's';
-}
-
-if ($to_date) {
-    $sql .= " AND be.bill_date <= ?";
-    $params[] = $to_date;
-    $types .= 's';
-}
-
-if ($client_id) {
-    $sql .= " AND be.client_id = ?";
-    $params[] = $client_id;
-    $types .= 'i';
-}
-
-if ($site_id) {
-    $sql .= " AND be.site_id = ?";
-    $params[] = $site_id;
-    $types .= 'i';
-}
-
-if ($work_order_id === 'direct') {
-    $sql .= " AND be.work_order_id IS NULL";
-} elseif ($work_order_id !== '') {
-    $sql .= " AND be.work_order_id = ?";
-    $params[] = (int)$work_order_id;
-    $types .= 'i';
-}
-
-if ($bill_no) {
-    $sql .= " AND (be.bill_no LIKE ? OR be.direct_order_no LIKE ?)";
-    $params[] = "%$bill_no%";
-    $params[] = "%$bill_no%";
-    $types .= 'ss';
-}
-
-if ($bill_through) {
-    $sql .= " AND be.bill_through = ?";
-    $params[] = $bill_through;
-    $types .= 's';
-}
+[$where_sql, $where_types, $where_params] = bill_register_where($filters);
+$sql .= $where_sql;
+$types .= $where_types;
+$params = array_merge($params, $where_params);
 
 $sql .= " ORDER BY be.bill_date DESC, be.bill_entry_id DESC";
 
@@ -246,10 +204,14 @@ $total_bill_value = 0.0;
             background-color: #f1f3f5;
         }
 
-        /* Structural Alignment Modifiers */
+        /* Structural Alignment Modifiers. Scoped to the table so they outrank ".data-table th/td { text-align:left }"
+           above: a header is aligned like the values under it (numbers right, text left, codes/dates centred). */
         .text-center { text-align: center; }
         .text-right { text-align: right; }
         .text-left { text-align: left; }
+        .data-table th.text-center, .data-table td.text-center { text-align: center; }
+        .data-table th.text-right, .data-table td.text-right { text-align: right; }
+        .data-table th.text-left, .data-table td.text-left { text-align: left; }
 
         .print-toolbar {
             width: 297mm;
@@ -352,8 +314,12 @@ $total_bill_value = 0.0;
                     <div class="filter-item"><strong>Work Order:</strong> <?php echo htmlspecialchars($filter_work_order_no); ?></div>
                 <?php endif; ?>
 
+                <?php if ($direct_order_no !== ''): ?>
+                    <div class="filter-item"><strong>Direct Order No.:</strong> <?php echo htmlspecialchars($direct_order_no); ?></div>
+                <?php endif; ?>
+
                 <?php if ($bill_no != ''): ?>
-                    <div class="filter-item"><strong>Bill No:</strong> <?php echo htmlspecialchars($bill_no); ?></div>
+                    <div class="filter-item"><strong>Bill No.:</strong> <?php echo htmlspecialchars($bill_no); ?></div>
                 <?php endif; ?>
 
                 <?php if ($bill_through != ''): ?>
@@ -369,15 +335,15 @@ $total_bill_value = 0.0;
         <thead>
             <tr>
                 <th width="4%" class="text-center">Sr.</th>
-                <th width="10%" class="text-center">Bill No</th>
-                <th width="9%" class="text-center">Bill Date</th>
-                <th width="12%" class="text-right">WC Basic Value</th>
-                <th width="10%" class="text-right">Tax Total</th>
-                <th width="12%" class="text-right">Bill Value</th>
-                <th width="9%" class="text-center">Bill Type</th>
-                <th width="12%" class="text-left">WO No</th>
-                <th width="10%" class="text-left">Client</th>
-                <th width="10%" class="text-left">Site</th>
+                <th width="11%" class="text-center" style="white-space:nowrap;">Bill No.</th>
+                <th width="8%" class="text-center">Bill Date</th>
+                <th width="11%" class="text-right">WC Basic Value (Rs.)</th>
+                <th width="9%" class="text-right">Tax Total (Rs.)</th>
+                <th width="11%" class="text-right">Bill Value (Rs.)</th>
+                <th width="8%" class="text-center">Bill Type</th>
+                <th width="13%" class="text-left">WO No.</th>
+                <th width="14%" class="text-left">Client</th>
+                <th width="11%" class="text-left">Site</th>
             </tr>
         </thead>
         <tbody>
@@ -392,16 +358,17 @@ $total_bill_value = 0.0;
                     $total_bill_value += $bill_value;
 
                     $is_direct = $row['bill_through'] === 'DIRECT';
-                    $bill_no_display = $is_direct ? ($row['direct_order_no'] ?: $row['bill_no']) : $row['bill_no'];
-                    $wo_no_display = $row['work_order_id'] ? $row['work_order_no'] : 'DIRECT';
+                    $bill_no_display = $row['bill_no'];
+                    // A direct bill has no work order: this column shows its Direct Order No. instead.
+                    $wo_no_display = $row['work_order_id'] ? $row['work_order_no'] : ($row['direct_order_no'] ?: 'DIRECT');
             ?>
                 <tr>
                     <td class="text-center"><?php echo $i++; ?></td>
-                    <td class="text-center"><?php echo htmlspecialchars($bill_no_display); ?></td>
+                    <td class="text-center" style="white-space:nowrap;"><?php echo htmlspecialchars($bill_no_display); ?></td>
                     <td class="text-center"><?php echo ($row['bill_date'] ? date('d/m/Y', strtotime($row['bill_date'])) : 'N/A'); ?></td>
-                    <td class="text-right"><?php echo number_format((float)$row['subtotal_value'], 2, '.', ''); ?></td>
-                    <td class="text-right"><?php echo number_format($tax_total, 2, '.', ''); ?></td>
-                    <td class="text-right"><?php echo number_format($bill_value, 2, '.', ''); ?></td>
+                    <td class="text-right"><?php echo inr_format($row['subtotal_value']); ?></td>
+                    <td class="text-right"><?php echo inr_format($tax_total); ?></td>
+                    <td class="text-right"><?php echo inr_format($bill_value); ?></td>
                     <td class="text-center"><?php echo htmlspecialchars($row['bill_through']); ?></td>
                     <td class="text-left"><?php echo htmlspecialchars($wo_no_display); ?></td>
                     <td class="text-left"><?php echo htmlspecialchars($row['client_name'] ?? ''); ?></td>
@@ -420,9 +387,9 @@ $total_bill_value = 0.0;
         <tfoot>
             <tr>
                 <td colspan="3" class="text-right">TOTAL</td>
-                <td class="text-right"><?php echo number_format($total_basic, 2, '.', ''); ?></td>
-                <td class="text-right"><?php echo number_format($total_tax, 2, '.', ''); ?></td>
-                <td class="text-right"><?php echo number_format($total_bill_value, 2, '.', ''); ?></td>
+                <td class="text-right"><?php echo inr_format($total_basic); ?></td>
+                <td class="text-right"><?php echo inr_format($total_tax); ?></td>
+                <td class="text-right"><?php echo inr_format($total_bill_value); ?></td>
                 <td colspan="4"></td>
             </tr>
         </tfoot>

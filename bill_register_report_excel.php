@@ -2,14 +2,19 @@
 include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
+include "./config/format_helpers.php";
 
-$from_date     = isset($_GET['from_date']) ? $_GET['from_date'] : '';
-$to_date       = isset($_GET['to_date']) ? $_GET['to_date'] : '';
-$client_id     = isset($_GET['client_id']) ? (int)$_GET['client_id'] : '';
-$site_id       = isset($_GET['site_id']) ? (int)$_GET['site_id'] : '';
-$work_order_id = isset($_GET['work_order_id']) ? trim($_GET['work_order_id']) : '';
-$bill_no       = isset($_GET['bill_no']) ? trim($_GET['bill_no']) : '';
-$bill_through  = isset($_GET['bill_through']) ? trim($_GET['bill_through']) : '';
+// Filters: cleaned and shared with the report page (config/bill_register_filters.php).
+require_once "./config/bill_register_filters.php";
+$filters = bill_register_filters_from_request($_GET);
+$from_date     = $filters['from_date'];
+$to_date       = $filters['to_date'];
+$client_id     = $filters['client_id'];
+$site_id       = $filters['site_id'];
+$work_order_id = $filters['work_order_id'];
+$direct_order_no = $filters['direct_order_no'];
+$bill_no       = $filters['bill_no'];
+$bill_through  = $filters['bill_through'];
 
 /*---------------- Company Details ----------------*/
 $company = [];
@@ -40,8 +45,9 @@ if ($site_id > 0) {
 }
 
 if ($work_order_id !== '' && $work_order_id !== 'direct') {
+    $wo_id_int = (int)$work_order_id;
     $wStmt = $conn->prepare("SELECT work_order_no FROM work_orders WHERE work_order_id = ?");
-    $wStmt->bind_param("i", (int)$work_order_id);
+    $wStmt->bind_param("i", $wo_id_int);
     $wStmt->execute();
     $wRes = $wStmt->get_result()->fetch_assoc();
     $filter_work_order_no = $wRes['work_order_no'] ?? '';
@@ -55,7 +61,8 @@ if ($client_id > 0 && $filter_client_name !== '') $applied_filters[] = "Client: 
 if ($site_id > 0 && $filter_site_name !== '') $applied_filters[] = "Site: " . $filter_site_name;
 if ($work_order_id === 'direct') $applied_filters[] = "Work Order: Direct (no work order)";
 elseif ($work_order_id !== '' && $filter_work_order_no !== '') $applied_filters[] = "Work Order: " . $filter_work_order_no;
-if ($bill_no !== '') $applied_filters[] = "Bill No: " . $bill_no;
+if ($direct_order_no !== '') $applied_filters[] = "Direct Order No.: " . $direct_order_no;
+if ($bill_no !== '') $applied_filters[] = "Bill No.: " . $bill_no;
 if ($bill_through !== '') $applied_filters[] = "Bill Type: " . $bill_through;
 
 /*---------------- Report Query ----------------*/
@@ -84,44 +91,10 @@ $sql = "SELECT
 $params = [];
 $types = '';
 
-if ($from_date) {
-    $sql .= " AND be.bill_date >= ?";
-    $params[] = $from_date;
-    $types .= 's';
-}
-if ($to_date) {
-    $sql .= " AND be.bill_date <= ?";
-    $params[] = $to_date;
-    $types .= 's';
-}
-if ($client_id) {
-    $sql .= " AND be.client_id = ?";
-    $params[] = $client_id;
-    $types .= 'i';
-}
-if ($site_id) {
-    $sql .= " AND be.site_id = ?";
-    $params[] = $site_id;
-    $types .= 'i';
-}
-if ($work_order_id === 'direct') {
-    $sql .= " AND be.work_order_id IS NULL";
-} elseif ($work_order_id !== '') {
-    $sql .= " AND be.work_order_id = ?";
-    $params[] = (int)$work_order_id;
-    $types .= 'i';
-}
-if ($bill_no) {
-    $sql .= " AND (be.bill_no LIKE ? OR be.direct_order_no LIKE ?)";
-    $params[] = "%$bill_no%";
-    $params[] = "%$bill_no%";
-    $types .= 'ss';
-}
-if ($bill_through) {
-    $sql .= " AND be.bill_through = ?";
-    $params[] = $bill_through;
-    $types .= 's';
-}
+[$where_sql, $where_types, $where_params] = bill_register_where($filters);
+$sql .= $where_sql;
+$types .= $where_types;
+$params = array_merge($params, $where_params);
 $sql .= " ORDER BY be.bill_date DESC, be.bill_entry_id DESC";
 
 $stmt = $conn->prepare($sql);
@@ -154,23 +127,23 @@ $col_count = 10;
 <table border="1" cellspacing="0" cellpadding="4">
     <thead>
         <tr>
-            <td colspan="<?php echo $col_count; ?>" align="center" style="font-size:16px; font-weight:bold;">
+            <td colspan="<?php echo $col_count; ?>" align="center" style="text-align:center; font-size:16px; font-weight:bold;">
                 <?php echo htmlspecialchars($company['company_name'] ?? 'COMPANY NAME'); ?>
             </td>
         </tr>
         <tr>
-            <td colspan="<?php echo $col_count; ?>" align="center" style="font-size:13px; font-weight:bold;">
+            <td colspan="<?php echo $col_count; ?>" align="center" style="text-align:center; font-size:13px; font-weight:bold;">
                 Bill Register
             </td>
         </tr>
         <tr>
-            <td colspan="<?php echo $col_count; ?>" align="center" style="font-size:11px;">
+            <td colspan="<?php echo $col_count; ?>" align="center" style="text-align:center; font-size:11px;">
                 Exported: <?php echo date('d-m-Y h:i:s A'); ?>
             </td>
         </tr>
         <?php if (!empty($applied_filters)): ?>
         <tr>
-            <td colspan="<?php echo $col_count; ?>" align="left" style="font-size:11px;">
+            <td colspan="<?php echo $col_count; ?>" align="left" style="text-align:left; font-size:11px;">
                 <?php echo htmlspecialchars(implode('   |   ', $applied_filters)); ?>
             </td>
         </tr>
@@ -179,16 +152,16 @@ $col_count = 10;
             <td colspan="<?php echo $col_count; ?>">&nbsp;</td>
         </tr>
         <tr>
-            <th style="background-color:#507596; color:#ffffff; font-weight:bold;" align="center">#</th>
-            <th style="background-color:#507596; color:#ffffff; font-weight:bold;" align="center">Bill No</th>
-            <th style="background-color:#507596; color:#ffffff; font-weight:bold;" align="center">Bill Date</th>
-            <th style="background-color:#507596; color:#ffffff; font-weight:bold;" align="right">WC Basic Value</th>
-            <th style="background-color:#507596; color:#ffffff; font-weight:bold;" align="right">Tax Total</th>
-            <th style="background-color:#507596; color:#ffffff; font-weight:bold;" align="right">Bill Value</th>
-            <th style="background-color:#507596; color:#ffffff; font-weight:bold;" align="center">Bill Type</th>
-            <th style="background-color:#507596; color:#ffffff; font-weight:bold;" align="left">WO No</th>
-            <th style="background-color:#507596; color:#ffffff; font-weight:bold;" align="left">Client</th>
-            <th style="background-color:#507596; color:#ffffff; font-weight:bold;" align="left">Site</th>
+            <th style="background-color:#507596; color:#ffffff; font-weight:bold; text-align:center;" align="center">#</th>
+            <th style="background-color:#507596; color:#ffffff; font-weight:bold; text-align:center;" align="center">Bill No.</th>
+            <th style="background-color:#507596; color:#ffffff; font-weight:bold; text-align:center;" align="center">Bill Date</th>
+            <th style="background-color:#507596; color:#ffffff; font-weight:bold; text-align:right;" align="right">WC Basic Value (Rs.)</th>
+            <th style="background-color:#507596; color:#ffffff; font-weight:bold; text-align:right;" align="right">Tax Total (Rs.)</th>
+            <th style="background-color:#507596; color:#ffffff; font-weight:bold; text-align:right;" align="right">Bill Value (Rs.)</th>
+            <th style="background-color:#507596; color:#ffffff; font-weight:bold; text-align:center;" align="center">Bill Type</th>
+            <th style="background-color:#507596; color:#ffffff; font-weight:bold; text-align:left;" align="left">WO No.</th>
+            <th style="background-color:#507596; color:#ffffff; font-weight:bold; text-align:left;" align="left">Client</th>
+            <th style="background-color:#507596; color:#ffffff; font-weight:bold; text-align:left;" align="left">Site</th>
         </tr>
     </thead>
     <tbody>
@@ -206,30 +179,31 @@ $col_count = 10;
             $total_bill_value += $bill_value;
 
             $is_direct = $row['bill_through'] === 'DIRECT';
-            $bill_no_display = $is_direct ? ($row['direct_order_no'] ?: $row['bill_no']) : $row['bill_no'];
-            $wo_no_display = $row['work_order_id'] ? $row['work_order_no'] : 'DIRECT';
+            $bill_no_display = $row['bill_no'];
+            // A direct bill has no work order: this column shows its Direct Order No. instead.
+            $wo_no_display = $row['work_order_id'] ? $row['work_order_no'] : ($row['direct_order_no'] ?: 'DIRECT');
 
             echo "<tr>
-                <td align='center'>{$i}</td>
-                <td align='center'>" . htmlspecialchars($bill_no_display) . "</td>
-                <td align='center'>" . ($row['bill_date'] ? date('d/m/Y', strtotime($row['bill_date'])) : 'N/A') . "</td>
-                <td align='right'>" . number_format((float)$row['subtotal_value'], 2, '.', '') . "</td>
-                <td align='right'>" . number_format($tax_total, 2, '.', '') . "</td>
-                <td align='right'>" . number_format($bill_value, 2, '.', '') . "</td>
-                <td align='center'>" . htmlspecialchars($row['bill_through']) . "</td>
-                <td align='left'>" . htmlspecialchars($wo_no_display) . "</td>
-                <td align='left'>" . htmlspecialchars($row['client_name'] ?? '') . "</td>
-                <td align='left'>" . htmlspecialchars($row['site_name'] ?? '') . "</td>
+                <td align='center' style='text-align:center;'>{$i}</td>
+                <td align='center' style='text-align:center; white-space:nowrap;'>" . htmlspecialchars($bill_no_display) . "</td>
+                <td align='center' style='text-align:center;'>" . ($row['bill_date'] ? date('d/m/Y', strtotime($row['bill_date'])) : 'N/A') . "</td>
+                <td align='right' style='text-align:right; mso-number-format:\"\\@\";'>" . inr_format($row['subtotal_value']) . "</td>
+                <td align='right' style='text-align:right; mso-number-format:\"\\@\";'>" . inr_format($tax_total) . "</td>
+                <td align='right' style='text-align:right; mso-number-format:\"\\@\";'>" . inr_format($bill_value) . "</td>
+                <td align='center' style='text-align:center;'>" . htmlspecialchars($row['bill_through']) . "</td>
+                <td align='left' style='text-align:left;'>" . htmlspecialchars($wo_no_display) . "</td>
+                <td align='left' style='text-align:left;'>" . htmlspecialchars($row['client_name'] ?? '') . "</td>
+                <td align='left' style='text-align:left;'>" . htmlspecialchars($row['site_name'] ?? '') . "</td>
             </tr>";
         }
         $stmt->close();
         ?>
         <?php if ($i > 0): ?>
         <tr>
-            <td colspan="3" align="right" style="font-weight:bold; background-color:#f1f3f5;">TOTAL</td>
-            <td align="right" style="font-weight:bold; background-color:#f1f3f5;"><?php echo number_format($total_basic, 2, '.', ''); ?></td>
-            <td align="right" style="font-weight:bold; background-color:#f1f3f5;"><?php echo number_format($total_tax, 2, '.', ''); ?></td>
-            <td align="right" style="font-weight:bold; background-color:#f1f3f5;"><?php echo number_format($total_bill_value, 2, '.', ''); ?></td>
+            <td colspan="3" align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5;">TOTAL</td>
+            <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($total_basic); ?></td>
+            <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($total_tax); ?></td>
+            <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($total_bill_value); ?></td>
             <td colspan="4" style="background-color:#f1f3f5;"></td>
         </tr>
         <?php endif; ?>

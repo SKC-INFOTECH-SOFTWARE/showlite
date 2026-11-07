@@ -228,6 +228,7 @@ $modules = [
         'bill_register_report.php'       => 'report',
         'bill_register_report_print.php' => 'print',
         'bill_register_report_excel.php' => 'print',
+        'get_bill_register_filters.php'  => 'endpoint',
         'bill_data_json.php'             => 'endpoint',
     ]],
     'challan_register' => ['label' => 'Challan Register', 'group' => 'billing', 'section' => 'Billing Report', 'actions' => $REPORT, 'pages' => [
