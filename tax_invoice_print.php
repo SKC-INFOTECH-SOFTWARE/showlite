@@ -103,6 +103,7 @@ if ($_GET['bill_entry_id']) {
             JOIN bill_summary_challan bsc ON bsc.bill_summary_id = bs.bill_summary_id
             LEFT JOIN challans c ON bsc.challan_id = c.challan_id
             WHERE bs.bill_entry_id = ?
+              AND c.challan_no LIKE 'WC/%'   -- only the WC challans are listed on the invoice (Site Work 'SW/' ones are not)
             ORDER BY c.challan_date, c.challan_no";
     $stmt3 = $conn->prepare($sql3);
     $stmt3->bind_param("i", $bill_entry_id);
@@ -110,6 +111,34 @@ if ($_GET['bill_entry_id']) {
     $result3 = $stmt3->get_result();
     $challan_details = $result3->fetch_all(MYSQLI_ASSOC);
     $stmt3->close();
+}
+
+/**
+ * Challan numbers for the invoice, grouped by date. Challans of one date are written together and the part they
+ * share is not repeated:  WC/26-27/032, 033 Dated 2026-11-07, WC/26-27/035 Dated 2026-11-09
+ */
+function tax_invoice_challan_text(array $challans) {
+    $by_date = [];
+    foreach ($challans as $c) {
+        $by_date[$c['challan_date']][] = $c['challan_no'];
+    }
+    $parts = [];
+    foreach ($by_date as $date => $nos) {
+        $out = [];
+        $prefix = null;
+        foreach ($nos as $no) {
+            $cut = strrpos($no, '/');
+            $p = $cut === false ? '' : substr($no, 0, $cut + 1);
+            if ($prefix !== null && $p !== '' && $p === $prefix) {
+                $out[] = substr($no, $cut + 1);      // same series as the one before: just the number
+            } else {
+                $out[] = $no;
+                $prefix = $p;
+            }
+        }
+        $parts[] = htmlspecialchars(implode(', ', $out)) . ' Dated ' . htmlspecialchars($date);
+    }
+    return implode(', ', $parts);
 }
 ?>
 <!DOCTYPE html>
@@ -585,12 +614,12 @@ if ($_GET['bill_entry_id']) {
                         </p>
                     </div>
                     <div style="width: 26%; text-align: left;">
-                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px; border-bottom: 1px solid #333333;">
+                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px;">
                             SGST @ <?php echo $tax_details['sgst']; ?>%
                         </p>
                     </div>
                     <div style="width: 1%; text-align: center; ">
-                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px; border-bottom: 1px solid #333333;">
+                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px;">
                             &nbsp;
                         </p>
                     </div>
@@ -648,33 +677,28 @@ if ($_GET['bill_entry_id']) {
             </div>
             <!-- ==================================================================================== -->
             <div style="display: flex; ">
-                <div style="width:70% ; margin-top: 5px; font-size: 10.5px;">
+                <div style="flex: 1 1 0; min-width: 0; margin-top: 5px; font-size: 10.5px;">
                     <p><?php echo $bill_footer[3]['bill_footer_content'];?></p>
                     <p><?php echo $bill_footer[4]['bill_footer_content'];?></p>
 
                     <div style="display: flex;  margin-top: 15px;">
-                        <div style="width: 15%; text-align: left; padding-left: 5px;">Total Rupees</div>
-                        <div style="width: 85%; text-align: left; padding-right: 5px; border-bottom: 1px solid #333333;">
+                        <div style="width: 17%; text-align: left; white-space: nowrap;">Total Rupees</div>
+                        <div style="width: 83%; text-align: left; padding-right: 5px; border-bottom: 1px solid #333333;">
                             <b><?php echo ucwords(numberToWords(round($bill_entry['total_taxable_value']))); ?>&nbsp;Only.</b>
                         </div>
                     </div>
 
                     <div style="display: flex;  margin-top: 5px;">
-                        <div style="width: 15%; text-align: left; padding-left: 5px;">
+                        <div style="width: 17%; text-align: left; white-space: nowrap;">
                             <p>&nbsp;</p>
                             <p>Challan No.</p>
 
                         </div>
-                        <div style="width: 85%; text-align: left; padding-right: 5px; border-bottom: 1px solid #333333;">
+                        <div style="width: 83%; text-align: left; padding-right: 5px; border-bottom: 1px solid #333333;">
                             <p>
                                 <?php
-                                $challan_no_count = 0;
-                                foreach ($challan_details as $challan) {
-                                    $no_challan = $challan['challan_no'];
-                                    $date_challan = $challan['challan_date'];
-                                    echo $no_challan . " Dated. " . $date_challan . ", ";
-                                    $challan_no_count++;
-                                }
+                                $challan_no_count = count($challan_details);
+                                echo tax_invoice_challan_text($challan_details);
                                 ?>
                             </p>
                             <b>
@@ -690,28 +714,28 @@ if ($_GET['bill_entry_id']) {
                     </div>
 
                     <div style="display: flex;  margin-top: 10px;">
-                        <div style="width: 15%; text-align: left; padding-left: 5px;">
+                        <div style="width: 17%; text-align: left; white-space: nowrap;">
                             <p>Our PAN. :</p>
                         </div>
-                        <div style="width: 85%; text-align: left; padding-right: 5px;">
+                        <div style="width: 83%; text-align: left; padding-right: 5px;">
                             <p><?php echo $company_details['pan_no']; ?></p>
                         </div>
                     </div>
 
                     <div style="display: flex;">
-                        <div style="width: 15%; text-align: left; padding-left: 5px;">
+                        <div style="width: 17%; text-align: left; white-space: nowrap;">
                             <p><b>Our GSTIN. : </b></p>
                         </div>
-                        <div style="width: 85%; text-align: left; padding-right: 5px;">
+                        <div style="width: 83%; text-align: left; padding-right: 5px;">
                             <p><b><?php echo $company_details['gstin']; ?></b></p>
                         </div>
                     </div>
 
 
                 </div>
-                <div style="width:30% ; text-align: center; margin-top: 5px; font-size: 10.5px;">
+                <div style="flex: 0 0 auto; text-align: center; margin-top: 5px; padding-left: 10px; padding-right: 18px; font-size: 10px;">
                     <p><b>E. & O.E.</b></p>
-                    <p style="margin-top: 45px;">For Showlite Aluminium Industries (P) Ltd.</p>
+                    <p style="margin-top: 45px; white-space: nowrap;">For Showlite Aluminium Industries (P) Ltd.</p>
                 </div>
             </div>
         </div>
