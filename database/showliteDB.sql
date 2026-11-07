@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 07, 2026 at 06:24 AM
+-- Generation Time: Nov 07, 2026 at 08:34 AM
 -- Server version: 11.8.3-MariaDB
 -- PHP Version: 8.2.12
 
@@ -332,7 +332,11 @@ INSERT INTO `bill_entries` (`bill_entry_id`, `bill_no`, `bill_date`, `client_id`
 (3, 'WC/26-27/003', '2026-09-25', 1, 1, 'DIRECT', NULL, 'VERBAL TESTING', 1, 'adfasdf', 'fasdfs', 'fasdfasfasddfs', 6096.00, 5955.00, 141.00, 5955.00, 535.95, 535.95, 0.00, 0.00, 0),
 (5, 'WC/26-27/005', '2026-11-04', 3, 3, 'DIRECT', NULL, 'VERBAL by Narayanji', 2, 'THERE IS NO ADVANCE TO BE ADJUSTEDIN THIS BILL.KKKKKKKKKKKKkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk', 'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEsssssssssssssssssssssssssssssssss', 'rrrrrrrrrrrrrrrrrrrrrrrrrrrRRRRRRRRRRRRRRRRRRRRRRddddddddddddddddddddddddddDFFFFFFFFFFFFFF', 53267.00, 53267.00, 0.00, 53267.00, 4794.03, 4794.03, 9588.06, 0.00, 17),
 (20, 'WC/26-27/006', '2026-11-06', 3, 3, 'WORK ORDER', 8, NULL, 1, 'a', 'b', 'c', 210199.04, 210199.04, 0.00, 210199.04, 18917.91, 18917.91, 0.00, 0.00, 0),
-(29, 'WC/26-27/007', '2026-11-06', 3, 3, 'WORK ORDER', 8, NULL, 1, 'a', 'b', 'c', 84689.34, 84689.34, 0.00, 84689.34, 7622.04, 7622.04, 0.00, 0.00, 0);
+(29, 'WC/26-27/007', '2026-11-06', 3, 3, 'WORK ORDER', 8, NULL, 1, 'a', 'b', 'c', 84689.34, 84689.34, 0.00, 84689.34, 7622.04, 7622.04, 0.00, 0.00, 0),
+(36, 'WC/26-27/008', '2026-11-07', 1, 1, 'DIRECT', NULL, 'test', 8, '', '', '', 10000.00, 10000.00, 0.00, 10000.00, 900.00, 900.00, 1800.00, 0.00, 0),
+(37, 'WC/26-27/009', '2026-11-07', 3, 3, 'WORK ORDER', 8, NULL, 1, 'a', 'b', 'c', 4867946.98, 4867946.98, 0.00, 4867946.98, 438115.23, 438115.23, 0.00, 0.00, 0),
+(40, 'WC/26-27/010', '2026-11-07', 1, 1, 'WORK ORDER', 9, NULL, 2, 'test', 'test', 'test', 10000.00, 10000.00, 0.00, 10000.00, 900.00, 900.00, 0.00, 0.00, 0),
+(41, 'WC/26-27/011', '2026-11-07', 1, 1, 'DIRECT', NULL, 'SKCTEST-001', 1, 'test', 'test', 'test', 13794.00, 13794.00, 0.00, 13794.00, 1241.46, 1241.46, 0.00, 0.00, 12);
 
 -- --------------------------------------------------------
 
@@ -343,8 +347,8 @@ INSERT INTO `bill_entries` (`bill_entry_id`, `bill_no`, `bill_date`, `client_id`
 CREATE TABLE `bill_entry_details` (
   `bill_entry_details_id` int(11) NOT NULL,
   `bill_entry_id` int(11) DEFAULT NULL,
-  `width` float DEFAULT 0,
-  `height` float DEFAULT 0,
+  `width` varchar(20) NOT NULL DEFAULT '',
+  `height` varchar(20) NOT NULL DEFAULT '',
   `description` varchar(255) DEFAULT NULL,
   `unit_rate` float DEFAULT 0,
   `quantity` float NOT NULL DEFAULT 0,
@@ -357,19 +361,27 @@ CREATE TABLE `bill_entry_details` (
 --
 
 INSERT INTO `bill_entry_details` (`bill_entry_details_id`, `bill_entry_id`, `width`, `height`, `description`, `unit_rate`, `quantity`, `value`, `row_type`) VALUES
-(8, 3, 1500, 1800, 'AAAAA', 120, 51, 6120.00, 'ITEM'),
-(9, 3, 0, 0, 'testing', 0, 1, 100.00, 'ADDITIONAL_CHARGE'),
-(10, 3, 0, 0, 'testing', 0, 1, -124.00, 'DISCOUNT'),
-(44, 5, 1, 1, 'fdfsfdsffgfgfggghAQgggggggggggggggggggggggggggggggggggggggggggg', 456, 5, 2280.00, 'ITEM'),
-(45, 5, 1, 1, 'fdfdsfdfdfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', 4567, 11, 50237.00, 'ITEM'),
-(46, 5, 0, 0, 'uyuyuyuyuy', 0, 1, 1250.00, 'ADDITIONAL_CHARGE'),
-(47, 5, 0, 0, 'klklkl', 0, 1, -500.00, 'DISCOUNT'),
-(69, 20, 0, 0, 'INTERIM VALUE UPON THE DELIVERY OF OUTER-FRAMES MATERIALS', 0, 20, 75262.14, 'ITEM'),
-(70, 20, 0, 0, 'INTERIM VALUE UPON THE DELIVERY OF SHUTTER MATERIALS', 0, 20, 125436.90, 'ITEM'),
-(71, 20, 0, 0, 'Delivery Charges', 0, 1, 10000.00, 'ADDITIONAL_CHARGE'),
-(72, 20, 0, 0, 'Lifting Cgarges', 0, 1, 4500.00, 'ADDITIONAL_CHARGE'),
-(73, 20, 0, 0, 'Special Discount', 0, 1, -5000.00, 'DISCOUNT'),
-(74, 29, 0, 0, 'INTERIM VALUE UPON THE DELIVERY OF OUTER-FRAMES MATERIALS', 0, 24, 84689.34, 'ITEM');
+(8, 3, '1500', '1800', 'AAAAA', 120, 51, 6120.00, 'ITEM'),
+(9, 3, '', '', 'testing', 0, 1, 100.00, 'ADDITIONAL_CHARGE'),
+(10, 3, '', '', 'testing', 0, 1, -124.00, 'DISCOUNT'),
+(44, 5, '1', '1', 'fdfsfdsffgfgfggghAQgggggggggggggggggggggggggggggggggggggggggggg', 456, 5, 2280.00, 'ITEM'),
+(45, 5, '1', '1', 'fdfdsfdfdfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', 4567, 11, 50237.00, 'ITEM'),
+(46, 5, '', '', 'uyuyuyuyuy', 0, 1, 1250.00, 'ADDITIONAL_CHARGE'),
+(47, 5, '', '', 'klklkl', 0, 1, -500.00, 'DISCOUNT'),
+(69, 20, '', '', 'INTERIM VALUE UPON THE DELIVERY OF OUTER-FRAMES MATERIALS', 0, 20, 75262.14, 'ITEM'),
+(70, 20, '', '', 'INTERIM VALUE UPON THE DELIVERY OF SHUTTER MATERIALS', 0, 20, 125436.90, 'ITEM'),
+(71, 20, '', '', 'Delivery Charges', 0, 1, 10000.00, 'ADDITIONAL_CHARGE'),
+(72, 20, '', '', 'Lifting Cgarges', 0, 1, 4500.00, 'ADDITIONAL_CHARGE'),
+(73, 20, '', '', 'Special Discount', 0, 1, -5000.00, 'DISCOUNT'),
+(74, 29, '', '', 'INTERIM VALUE UPON THE DELIVERY OF OUTER-FRAMES MATERIALS', 0, 24, 84689.34, 'ITEM'),
+(79, 36, '1', '1', '21222222222222222 dfasdfa fasfasfasdfasd dfasdfasdfasdfasdfsdfdsd', 10, 1000, 10000.00, 'ITEM'),
+(80, 37, '', '', 'INTERIM VALUE UPON THE DELIVERY OF OUTER-FRAMES MATERIALS', 0, 196, 1772549.28, 'ITEM'),
+(81, 37, '', '', 'INTERIM VALUE UPON THE DELIVERY OF SHUTTER MATERIALS', 0, 220, 3095397.70, 'ITEM'),
+(94, 40, '', '', 'INTERM VALUE UPON THE DELIVERY OF ALUMINIUM MATERIALS', 0, 10, 5000.00, 'ITEM'),
+(95, 40, '', '', 'INTERIM VALUE UPON THE INSTALLATION OF FRAMES', 0, 10, 3000.00, 'ITEM'),
+(96, 40, '', '', 'INTERIM VALUE UPON THE DELIVERY OF GLASS', 0, 10, 1000.00, 'ITEM'),
+(97, 40, '', '', 'INTERIM VALUE UPON THE COMPLETION OF WINDOWS', 0, 10, 1000.00, 'ITEM'),
+(98, 41, '', '', 'fdasdfsasf dfasdfasdfsda', 121, 114, 13794.00, 'ITEM');
 
 -- --------------------------------------------------------
 
@@ -392,7 +404,10 @@ CREATE TABLE `bill_entry_direct_challan` (
 
 INSERT INTO `bill_entry_direct_challan` (`bill_entry_direct_challan_id`, `bill_entry_id`, `challan_id`, `challan_no`, `challan_date`, `challan_sets`) VALUES
 (1, 5, 41, 'WC/26-27/030', '2026-11-04', 5),
-(2, 5, 42, 'WC/26-27/031', '2026-11-04', 12);
+(2, 5, 42, 'WC/26-27/031', '2026-11-04', 12),
+(3, 41, 19, 'WC/26-27/014', '2026-10-24', 3),
+(4, 41, 17, 'WC/26-27/013', '2026-10-23', 5),
+(5, 41, 8, 'WC/26-27/006', '2026-09-17', 4);
 
 -- --------------------------------------------------------
 
@@ -525,7 +540,13 @@ CREATE TABLE `bill_summary` (
 INSERT INTO `bill_summary` (`bill_summary_id`, `bill_entry_id`, `billing_terms_id`, `narration`, `wo_value_percentage`, `total_ordered`, `total_previous`, `total_this_bill`, `total_amount_all`, `bill_for_percentage_value`) VALUES
 (15, 20, 2, '', 30.00, 100.000, 0.000, 20.000, 250873.80, 75262.14),
 (16, 20, 3, '', 50.00, 100.000, 20.000, 20.000, 250873.80, 125436.90),
-(17, 29, 2, '', 30.00, 108.000, 40.000, 24.000, 282297.80, 84689.34);
+(17, 29, 2, '', 30.00, 108.000, 40.000, 24.000, 282297.80, 84689.34),
+(22, 37, 2, '', 30.00, 418.000, 64.000, 196.000, 5908497.60, 1772549.28),
+(23, 37, 3, '', 50.00, 418.000, 64.000, 220.000, 6190795.40, 3095397.70),
+(24, 40, 1, '', 50.00, 10.000, 0.000, 10.000, 10000.00, 5000.00),
+(25, 40, 4, '', 30.00, 10.000, 0.000, 10.000, 10000.00, 3000.00),
+(26, 40, 5, '', 10.00, 10.000, 0.000, 10.000, 10000.00, 1000.00),
+(27, 40, 7, '', 10.00, 10.000, 0.000, 10.000, 10000.00, 1000.00);
 
 -- --------------------------------------------------------
 
@@ -548,7 +569,13 @@ CREATE TABLE `bill_summary_challan` (
 INSERT INTO `bill_summary_challan` (`bill_summary_challan_id`, `bill_summary_id`, `challan_id`, `challan_no`, `challan_date`) VALUES
 (22, 15, 36, 'WC/26-27/027', '2026-11-04'),
 (23, 16, 36, 'WC/26-27/027', '2026-11-04'),
-(24, 17, 33, 'WC/26-27/025', '2026-11-04');
+(24, 17, 33, 'WC/26-27/025', '2026-11-04'),
+(29, 22, 32, 'WC/26-27/024', '2026-11-04'),
+(30, 23, 34, 'WC/26-27/026', '2026-11-04'),
+(31, 24, 44, 'WC/26-27/032', '2026-11-07'),
+(32, 25, 46, 'SW/26-27/009', '2026-11-07'),
+(33, 26, 45, 'WC/26-27/033', '2026-11-07'),
+(34, 27, 47, 'SW/26-27/010', '2026-11-07');
 
 -- --------------------------------------------------------
 
@@ -580,7 +607,23 @@ INSERT INTO `bill_summary_details` (`bill_summary_details_id`, `bill_summary_id`
 (77, 15, 44, 'W1', 1500.00, 1250.00, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG', 100.000, 0.000, 20.000, 12543.69, 250873.80),
 (78, 16, 44, 'W1', 1500.00, 1250.00, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG', 100.000, 20.000, 20.000, 12543.69, 250873.80),
 (79, 17, 44, 'W1', 1500.00, 1250.00, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG', 100.000, 40.000, 20.000, 12543.69, 250873.80),
-(80, 17, 48, 'W4', 1200.00, 1250.00, 'LOBBY', 'FIXED WINDOW', 8.000, 0.000, 4.000, 7856.00, 31424.00);
+(80, 17, 48, 'W4', 1200.00, 1250.00, 'LOBBY', 'FIXED WINDOW', 8.000, 0.000, 4.000, 7856.00, 31424.00),
+(93, 22, 44, 'W1', 1500.00, 1250.00, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG', 100.000, 60.000, 40.000, 12543.69, 501747.60),
+(94, 22, 45, 'W2', 2100.00, 4526.00, 'BEDROOM', 'CASEMENT WINDOW', 50.000, 0.000, 25.000, 8569.00, 214225.00),
+(95, 22, 46, 'FRAME-1', 15000.00, 8956.00, 'STAIRCASE', 'CURTAIN WALL WITH TOP HUNG WINDOWS', 6.000, 0.000, 4.000, 1000005.00, 4000020.00),
+(96, 22, 47, 'FRAME-21', 8698.00, 14000.00, 'STAIRCASE', 'CURTAIN WALL WITH TOP HUNG WINDOWS', 4.000, 0.000, 3.000, 45987.00, 137961.00),
+(97, 22, 48, 'W4', 1200.00, 1250.00, 'LOBBY', 'FIXED WINDOW', 8.000, 4.000, 4.000, 7856.00, 31424.00),
+(98, 22, 49, 'W3', 600.00, 1050.00, 'TOILETS', 'ADJUSTABLE LOUVRES WITH EXHAUST FAN OPN.', 250.000, 0.000, 120.000, 8526.00, 1023120.00),
+(99, 23, 44, 'W1', 1500.00, 1250.00, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG', 100.000, 60.000, 60.000, 12543.69, 752621.40),
+(100, 23, 45, 'W2', 2100.00, 4526.00, 'BEDROOM', 'CASEMENT WINDOW', 50.000, 0.000, 25.000, 8569.00, 214225.00),
+(101, 23, 46, 'FRAME-1', 15000.00, 8956.00, 'STAIRCASE', 'CURTAIN WALL WITH TOP HUNG WINDOWS', 6.000, 0.000, 4.000, 1000005.00, 4000020.00),
+(102, 23, 47, 'FRAME-21', 8698.00, 14000.00, 'STAIRCASE', 'CURTAIN WALL WITH TOP HUNG WINDOWS', 4.000, 0.000, 3.000, 45987.00, 137961.00),
+(103, 23, 48, 'W4', 1200.00, 1250.00, 'LOBBY', 'FIXED WINDOW', 8.000, 4.000, 8.000, 7856.00, 62848.00),
+(104, 23, 49, 'W3', 600.00, 1050.00, 'TOILETS', 'ADJUSTABLE LOUVRES WITH EXHAUST FAN OPN.', 250.000, 0.000, 120.000, 8526.00, 1023120.00),
+(105, 24, 53, 't1', 1000.00, 2000.00, 'asdfasf', 'dfafas dfdasfasf dfsafsfs', 10.000, 0.000, 10.000, 1000.00, 10000.00),
+(106, 25, 53, 't1', 1000.00, 2000.00, 'asdfasf', 'dfafas dfdasfasf dfsafsfs', 10.000, 0.000, 10.000, 1000.00, 10000.00),
+(107, 26, 53, 't1', 1000.00, 2000.00, 'asdfasf', 'dfafas dfdasfasf dfsafsfs', 10.000, 0.000, 10.000, 1000.00, 10000.00),
+(108, 27, 53, 't1', 1000.00, 2000.00, 'asdfasf', 'dfafas dfdasfasf dfsafsfs', 10.000, 0.000, 10.000, 1000.00, 10000.00);
 
 -- --------------------------------------------------------
 
@@ -602,7 +645,23 @@ INSERT INTO `bill_summary_detail_challan` (`bill_summary_details_id`, `challan_i
 (77, 36, 20.000),
 (78, 36, 20.000),
 (79, 33, 20.000),
-(80, 33, 4.000);
+(80, 33, 4.000),
+(93, 32, 40.000),
+(94, 32, 25.000),
+(95, 32, 4.000),
+(96, 32, 3.000),
+(97, 32, 4.000),
+(98, 32, 120.000),
+(99, 34, 60.000),
+(100, 34, 25.000),
+(101, 34, 4.000),
+(102, 34, 3.000),
+(103, 34, 8.000),
+(104, 34, 120.000),
+(105, 44, 10.000),
+(106, 46, 10.000),
+(107, 45, 10.000),
+(108, 47, 10.000);
 
 -- --------------------------------------------------------
 
@@ -679,7 +738,11 @@ INSERT INTO `challans` (`challan_id`, `challan_no`, `challan_date`, `client_id`,
 (40, 'SW/26-27/008', '2026-11-04', 3, 3, 8, NULL, NULL, 33, NULL, 70, 0, 0, 0, 0, 0, 0, NULL, '2026-11-04 16:24:41', '2026-11-04 16:24:41'),
 (41, 'WC/26-27/030', '2026-11-04', 3, 3, NULL, NULL, NULL, 12, 2, 5, 0, 0, 0, 0, 0, 0, NULL, '2026-11-04 17:57:19', '2026-11-04 17:58:18'),
 (42, 'WC/26-27/031', '2026-11-04', 3, 3, 8, NULL, NULL, 17, NULL, 12, 0, 0, 0, 0, 0, 0, NULL, '2026-11-04 18:00:32', '2026-11-04 18:00:32'),
-(43, 'SCP/G/26-27/005', '2026-11-04', 3, 3, NULL, 'VERBAL BY NARAYAN', '2026-11-02', 26, 2, 2563.63, 0, 0, 0, 0, 0, 0, NULL, '2026-11-04 18:02:29', '2026-11-04 18:02:29');
+(43, 'SCP/G/26-27/005', '2026-11-04', 3, 3, NULL, 'VERBAL BY NARAYAN', '2026-11-02', 26, 2, 2563.63, 0, 0, 0, 0, 0, 0, NULL, '2026-11-04 18:02:29', '2026-11-04 18:02:29'),
+(44, 'WC/26-27/032', '2026-11-07', 1, 1, 9, NULL, NULL, 3, 1, 10, 215.278, 0, 0, 0, 220, 0, 5000, '2026-11-07 11:26:19', '2026-11-07 11:26:19'),
+(45, 'WC/26-27/033', '2026-11-07', 1, 1, 9, NULL, NULL, 6, 1, 10, 215.278, 0, 0, 0, 0, 120, 1000, '2026-11-07 11:26:47', '2026-11-07 11:26:47'),
+(46, 'SW/26-27/009', '2026-11-07', 1, 1, 9, NULL, NULL, 31, NULL, 10, 0, 0, 0, 0, 0, 0, NULL, '2026-11-07 11:27:17', '2026-11-07 11:27:17'),
+(47, 'SW/26-27/010', '2026-11-07', 1, 1, 9, NULL, NULL, 33, NULL, 10, 0, 0, 0, 0, 0, 0, NULL, '2026-11-07 11:27:43', '2026-11-07 11:27:43');
 
 -- --------------------------------------------------------
 
@@ -826,7 +889,11 @@ INSERT INTO `challan_details` (`challan_detail_id`, `challan_id`, `work_order_de
 (180, 40, 44, NULL, 'W1', 70, 70, 0, '', 1412.76, 0, 0, 0, 0, 0, NULL, NULL),
 (182, 41, NULL, NULL, NULL, 5, 0, 0, 'EXTRA WORK', 0, 0, 0, 0, 0, 0, 'STAIRS', '12 MM CLEAR FLOAT TOUGHENED GLASS- 456 X 859 (HT.)'),
 (183, 42, NULL, NULL, NULL, 12, 0, 0, '', 0, 0, 0, 0, 0, 0, 'STAIRS', '12 &quot; SS Friction stay for casement windows'),
-(184, 43, NULL, NULL, NULL, 2563.63, 0, 0, 'SCRAP- ALUMINIUM', 0, 0, 0, 0, 0, 0, 'BEDROOM', 'ALUMINIUM SCRAP CUT PCS');
+(184, 43, NULL, NULL, NULL, 2563.63, 0, 0, 'SCRAP- ALUMINIUM', 0, 0, 0, 0, 0, 0, 'BEDROOM', 'ALUMINIUM SCRAP CUT PCS'),
+(185, 44, 53, NULL, 't1', 10, 10, 0, 'asdfasd', 215.278, 0, 11, 11, 22, 220, NULL, NULL),
+(186, 45, 53, 7, 't1', 10, 10, 12, 'asdfasd', 215.278, 120, 0, 0, 0, 0, NULL, NULL),
+(187, 46, 53, NULL, 't1', 10, 10, 0, 'fdaf fafsaf', 215.278, 0, 0, 0, 0, 0, NULL, NULL),
+(188, 47, 53, NULL, 't1', 10, 10, 0, '', 215.278, 0, 0, 0, 0, 0, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -959,7 +1026,9 @@ INSERT INTO `challan_packing_note` (`packing_note_id`, `challan_id`, `note`, `hs
 (76, 32, '3. Aluminium sections for Curtain Wall Mullion &amp;amp;amp;amp; Transoms = 7 sets with ang', ''),
 (77, 32, '4.', ''),
 (78, 32, '10. Alumiunium sections for adjustable louvres with channels &amp;amp;amp;amp; blades with', 'HSN Code- 8541'),
-(79, 41, '1. Aluminium materials for Sliding windows frames= 40 nos. (of 4 pcs. each)', 'HSN Code-7604');
+(79, 41, '1. Aluminium materials for Sliding windows frames= 40 nos. (of 4 pcs. each)', 'HSN Code-7604'),
+(80, 44, '111', '111'),
+(81, 45, 'iii', 'iiii');
 
 -- --------------------------------------------------------
 
@@ -2956,7 +3025,8 @@ INSERT INTO `work_orders` (`work_order_id`, `work_order_no`, `revised_work_order
 (5, 'VERBAL-4', '', '', '2026-10-23', NULL, NULL, 1, 1, 17.438, 3, 76.92, 50.00, 2.654, 6.000, 8.654, 25.962, NULL, 3, '', '2026-10-23 18:10:29', '2026-10-23 18:13:48'),
 (6, 'VERBAL-5/SKC/LATEST/02', '', '', '2026-10-27', NULL, NULL, 2, 2, 17983.216, 366, 3267735.84, 50.00, 761.240, 1302.210, 2068.450, 6621.785, '1793115467_JALIDETAIL_0B_071125.pdf', 1, 'HHHhhhhHJHJHSJSKJDSKLJDSKLJDASKLJ', '2026-10-27 15:37:47', '2026-10-28 10:42:50'),
 (7, 'VERBAL-5/SKCINFOTECH/01', '', '', '2026-10-31', NULL, NULL, 1, 1, 7239.324, 450, 54783.50, 50.00, 50.000, 132.000, 182.000, 20490.000, '1793441485_image001.png', 8, '', '2026-10-31 10:11:25', '2026-10-31 10:11:25'),
-(8, 'VERBAL-6/SKC/LATEST/03', '', '', '2026-11-04', NULL, NULL, 3, 3, 22877.141, 418, 10070645.00, 50.00, 1387.975, 1907.494, 3295.469, 21106.330, '1793802745_QP_125THKLOUVER.pdf', 1, 'Time is the essence of this order. Payment terms are very strict.', '2026-11-04 14:32:25', '2026-11-04 14:38:26');
+(8, 'VERBAL-6/SKC/LATEST/03', '', '', '2026-11-04', NULL, NULL, 3, 3, 22877.141, 418, 10070645.00, 50.00, 1387.975, 1907.494, 3295.469, 21106.330, '1793802745_QP_125THKLOUVER.pdf', 1, 'Time is the essence of this order. Payment terms are very strict.', '2026-11-04 14:32:25', '2026-11-04 14:38:26'),
+(9, 'VERBAL-5', '', '', '2026-11-07', NULL, NULL, 1, 1, 215.278, 10, 10000.00, 50.00, 11.000, 11.000, 22.000, 220.000, NULL, 2, '', '2026-11-07 11:25:22', '2026-11-07 11:25:22');
 
 -- --------------------------------------------------------
 
@@ -3036,7 +3106,11 @@ INSERT INTO `work_order_billing_terms` (`wobt_id`, `billing_terms_id`, `work_ord
 (146, 3, 8, 50),
 (147, 4, 8, 5.25),
 (148, 5, 8, 10),
-(149, 7, 8, 4.75);
+(149, 7, 8, 4.75),
+(150, 1, 9, 50),
+(151, 4, 9, 30),
+(152, 5, 9, 10),
+(153, 7, 9, 10);
 
 -- --------------------------------------------------------
 
@@ -3137,7 +3211,8 @@ INSERT INTO `work_order_details` (`work_order_detail_id`, `work_order_id`, `wind
 (49, 8, 'W3', 600, 1050, 'TOILETS', 'ADJUSTABLE LOUVRES WITH EXHAUST FAN OPN.', 'ADJUSTABLE LOUVRES WITH EXHAUST FAN OPN.', 1695.314, 250.00, 8526.00, 2131500.00, 4.563, 6.890, 11.453, 2863.250, 'ITEM', NULL, 60, 1, 1, 49, 120, 130, 120, 130, 0, 250, 100, 150, 0, 0, 0, 250),
 (50, 8, '', 0, 0, '', 'Delivery Charges', '', 0.000, 1.00, 10000.00, 10000.00, 0.000, 0.000, 0.000, 0.000, 'ADDITIONAL_CHARGE', 20, 70, 1, 1, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
 (51, 8, '', 0, 0, '', 'Lifting Cgarges', '', 0.000, 1.00, 4500.00, 4500.00, 0.000, 0.000, 0.000, 0.000, 'ADDITIONAL_CHARGE', 20, 80, 1, 1, 51, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(52, 8, '', 0, 0, '', 'Special Discount', '', 0.000, 1.00, -5000.00, -5000.00, 0.000, 0.000, 0.000, 0.000, 'DISCOUNT', 20, 90, 1, 1, 52, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+(52, 8, '', 0, 0, '', 'Special Discount', '', 0.000, 1.00, -5000.00, -5000.00, 0.000, 0.000, 0.000, 0.000, 'DISCOUNT', 20, 90, 1, 1, 52, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(53, 9, 't1', 1000, 2000, 'asdfasf', 'dfafas dfdasfasf dfsafsfs', 'dfafas dfdasfasf dfsafsfs', 215.278, 10.00, 1000.00, 10000.00, 11.000, 11.000, 22.000, 220.000, 'ITEM', NULL, 10, 1, 1, 53, 10, 0, 10, 0, 10, 0, 10, 0, 0, 0, 10, 0);
 
 --
 -- Indexes for dumped tables
@@ -3631,19 +3706,19 @@ ALTER TABLE `billing_terms_master`
 -- AUTO_INCREMENT for table `bill_entries`
 --
 ALTER TABLE `bill_entries`
-  MODIFY `bill_entry_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=36;
+  MODIFY `bill_entry_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=44;
 
 --
 -- AUTO_INCREMENT for table `bill_entry_details`
 --
 ALTER TABLE `bill_entry_details`
-  MODIFY `bill_entry_details_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=79;
+  MODIFY `bill_entry_details_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=105;
 
 --
 -- AUTO_INCREMENT for table `bill_entry_direct_challan`
 --
 ALTER TABLE `bill_entry_direct_challan`
-  MODIFY `bill_entry_direct_challan_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `bill_entry_direct_challan_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT for table `bill_footer_master`
@@ -3673,31 +3748,31 @@ ALTER TABLE `bill_payment_details`
 -- AUTO_INCREMENT for table `bill_summary`
 --
 ALTER TABLE `bill_summary`
-  MODIFY `bill_summary_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
+  MODIFY `bill_summary_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=28;
 
 --
 -- AUTO_INCREMENT for table `bill_summary_challan`
 --
 ALTER TABLE `bill_summary_challan`
-  MODIFY `bill_summary_challan_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=29;
+  MODIFY `bill_summary_challan_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=35;
 
 --
 -- AUTO_INCREMENT for table `bill_summary_details`
 --
 ALTER TABLE `bill_summary_details`
-  MODIFY `bill_summary_details_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=93;
+  MODIFY `bill_summary_details_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=109;
 
 --
 -- AUTO_INCREMENT for table `challans`
 --
 ALTER TABLE `challans`
-  MODIFY `challan_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=44;
+  MODIFY `challan_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=48;
 
 --
 -- AUTO_INCREMENT for table `challan_details`
 --
 ALTER TABLE `challan_details`
-  MODIFY `challan_detail_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=185;
+  MODIFY `challan_detail_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=189;
 
 --
 -- AUTO_INCREMENT for table `challan_for_master`
@@ -3715,7 +3790,7 @@ ALTER TABLE `challan_notes_master`
 -- AUTO_INCREMENT for table `challan_packing_note`
 --
 ALTER TABLE `challan_packing_note`
-  MODIFY `packing_note_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=80;
+  MODIFY `packing_note_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=82;
 
 --
 -- AUTO_INCREMENT for table `client_master`
@@ -3949,7 +4024,7 @@ ALTER TABLE `vehicle_type_master`
 -- AUTO_INCREMENT for table `work_orders`
 --
 ALTER TABLE `work_orders`
-  MODIFY `work_order_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+  MODIFY `work_order_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- AUTO_INCREMENT for table `work_order_advance_details`
@@ -3961,13 +4036,13 @@ ALTER TABLE `work_order_advance_details`
 -- AUTO_INCREMENT for table `work_order_billing_terms`
 --
 ALTER TABLE `work_order_billing_terms`
-  MODIFY `wobt_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=150;
+  MODIFY `wobt_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=154;
 
 --
 -- AUTO_INCREMENT for table `work_order_details`
 --
 ALTER TABLE `work_order_details`
-  MODIFY `work_order_detail_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=53;
+  MODIFY `work_order_detail_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=54;
 
 --
 -- Constraints for dumped tables
