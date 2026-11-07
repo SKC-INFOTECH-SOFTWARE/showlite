@@ -3,15 +3,20 @@ include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
 
-$from_date          = isset($_GET['from_date']) ? $_GET['from_date'] : '';
-$to_date            = isset($_GET['to_date']) ? $_GET['to_date'] : '';
-$client_id          = isset($_GET['client_id']) ? (int)$_GET['client_id'] : '';
-$site_id            = isset($_GET['site_id']) ? (int)$_GET['site_id'] : '';
-$work_order_no      = isset($_GET['work_order_no']) ? trim($_GET['work_order_no']) : '';
-$challan_for_id     = isset($_GET['challan_for_id']) ? (int)$_GET['challan_for_id'] : '';
-$challan_no         = isset($_GET['challan_no']) ? trim($_GET['challan_no']) : '';
-$bill_no            = isset($_GET['bill_no']) ? trim($_GET['bill_no']) : '';
-$status_filter      = in_array($_GET['status'] ?? '', ['done', 'pending'], true) ? $_GET['status'] : 'all';
+// Filters: cleaned and shared with the report page (config/challan_register_filters.php).
+require_once "./config/challan_register_filters.php";
+$filters = challan_register_filters_from_request($_GET);
+$from_date       = $filters['from_date'];
+$to_date         = $filters['to_date'];
+$client_id       = $filters['client_id'];
+$site_id         = $filters['site_id'];
+$work_order_id   = $filters['work_order_id'];
+$direct_order_no = $filters['direct_order_no'];
+$challan_for_id  = $filters['challan_for_id'];
+$challan_no      = $filters['challan_no'];
+$bill_no         = $filters['bill_no'];
+$status_filter   = $filters['status'];
+$sort_dir        = (isset($_GET['sort_dir']) && strtolower($_GET['sort_dir']) === 'asc') ? 'ASC' : 'DESC';
 
 /*---------------- Company Details ----------------*/
 $company = [];
@@ -49,102 +54,32 @@ if ($challan_for_id > 0) {
     $filter_challan_for_name = $fRes['short_form'] ?? '';
 }
 
+$filter_work_order_name = '';
+if ($work_order_id === 'direct') {
+    $filter_work_order_name = 'Direct challans (no work order)';
+} elseif ($work_order_id !== '') {
+    $wo_id_int = (int)$work_order_id;
+    $wStmt = $conn->prepare("SELECT work_order_no FROM work_orders WHERE work_order_id = ?");
+    $wStmt->bind_param("i", $wo_id_int);
+    $wStmt->execute();
+    $wRes = $wStmt->get_result()->fetch_assoc();
+    $filter_work_order_name = $wRes['work_order_no'] ?? '';
+}
 /*---------------- Build the "Applied Filters" line ----------------*/
 $applied_filters = [];
 if ($from_date !== '') $applied_filters[] = "From: " . date('d-m-Y', strtotime($from_date));
 if ($to_date !== '') $applied_filters[] = "To: " . date('d-m-Y', strtotime($to_date));
 if ($client_id > 0 && $filter_client_name !== '') $applied_filters[] = "Client: " . $filter_client_name;
 if ($site_id > 0 && $filter_site_name !== '') $applied_filters[] = "Site: " . $filter_site_name;
-if ($work_order_no !== '') $applied_filters[] = "Work Order: " . $work_order_no;
+if ($filter_work_order_name !== '') $applied_filters[] = "Work Order: " . $filter_work_order_name;
+if ($direct_order_no !== '') $applied_filters[] = "Direct Order No.: " . $direct_order_no;
 if ($challan_for_id > 0 && $filter_challan_for_name !== '') $applied_filters[] = "Challan For: " . $filter_challan_for_name;
-if ($challan_no !== '') $applied_filters[] = "Challan No: " . $challan_no;
-if ($bill_no !== '') $applied_filters[] = "Bill No: " . $bill_no;
+if ($challan_no !== '') $applied_filters[] = "Challan No.: " . $challan_no;
+if ($bill_no !== '') $applied_filters[] = "Bill No.: " . $bill_no;
+if ($status_filter !== 'all') $applied_filters[] = "Status: " . ($status_filter === 'done' ? 'Done (billed)' : 'Pending (not billed)');
 
 /*---------------- Report Query ----------------*/
-$sql = "SELECT
-            c.challan_id,
-            c.challan_no,
-            c.challan_date,
-            cfm.challan_related_to,
-            cfm.short_form,
-            CASE
-                WHEN cfm.challan_related_to = 'OTHERS' AND cfm.short_form = 'SC' THEN 'OTHERS/SCRAP'
-                ELSE cfm.challan_related_to
-            END AS type,
-            be.bill_through,
-            be.bill_entry_id,
-            be.bill_no,
-            be.direct_order_no,
-            be.bill_date,
-            COALESCE(w.work_order_no, 'Direct') AS work_order_no,
-            cm.name AS client_name,
-            sm.site_name,
-            w.work_order_id,
-            bedc.challan_no AS direct_challan_no
-        FROM
-            challans c
-            LEFT JOIN client_master cm ON c.client_id = cm.client_id
-            LEFT JOIN site_master sm ON c.site_id = sm.site_id
-            LEFT JOIN work_orders w ON c.work_order_id = w.work_order_id
-            LEFT JOIN challan_for_master cfm ON c.challan_for_id = cfm.challan_for_id
-            LEFT JOIN bill_summary_challan bsc ON c.challan_id = bsc.challan_id
-                LEFT JOIN bill_summary bswoc ON bswoc.bill_summary_id = bsc.bill_summary_id
-            LEFT JOIN bill_entry_direct_challan bedc ON c.challan_no = bedc.challan_no
-            LEFT JOIN bill_entries be ON (bswoc.bill_entry_id = be.bill_entry_id OR bedc.bill_entry_id = be.bill_entry_id)
-        WHERE 1=1";
-
-$params = [];
-$types = '';
-
-if ($from_date) {
-    $sql .= " AND c.challan_date >= ?";
-    $params[] = $from_date;
-    $types .= 's';
-}
-if ($to_date) {
-    $sql .= " AND c.challan_date <= ?";
-    $params[] = $to_date;
-    $types .= 's';
-}
-if ($client_id) {
-    $sql .= " AND c.client_id = ?";
-    $params[] = $client_id;
-    $types .= 'i';
-}
-if ($site_id) {
-    $sql .= " AND c.site_id = ?";
-    $params[] = $site_id;
-    $types .= 'i';
-}
-if ($work_order_no) {
-    $sql .= " AND (w.work_order_no LIKE ? OR (c.work_order_id IS NULL AND ? = 'Direct'))";
-    $params[] = "%$work_order_no%";
-    $params[] = $work_order_no;
-    $types .= 'ss';
-}
-if ($challan_for_id) {
-    $sql .= " AND c.challan_for_id = ?";
-    $params[] = $challan_for_id;
-    $types .= 'i';
-}
-if ($challan_no) {
-    $sql .= " AND c.challan_no LIKE ?";
-    $params[] = "%$challan_no%";
-    $types .= 's';
-}
-if ($bill_no) {
-    $sql .= " AND (be.bill_no LIKE ? OR be.direct_order_no LIKE ?)";
-    $params[] = "%$bill_no%";
-    $params[] = "%$bill_no%";
-    $types .= 'ss';
-}
-if ($status_filter === 'done') {
-    $sql .= " AND (be.bill_no IS NOT NULL OR be.direct_order_no IS NOT NULL)";
-} elseif ($status_filter === 'pending') {
-    $sql .= " AND be.bill_no IS NULL AND be.direct_order_no IS NULL AND bedc.challan_no IS NULL";
-}
-$sql .= " ORDER BY c.challan_date, c.challan_no DESC";
-
+[$sql, $types, $params] = challan_register_report_query($filters, $sort_dir);
 $stmt = $conn->prepare($sql);
 if (!empty($params)) {
     $stmt->bind_param($types, ...$params);
@@ -202,12 +137,12 @@ $col_count = 10;
         <tr>
             <th style="background-color:#dfe6ec; font-weight:bold;" align="center">#</th>
             <th style="background-color:#dfe6ec; font-weight:bold;" align="center">Challan Date</th>
-            <th style="background-color:#dfe6ec; font-weight:bold;" align="center">Challan No</th>
+            <th style="background-color:#dfe6ec; font-weight:bold;" align="center">Challan No.</th>
             <th style="background-color:#dfe6ec; font-weight:bold;" align="center">Challan Type</th>
             <th style="background-color:#dfe6ec; font-weight:bold;" align="center">Bill Through</th>
-            <th style="background-color:#dfe6ec; font-weight:bold;" align="center">Bill No</th>
+            <th style="background-color:#dfe6ec; font-weight:bold;" align="center">Bill No.</th>
             <th style="background-color:#dfe6ec; font-weight:bold;" align="center">Bill Date</th>
-            <th style="background-color:#dfe6ec; font-weight:bold;" align="left">WO No</th>
+            <th style="background-color:#dfe6ec; font-weight:bold;" align="left">WO No.</th>
             <th style="background-color:#dfe6ec; font-weight:bold;" align="left">Client</th>
             <th style="background-color:#dfe6ec; font-weight:bold;" align="left">Site</th>
         </tr>
@@ -217,10 +152,8 @@ $col_count = 10;
         $i = 0;
         while ($row = $result->fetch_assoc()) {
             $i++;
-            $has_bill = !empty($row['bill_no']) || !empty($row['direct_order_no']);
-            $is_direct = $row['bill_through'] === 'DIRECT';
-            $bill_no_display = $has_bill ? ($is_direct ? $row['direct_order_no'] : $row['bill_no']) : 'Pending';
-            $wo_no_display = $row['work_order_id'] ? $row['work_order_no'] : 'DIRECT';
+            $bill_no_display = challan_register_bill_text($row);
+            $wo_no_display = challan_register_wo_text($row);
 
             echo "<tr>
                 <td align='center'>{$i}</td>

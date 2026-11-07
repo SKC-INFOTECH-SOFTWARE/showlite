@@ -235,6 +235,7 @@ $modules = [
         'challan_billing_register_report.php'       => 'report',
         'challan_billing_register_report_print.php' => 'print',
         'challan_billing_register_report_excel.php' => 'print',
+        'get_challan_register_filters.php'          => 'endpoint',
     ]],
     'bill_done_qty' => ['label' => 'Summary of Billing Done (Qty)', 'group' => 'billing', 'section' => 'Billing Report', 'actions' => $REPORT, 'pages' => [
         'summary_of_bill_done_qty.php'       => 'report',
