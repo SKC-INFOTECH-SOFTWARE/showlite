@@ -4,9 +4,6 @@ logs/*
 uploads/*
 !uploads/.gitkeep
 
-# Database backups made before migrations (contain real client / bill data)
-database/
-
 # Editor / tool local settings
 .claude/
 .vscode/
