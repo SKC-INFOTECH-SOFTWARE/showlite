@@ -360,7 +360,7 @@ if (isset($_POST['action'])) {
                         <!-- Name -->
                         <div class="col-md-6">
                             <label style="font-weight:bold">Name <small class="text-danger">*</small></label>
-                            <input type="text" name="name" id="name" class="form-control" oninput="convert_data_to_upper(this);" required>
+                            <input type="text" name="name" id="name" class="form-control" maxlength="255" oninput="convert_data_to_upper(this);" required>
                         </div>
 
                         <!-- Billing Address -->
@@ -426,7 +426,7 @@ if (isset($_POST['action'])) {
                         <!-- GSTIN -->
                         <div class="col-md-6">
                             <label style="font-weight:bold">GSTIN</label>
-                            <input type="text" name="gstin" id="gstin" class="form-control" oninput="convert_data_to_upper(this); autoFillPanFromGstin();">
+                            <input type="text" name="gstin" id="gstin" class="form-control" maxlength="30" oninput="convert_data_to_upper(this); autoFillPanFromGstin();">
                         </div>
 
                         <!-- PAN No -->
@@ -438,19 +438,19 @@ if (isset($_POST['action'])) {
                         <!-- Contact Person -->
                         <div class="col-md-6">
                             <label style="font-weight:bold">Contact Person</label>
-                            <input type="text" name="contact_person" id="contact_person" class="form-control" >
+                            <input type="text" name="contact_person" id="contact_person" class="form-control" maxlength="100">
                         </div>
 
                         <!-- Contact No -->
                         <div class="col-md-6">
                             <label style="font-weight:bold">Contact No</label>
-                            <input type="text" name="contact_no" id="contact_no" class="form-control">
+                            <input type="text" name="contact_no" id="contact_no" class="form-control" maxlength="15">
                         </div>
 
                         <!-- Email Address -->
                         <div class="col-md-6">
                             <label style="font-weight:bold">Email Address</label>
-                            <input type="email" name="email_id" id="email_id" class="form-control" oninput="var s=this.selectionStart, e=this.selectionEnd; this.value = this.value.toLowerCase(); this.setSelectionRange(s, e)">
+                            <input type="email" name="email_id" id="email_id" class="form-control" maxlength="100" oninput="var s=this.selectionStart, e=this.selectionEnd; this.value = this.value.toLowerCase(); this.setSelectionRange(s, e)">
                             <div class="mt-2 d-flex gap-2">
                                 <button type="button" id="gmailBtn" class="btn btn-sm btn-outline-danger">
                                     <i class="fa-brands fa-google"></i> Gmail

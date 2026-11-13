@@ -395,7 +395,7 @@ if (isset($_POST['action'])) {
                         <input type="hidden" name="action" id="action" value="submit">
                         <div class="col-md-6">
                             <label style="font-weight:bold">Site Name <small class="text-danger">*</small></label>
-                            <input type="text" name="site_name" id="site_name" class="form-control" oninput="convert_data_to_upper(this);" required>
+                            <input type="text" name="site_name" id="site_name" class="form-control" maxlength="255" oninput="convert_data_to_upper(this);" required>
                         </div>
                         <div class="col-md-6">
                             <label style="font-weight:bold">Client (PAN)<small class="text-danger">*</small></label>
@@ -474,19 +474,19 @@ if (isset($_POST['action'])) {
                         <!-- Contact Person -->
                         <div class="col-md-4">
                             <label style="font-weight:bold">Contact Person</label>
-                            <input type="text" name="contact_person" id="contact_person" class="form-control">
+                            <input type="text" name="contact_person" id="contact_person" class="form-control" maxlength="100">
                         </div>
 
                         <!-- Contact No -->
                         <div class="col-md-4">
                             <label style="font-weight:bold">Contact No</label>
-                            <input type="text" name="site_contact" id="site_contact" class="form-control" oninput="multi_ph_no(this);">
+                            <input type="text" name="site_contact" id="site_contact" class="form-control" maxlength="20">
                         </div>
 
                         <!-- Email -->
                         <div class="col-md-4">
                             <label style="font-weight:bold">Email</label>
-                            <input type="email" name="email" id="email" class="form-control" oninput="let s=this.selectionStart, e=this.selectionEnd; this.value = this.value.toLowerCase(); this.setSelectionRange(s, e)">
+                            <input type="email" name="email" id="email" class="form-control" maxlength="100" oninput="let s=this.selectionStart, e=this.selectionEnd; this.value = this.value.toLowerCase(); this.setSelectionRange(s, e)">
                             <div class="mt-2 d-flex gap-2">
                                 <button type="button" id="gmailBtn" class="btn btn-sm btn-outline-danger">
                                     <i class="fa-brands fa-google"></i> Gmail

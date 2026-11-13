@@ -439,7 +439,7 @@ if (isset($_POST['action'])) {
                             </div>
                             <div class="col-md-6">
                                 <label for="contact_no">Contact No</label>
-                                <input type="text" name="contact_no" id="contact_no" class="form-control" oninput="multi_ph_no(this);">
+                                <input type="text" name="contact_no" id="contact_no" class="form-control">
                             </div>
                         </div>
 

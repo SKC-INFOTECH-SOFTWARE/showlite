@@ -323,19 +323,19 @@ if (isset($_POST['action'])) {
                         </div>
                         <div class="col-md-6">
                             <label style="font-weight:bold">State</label>
-                            <input type="text" name="state" id="state" class="form-control" maxlength="50">
+                            <input type="text" name="state" id="state" class="form-control" maxlength="20">
                         </div>
                         <div class="col-md-6">
                             <label style="font-weight:bold">State Code</label>
-                            <input type="text" name="state_code" id="state_code" class="form-control" maxlength="10">
+                            <input type="text" name="state_code" id="state_code" class="form-control" maxlength="5">
                         </div>
                         <div class="col-md-6">
                             <label style="font-weight:bold">Registered Office</label>
-                            <input type="text" name="regd_office" id="regd_office" class="form-control" maxlength="255">
+                            <input type="text" name="regd_office" id="regd_office" class="form-control" maxlength="100">
                         </div>
                         <div class="col-md-6">
                             <label style="font-weight:bold">Place of Despatch</label>
-                            <input type="text" name="place_of_despatch" id="place_of_despatch" class="form-control" maxlength="255">
+                            <input type="text" name="place_of_despatch" id="place_of_despatch" class="form-control" maxlength="100">
                         </div>
                         <div class="col-md-6">
                             <label style="font-weight:bold">GSTIN</label>
@@ -355,11 +355,11 @@ if (isset($_POST['action'])) {
                         </div>
                         <div class="col-md-6">
                             <label style="font-weight:bold">Phone No</label>
-                            <input type="text" name="phone_no" id="phone_no" class="form-control" maxlength="15">
+                            <input type="text" name="phone_no" id="phone_no" class="form-control" maxlength="30">
                         </div>
                         <div class="col-md-6">
                             <label style="font-weight:bold">Alternative Phone No</label>
-                            <input type="text" name="phone_no2" id="phone_no2" class="form-control" maxlength="15">
+                            <input type="text" name="phone_no2" id="phone_no2" class="form-control" maxlength="30">
                         </div>
                         <div class="col-md-6">
                             <label style="font-weight:bold">MSME</label>
