@@ -775,14 +775,15 @@ if ($old_input === null) {
             vertical-align: middle !important;
         }
         .header-info-table .label-cell {
-            width: 14%;
+            /* 1% + nowrap: each label column shrinks to its own longest label (the inputs take the rest) */
+            width: 1%;
             background-color: #f1f3f5 !important;
             font-weight: 700;
             font-size: 16px !important;
             white-space: nowrap;
         }
         .header-info-table .input-cell {
-            width: 19.66%;
+            width: 32%;
         }
         .header-info-table .input-cell.empty {
             background-color: #fafafa !important;
