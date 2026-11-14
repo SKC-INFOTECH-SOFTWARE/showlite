@@ -86,11 +86,19 @@ function pr_pct($p)
             .print-toolbar { display: none; }
             tr { page-break-inside: avoid; }
         }
+
+        /* Company name / report name / time block: it is the <thead> of this wrapper table, so the browser
+           repeats it at the top of every printed page (the report itself sits in the <tbody>). */
+        .page-frame { width: 100%; border-collapse: collapse; border: none; }
+        .page-frame > thead > tr > td,
+        .page-frame > tbody > tr > td { border: none; padding: 0; vertical-align: top; text-align: left; background: none; }
+        .page-frame > tbody > tr { page-break-inside: auto; break-inside: auto; }
     </style>
 </head>
 <body>
     <div class="print-toolbar"><button onclick="window.print()">PRINT REPORT</button></div>
     <div class="a4-page">
+<table class="page-frame"><thead><tr><td>
         <table class="header-table">
             <tr>
                 <td>
@@ -105,6 +113,9 @@ function pr_pct($p)
                 </td>
             </tr>
         </table>
+
+</td></tr></thead>
+<tbody><tr><td>
 
 <?php if (!$detail): ?>
         <div class="filter-section">
@@ -382,6 +393,8 @@ function pr_pct($p)
             <?php endif; ?>
         </table>
 <?php endif; ?>
+</td></tr></tbody></table>
+
     </div>
 </body>
 </html>

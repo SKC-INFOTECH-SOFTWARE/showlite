@@ -291,6 +291,13 @@ $result = $stmt->get_result();
                 font-size: 11px;
             }
         }
+
+        /* Company name / report name / time block: it is the <thead> of this wrapper table, so the browser
+           repeats it at the top of every printed page (the report itself sits in the <tbody>). */
+        .page-frame { width: 100%; border-collapse: collapse; border: none; }
+        .page-frame > thead > tr > td,
+        .page-frame > tbody > tr > td { border: none; padding: 0; vertical-align: top; text-align: left; background: none; }
+        .page-frame > tbody > tr { page-break-inside: auto; break-inside: auto; }
     </style>
 </head>
 <body>
@@ -299,6 +306,7 @@ $result = $stmt->get_result();
     </div>
     <div class="a4-page">
 
+<table class="page-frame"><thead><tr><td>
     <!-- Header Block Layout -->
     <table class="header-table">
         <tr>
@@ -316,6 +324,9 @@ $result = $stmt->get_result();
             </td>
         </tr>
     </table>
+
+</td></tr></thead>
+<tbody><tr><td>
 
     <!-- Conditional Active Filter Header block -->
     <?php if ($from_date != '' || $to_date != '' || $work_order_no != '' || $client_id > 0 || $site_id > 0 || $challan_related_to != '' || $challan_for_id > 0): ?>
@@ -396,6 +407,8 @@ $result = $stmt->get_result();
             <?php } ?>
         </tbody>
     </table>
+
+</td></tr></tbody></table>
 
     </div>
 </body>

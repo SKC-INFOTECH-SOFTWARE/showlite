@@ -172,10 +172,18 @@ $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
             .print-btn-container { display: none !important; }
             th, td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
+
+        /* Company name / report name / time block: it is the <thead> of this wrapper table, so the browser
+           repeats it at the top of every printed page (the report itself sits in the <tbody>). */
+        .page-frame { width: 100%; border-collapse: collapse; border: none; }
+        .page-frame > thead > tr > td,
+        .page-frame > tbody > tr > td { border: none; padding: 0; vertical-align: top; text-align: left; background: none; }
+        .page-frame > tbody > tr { page-break-inside: auto; break-inside: auto; }
     </style>
 </head>
 <body>
 
+<table class="page-frame"><thead><tr><td>
 <!-- Company Header -->
 <table class="header-table">
     <tr>
@@ -197,6 +205,9 @@ $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
         </td>
     </tr>
 </table>
+
+</td></tr></thead>
+<tbody><tr><td>
 
 <!-- Filter Context -->
 <div class="filter-section">
@@ -319,6 +330,8 @@ $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
         </tr>
     </tfoot>
 </table>
+</td></tr></tbody></table>
+
 
 </body>
 </html>

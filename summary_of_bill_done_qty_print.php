@@ -276,6 +276,13 @@ if ($work_order_id > 0) {
             .a4-page { width: auto; min-height: auto; margin: 0; padding: 0; box-shadow: none; }
             .print-toolbar { display: none; }
         }
+
+        /* Company name / report name / time block: it is the <thead> of this wrapper table, so the browser
+           repeats it at the top of every printed page (the report itself sits in the <tbody>). */
+        .page-frame { width: 100%; border-collapse: collapse; border: none; }
+        .page-frame > thead > tr > td,
+        .page-frame > tbody > tr > td { border: none; padding: 0; vertical-align: top; text-align: left; background: none; }
+        .page-frame > tbody > tr { page-break-inside: auto; break-inside: auto; }
     </style>
 </head>
 <body>
@@ -285,6 +292,7 @@ if ($work_order_id > 0) {
     </div>
     <div class="a4-page">
 
+<table class="page-frame"><thead><tr><td>
     <table class="header-table">
         <tr>
             <td>
@@ -301,6 +309,9 @@ if ($work_order_id > 0) {
             </td>
         </tr>
     </table>
+
+</td></tr></thead>
+<tbody><tr><td>
 
     <div class="filter-section">
         <div class="filter-grid">
@@ -370,6 +381,8 @@ if ($work_order_id > 0) {
         </tfoot>
         <?php endif; ?>
     </table>
+
+</td></tr></tbody></table>
 
     </div>
     <script>

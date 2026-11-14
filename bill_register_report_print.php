@@ -261,6 +261,13 @@ $total_bill_value = 0.0;
                 font-size: 11px;
             }
         }
+
+        /* Company name / report name / time block: it is the <thead> of this wrapper table, so the browser
+           repeats it at the top of every printed page (the report itself sits in the <tbody>). */
+        .page-frame { width: 100%; border-collapse: collapse; border: none; }
+        .page-frame > thead > tr > td,
+        .page-frame > tbody > tr > td { border: none; padding: 0; vertical-align: top; text-align: left; background: none; }
+        .page-frame > tbody > tr { page-break-inside: auto; break-inside: auto; }
     </style>
 </head>
 <body>
@@ -270,12 +277,13 @@ $total_bill_value = 0.0;
     <div class="a4-page">
 
     <!-- Header Block Layout -->
+<table class="page-frame"><thead><tr><td>
     <table class="header-table">
         <tr>
             <td>
                 <div class="company-title">
                     <img src="./dist/assets/img/logo.jpg" alt="Company Logo" style="height: 30px; vertical-align: middle; margin-right: 10px;" >
-                    <?php echo htmlspecialchars($company['company_name'] ?? 'COMPANY NAME'); ?>
+                    <?php echo htmlspecialchars($company['company_name'] ?? 'SHOWLITE ALUMINIUM INDUSTRIES (P) LTD.'); ?>
                 </div>
             </td>
             <td class="report-meta-box">
@@ -286,6 +294,9 @@ $total_bill_value = 0.0;
             </td>
         </tr>
     </table>
+
+</td></tr></thead>
+<tbody><tr><td>
 
     <!-- Conditional Active Filter Header block -->
     <?php if ($from_date != '' || $to_date != '' || $client_id > 0 || $site_id > 0 || $work_order_id != '' || $bill_no != '' || $bill_through != ''): ?>
@@ -395,6 +406,8 @@ $total_bill_value = 0.0;
         </tfoot>
         <?php endif; ?>
     </table>
+
+</td></tr></tbody></table>
 
     </div>
 </body>

@@ -313,10 +313,18 @@ $before_weight = $scope_cols + 2 + 1; // scope + challan no/date + challan for
                 print-color-adjust: exact;
             }
         }
+
+        /* Company name / report name / time block: it is the <thead> of this wrapper table, so the browser
+           repeats it at the top of every printed page (the report itself sits in the <tbody>). */
+        .page-frame { width: 100%; border-collapse: collapse; border: none; }
+        .page-frame > thead > tr > td,
+        .page-frame > tbody > tr > td { border: none; padding: 0; vertical-align: top; text-align: left; background: none; }
+        .page-frame > tbody > tr { page-break-inside: auto; break-inside: auto; }
     </style>
 </head>
 <body>
 
+<table class="page-frame"><thead><tr><td>
     <!-- Header -->
     <div class="doc-header">
         <div class="company-block">
@@ -345,6 +353,9 @@ $before_weight = $scope_cols + 2 + 1; // scope + challan no/date + challan for
         </div>
     </div>
 
+
+</td></tr></thead>
+<tbody><tr><td>
     <!-- Filter context bar -->
     <div class="filter-bar">
         <div class="filter-item"><strong>Client:</strong> <?php echo $client_name ?: 'All'; ?></div>
@@ -426,6 +437,8 @@ $before_weight = $scope_cols + 2 + 1; // scope + challan no/date + challan for
             </tfoot>
         </table>
     <?php endif; ?>
+</td></tr></tbody></table>
+
 
 </body>
 </html>
