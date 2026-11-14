@@ -131,6 +131,7 @@ $modules = [
         'work_order_report.php'       => 'report',
         'work_order_report_print.php' => 'print',
         'work_order_report_excel.php' => 'print',
+        'get_work_order_report_filters.php' => 'endpoint',
     ]],
 
     // ---------------------------------------------------------------- Challan (entry items own their challan type)

@@ -1,6 +1,7 @@
 <?php
 include "./config/db.php";
 include "./config/session.php";
+include "./config/work_order_report_filters.php";
 
 // session messages
 $alert_message = '';
@@ -14,9 +15,12 @@ if (isset($_SESSION['alert_message'])) {
 
 $from_date = isset($_GET['from_date']) ? $_GET['from_date'] : '';
 $to_date = isset($_GET['to_date']) ? $_GET['to_date'] : '';
-$work_order_no = isset($_GET['work_order_no']) ? htmlspecialchars(trim($_GET['work_order_no'])) : '';
+$work_order_no = isset($_GET['work_order_no']) ? trim((string)$_GET['work_order_no']) : '';
 $client_id = isset($_GET['client_id']) ? (int)$_GET['client_id'] : '';
 $site_id = isset($_GET['site_id']) ? (int)$_GET['site_id'] : '';
+
+// Dropdown options for the Client -> Site -> Work Order No chain (an open choice keeps the lists below it open).
+$filter_opts = wo_report_options($conn, (int)$client_id, (int)$site_id, $work_order_no);
 
 // The report's own query string, carried along on the W.O. No link so that
 // work_order_details.php can build a "back to report" link that restores
@@ -123,7 +127,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
             white-space: nowrap;
         }
         .filter-table .input-cell {
-            width: auto;
+            width: 49%;
+        }
+        .filter-table .empty-cell {
+            background-color: #fafafa;
         }
         .filter-table .form-control,
         .filter-table .form-select {
@@ -190,58 +197,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
                                                         <select class="form-select" name="client_id" id="client_id">
                                                             <option value="">All Clients</option>
                                                             <?php
-                                                            $client_stmt = $conn->prepare("SELECT client_id, name FROM client_master");
+                                                            $client_stmt = $conn->prepare("SELECT client_id, name FROM client_master ORDER BY name");
                                                             $client_stmt->execute();
                                                             $client_result = $client_stmt->get_result();
                                                             while ($row = $client_result->fetch_assoc()) {
-                                                                $selected = $client_id == $row['client_id'] ? 'selected' : '';
+                                                                $selected = (int)$filter_opts['resolved']['client_id'] === (int)$row['client_id'] ? 'selected' : '';
                                                                 echo "<option value='{$row['client_id']}' $selected>" . htmlspecialchars($row['name']) . "</option>";
                                                             }
                                                             $client_stmt->close();
                                                             ?>
                                                         </select>
                                                     </td>
+                                                    <td class="label-cell">Date/Period</td>
+                                                    <td class="input-cell">
+                                                        <div class="date-range-cell">
+                                                            <input type="date" autocomplete="off" class="form-control" name="from_date" value="<?php echo htmlspecialchars($from_date); ?>">
+                                                            <span>-</span>
+                                                            <input type="date" autocomplete="off" class="form-control" name="to_date" value="<?php echo htmlspecialchars($to_date); ?>">
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                                <tr>
                                                     <td class="label-cell">Site</td>
                                                     <td class="input-cell">
                                                         <select class="form-select" name="site_id" id="site_id">
                                                             <option value="">All Sites</option>
-                                                            <?php
-                                                            $site_stmt = $conn->prepare("SELECT site_id, site_name FROM site_master WHERE client_id = ? OR ? = ''");
-                                                            $site_stmt->bind_param("ii", $client_id, $client_id);
-                                                            $site_stmt->execute();
-                                                            $site_result = $site_stmt->get_result();
-                                                            while ($row = $site_result->fetch_assoc()) {
-                                                                $selected = $site_id == $row['site_id'] ? 'selected' : '';
-                                                                echo "<option value='{$row['site_id']}' $selected>" . htmlspecialchars($row['site_name']) . "</option>";
-                                                            }
-                                                            $site_stmt->close();
-                                                            ?>
+                                                            <?php foreach ($filter_opts['sites'] as $site_opt): ?>
+                                                                <option value="<?php echo (int)$site_opt['site_id']; ?>" <?php echo ((int)$filter_opts['resolved']['site_id'] === $site_opt['site_id']) ? 'selected' : ''; ?>><?php echo htmlspecialchars($site_opt['site_name']); ?></option>
+                                                            <?php endforeach; ?>
                                                         </select>
                                                     </td>
+                                                    <td colspan="2" rowspan="2" class="empty-cell"></td>
                                                 </tr>
                                                 <tr>
-                                                    <td class="label-cell">Date/Period</td>
-                                                    <td class="input-cell">
-                                                        <div class="date-range-cell">
-                                                            <input type="date" autocomplete="off" class="form-control" name="from_date" value="<?php echo $from_date ? $from_date : ''; ?>">
-                                                            <span>-</span>
-                                                            <input type="date" autocomplete="off" class="form-control" name="to_date" value="<?php echo $to_date ? $to_date :  ''; ?>">
-                                                        </div>
-                                                    </td>
                                                     <td class="label-cell">Work Order No</td>
                                                     <td class="input-cell">
                                                         <select class="form-select" name="work_order_no" id="work_order_no">
                                                             <option value="">All Work Orders</option>
-                                                            <?php
-                                                            $wo_no_stmt = $conn->prepare("SELECT DISTINCT work_order_no FROM work_orders ORDER BY work_order_no");
-                                                            $wo_no_stmt->execute();
-                                                            $wo_no_result = $wo_no_stmt->get_result();
-                                                            while ($row = $wo_no_result->fetch_assoc()) {
-                                                                $selected = $work_order_no === $row['work_order_no'] ? 'selected' : '';
-                                                                echo "<option value='" . htmlspecialchars($row['work_order_no']) . "' $selected>" . htmlspecialchars($row['work_order_no']) . "</option>";
-                                                            }
-                                                            $wo_no_stmt->close();
-                                                            ?>
+                                                            <?php foreach ($filter_opts['work_orders'] as $wo_opt): ?>
+                                                                <option value="<?php echo htmlspecialchars($wo_opt); ?>" <?php echo ($filter_opts['resolved']['work_order_no'] === $wo_opt) ? 'selected' : ''; ?>><?php echo htmlspecialchars($wo_opt); ?></option>
+                                                            <?php endforeach; ?>
                                                         </select>
                                                     </td>
                                                 </tr>
@@ -335,23 +330,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
                         $('.alert').alert('close');
                     }, 5000);
 
-                    $('#client_id').change(function() {
-                        var client_id = $(this).val();
+                    // Client -> Site -> Work Order No, linked both ways: each list is refreshed from what is chosen above it, and
+                    // a chosen Site / Work Order fills in the Client / Site it belongs to. Choosing "All" keeps the lists open.
+                    function loadFilterOptions(keepSite, keepWo) {
                         $.ajax({
-                            url: 'get_sites.php',
-                            type: 'POST',
-                            data: { client_id: client_id },
+                            url: 'get_work_order_report_filters.php',
+                            type: 'GET',
+                            data: {
+                                client_id: $('#client_id').val(),
+                                site_id: keepSite ? $('#site_id').val() : '',
+                                work_order_no: keepWo ? $('#work_order_no').val() : ''
+                            },
                             dataType: 'json',
                             success: function(data) {
-                                $('#site_id').html('<option value="">All Sites</option>');
-                                $.each(data, function(index, site) {
-                                    $('#site_id').append('<option value="' + site.site_id + '">' + site.site_name + '</option>');
+                                $('#client_id').val(data.resolved.client_id ? String(data.resolved.client_id) : '');
+                                var $site = $('#site_id').empty().append($('<option>').val('').text('All Sites'));
+                                $.each(data.sites, function(i, s) {
+                                    $site.append($('<option>').val(s.site_id).text(s.site_name));
                                 });
+                                $site.val(data.resolved.site_id ? String(data.resolved.site_id) : '');
+
+                                var $wo = $('#work_order_no').empty().append($('<option>').val('').text('All Work Orders'));
+                                $.each(data.work_orders, function(i, no) {
+                                    $wo.append($('<option>').val(no).text(no));
+                                });
+                                $wo.val(data.resolved.work_order_no);
                             }
                         });
-                    });
+                    }
 
-                    
+                    $('#client_id').on('change', function() { loadFilterOptions(false, false); }); // new client: site + W.O. start open
+                    $('#site_id').on('change', function() { loadFilterOptions(true, false); });    // new site: fills its client, W.O. starts open
+                    $('#work_order_no').on('change', function() { loadFilterOptions(true, true); }); // a W.O. fills its client + site
+
                     $('#printReportBtn').on('click', function() {
                         window.open('work_order_report_print.php' + window.location.search, '_blank');
                     });
