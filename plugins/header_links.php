@@ -22,6 +22,25 @@
 
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+/* Pages style every bare "input { width:100%; border:none; padding:2px 3px }" (for their tables), which breaks the
+   text box of SweetAlert2 prompts (e.g. "type the number to confirm delete"). Restore a normal box. */
+.swal2-popup input.swal2-input {
+    width: calc(100% - 4em) !important;
+    max-width: calc(100% - 4em) !important;
+    box-sizing: border-box !important;
+    height: 2.625em !important;
+    margin: 1em 2em 3px !important;
+    padding: 0 .75em !important;
+    border: 1px solid #d9d9d9 !important;
+    border-radius: .25em !important;
+    font-size: 1.125em !important;
+}
+.swal2-popup input.swal2-input:focus {
+    border-color: #b4dbed !important;
+    box-shadow: 0 0 0 3px rgba(100, 150, 200, .5) !important;
+}
+</style>
 <?php
 // Role-based access control: hides buttons/links this user can't use (enforce mode) and
 // exposes window.RBAC for scripts. See config/rbac/ui.php.
