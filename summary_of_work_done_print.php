@@ -8,6 +8,7 @@ include "./config/session.php";
 // Filter variables
 $from_date     = isset($_GET['from_date'])     ? $_GET['from_date']     : '';
 $to_date       = isset($_GET['to_date'])       ? $_GET['to_date']       : '';
+require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_range($from_date, $to_date);  // valid dates only, reversed range swapped
 $client_id     = isset($_GET['client_id'])     ? (int)$_GET['client_id']   : 0;
 $site_id       = isset($_GET['site_id'])       ? (int)$_GET['site_id']     : 0;
 $work_order_id = isset($_GET['work_order_id']) ? (int)$_GET['work_order_id'] : 0;
@@ -53,7 +54,11 @@ $tmp->close();
 // FR/SH column is removed to match summary_of_work_done.php:
 // FRAME = pure FR (id=1) + FR/SH (id=3).
 // SHUTTER = pure SH (id=2) + FR/SH (id=3).
-if (!empty($from_date) && !empty($to_date)) {
+if (!empty($from_date) || !empty($to_date)) {
+    // either date may be given on its own: dispatch is counted from / up to that day
+    $date_cond = ''; $date_types = ''; $date_params = [];
+    if (!empty($from_date)) { $date_cond .= ' AND c.challan_date >= ?'; $date_types .= 's'; $date_params[] = $from_date; }
+    if (!empty($to_date))   { $date_cond .= ' AND c.challan_date <= ?'; $date_types .= 's'; $date_params[] = $to_date; }
     $sql = "SELECT
                 wod.window_no,
                 wod.width,
@@ -71,14 +76,14 @@ if (!empty($from_date) && !empty($to_date)) {
                 ON wod_lineage.parent_detail_id = wod.parent_detail_id
             LEFT JOIN challan_details cd ON cd.work_order_detail_id = wod_lineage.work_order_detail_id
             LEFT JOIN challans c ON cd.challan_id = c.challan_id
-                AND c.challan_date BETWEEN ? AND ?
+                {$date_cond}
             WHERE wod.work_order_id = ?
             AND wod.is_active = 1
             AND wod.row_type = 'ITEM'
             GROUP BY wod.work_order_detail_id, wod.window_no, wod.width, wod.height, wod.description, wod.quantity
             ORDER BY wod.work_order_detail_id ASC";
-    $param_types = "ssi";
-    $params = [$from_date, $to_date, $work_order_id];
+    $param_types = $date_types . "i";
+    $params = array_merge($date_params, [$work_order_id]);
 } else {
     // No date filter: read from stored tracking columns directly.
     $sql = "SELECT
@@ -302,8 +307,8 @@ $rows = $result->fetch_all(MYSQLI_ASSOC);
                 <div class="filter-item"><strong>Client:</strong> <?php echo htmlspecialchars($client_name); ?></div>
                 <div class="filter-item"><strong>Site:</strong> <?php echo htmlspecialchars($site_name); ?></div>
                 <div class="filter-item"><strong>Work Order No:</strong> <?php echo htmlspecialchars($work_order_no); ?></div>
-                <?php if (!empty($from_date) && !empty($to_date)): ?>
-                    <div class="filter-item"><strong>Timeline Range:</strong> <?php echo date('d-m-Y', strtotime($from_date)); ?> to <?php echo date('d-m-Y', strtotime($to_date)); ?></div>
+                <?php if (!empty($from_date) || !empty($to_date)): ?>
+                    <div class="filter-item"><strong>Timeline Range:</strong> <?php echo report_period_text($from_date, $to_date); ?></div>
                 <?php endif; ?>
             </div>
         </div>

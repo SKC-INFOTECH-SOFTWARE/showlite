@@ -5,6 +5,7 @@ include "./config/globals.php";
 
 $from_date           = isset($_GET['from_date']) ? $_GET['from_date'] : '';
 $to_date             = isset($_GET['to_date']) ? $_GET['to_date'] : '';
+require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_range($from_date, $to_date);  // valid dates only, reversed range swapped
 $work_order_no       = isset($_GET['work_order_no']) ? trim($_GET['work_order_no']) : '';
 $client_id           = isset($_GET['client_id']) ? (int)$_GET['client_id'] : '';
 $site_id             = isset($_GET['site_id']) ? (int)$_GET['site_id'] : '';

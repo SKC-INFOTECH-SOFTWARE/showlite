@@ -15,6 +15,7 @@ if (isset($_SESSION['alert_message'])) {
 
 $from_date = isset($_GET['from_date']) ? $_GET['from_date'] : '';
 $to_date = isset($_GET['to_date']) ? $_GET['to_date'] : '';
+require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_range($from_date, $to_date);  // valid dates only, reversed range swapped
 // 'direct' means "no work order" (challans not tied to any work order); a numeric
 // value is a real work_order_id; empty means no filter applied.
 $work_order_id = isset($_GET['work_order_id']) ? trim($_GET['work_order_id']) : '';

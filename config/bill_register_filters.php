@@ -18,9 +18,14 @@ function bill_register_filters_from_request(array $src) {
     if ($wo !== 'direct' && !ctype_digit($wo)) $wo = '';
     $through = trim((string)($src['bill_through'] ?? ''));
     if (!in_array($through, ['WORK ORDER', 'DIRECT'], true)) $through = '';
+    $d_from = $date($src['from_date'] ?? '');
+    $d_to = $date($src['to_date'] ?? '');
+    if ($d_from !== '' && $d_to !== '' && $d_from > $d_to) {
+        [$d_from, $d_to] = [$d_to, $d_from]; // reversed range: swap
+    }
     return [
-        'from_date' => $date($src['from_date'] ?? ''),
-        'to_date' => $date($src['to_date'] ?? ''),
+        'from_date' => $d_from,
+        'to_date' => $d_to,
         'client_id' => (int)($src['client_id'] ?? 0),
         'site_id' => (int)($src['site_id'] ?? 0),
         'work_order_id' => $wo,

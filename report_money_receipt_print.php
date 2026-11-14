@@ -8,6 +8,7 @@ require_once "./config/format_helpers.php";
 // Same filters as report_money_receipt.php
 $start_date           = $_GET['start_date'] ?? '';
 $end_date             = $_GET['end_date'] ?? '';
+require_once "./config/date_range.php"; [$start_date, $end_date] = report_date_range($start_date, $end_date);  // valid dates only, reversed range swapped
 $received_from_search = trim($_GET['received_from_search'] ?? '');
 
 /*---------------- Company Details ----------------*/

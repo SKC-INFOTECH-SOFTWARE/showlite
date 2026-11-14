@@ -13,6 +13,7 @@ $filters = [
     'to_date'   => $_GET['to_date'] ?? '',
     'status'    => isset($_GET['status'], wo_status_labels()[$_GET['status']]) ? $_GET['status'] : '',
 ];
+require_once "./config/date_range.php"; [$filters['from_date'], $filters['to_date']] = report_date_range($filters['from_date'], $filters['to_date']);  // valid dates only, reversed range swapped
 $work_order_id = isset($_GET['work_order_id']) ? intval($_GET['work_order_id']) : 0;
 $detail = $work_order_id ? wo_detail($conn, $work_order_id) : null;
 if (!$detail) {

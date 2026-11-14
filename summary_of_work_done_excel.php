@@ -6,6 +6,7 @@ include "./config/session.php";
 
 $from_date     = isset($_GET['from_date'])     ? $_GET['from_date']     : '';
 $to_date       = isset($_GET['to_date'])       ? $_GET['to_date']       : '';
+require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_range($from_date, $to_date);  // valid dates only, reversed range swapped
 $client_id     = isset($_GET['client_id'])     ? (int)$_GET['client_id']   : 0;
 $site_id       = isset($_GET['site_id'])       ? (int)$_GET['site_id']     : 0;
 $work_order_id = isset($_GET['work_order_id']) ? (int)$_GET['work_order_id'] : 0;
@@ -45,7 +46,11 @@ $row = $tmp->get_result()->fetch_assoc();
 $work_order_no = $row['work_order_no'] ?? '';
 $tmp->close();
 
-if (!empty($from_date) && !empty($to_date)) {
+if (!empty($from_date) || !empty($to_date)) {
+    // either date may be given on its own: dispatch is counted from / up to that day
+    $date_cond = ''; $date_types = ''; $date_params = [];
+    if (!empty($from_date)) { $date_cond .= ' AND c.challan_date >= ?'; $date_types .= 's'; $date_params[] = $from_date; }
+    if (!empty($to_date))   { $date_cond .= ' AND c.challan_date <= ?'; $date_types .= 's'; $date_params[] = $to_date; }
     $sql = "SELECT
                 wod.window_no,
                 wod.width,
@@ -63,14 +68,14 @@ if (!empty($from_date) && !empty($to_date)) {
                 ON wod_lineage.parent_detail_id = wod.parent_detail_id
             LEFT JOIN challan_details cd ON cd.work_order_detail_id = wod_lineage.work_order_detail_id
             LEFT JOIN challans c ON cd.challan_id = c.challan_id
-                AND c.challan_date BETWEEN ? AND ?
+                {$date_cond}
             WHERE wod.work_order_id = ?
             AND wod.is_active = 1
             AND wod.row_type = 'ITEM'
             GROUP BY wod.work_order_detail_id, wod.window_no, wod.width, wod.height, wod.description, wod.quantity
             ORDER BY wod.work_order_detail_id ASC";
-    $param_types = "ssi";
-    $params = [$from_date, $to_date, $work_order_id];
+    $param_types = $date_types . "i";
+    $params = array_merge($date_params, [$work_order_id]);
 } else {
     $sql = "SELECT
                 wod.window_no,
@@ -103,8 +108,9 @@ $rows = $result->fetch_all(MYSQLI_ASSOC);
 // via the query above - it is not derived from erection/glazing.
 
 $filename = "summary_of_work_done_" . preg_replace('/[^A-Za-z0-9_-]/', '_', $work_order_no);
-if ($from_date && $to_date) {
-    $filename .= "_" . date('d-m-Y', strtotime($from_date)) . "_to_" . date('d-m-Y', strtotime($to_date));
+$period_part = report_period_file_part($from_date, $to_date);
+if ($period_part !== '') {
+    $filename .= "_" . $period_part;
 }
 $filename .= ".xls";
 
@@ -123,8 +129,8 @@ header("Expires: 0");
             Client: <?php echo htmlspecialchars($client_name); ?> &nbsp;&nbsp;
             Site: <?php echo htmlspecialchars($site_name); ?> &nbsp;&nbsp;
             Work Order No: <?php echo htmlspecialchars($work_order_no); ?>
-            <?php if (!empty($from_date) && !empty($to_date)): ?>
-                &nbsp;&nbsp; Timeline: <?php echo date('d-m-Y', strtotime($from_date)); ?> to <?php echo date('d-m-Y', strtotime($to_date)); ?>
+            <?php if (!empty($from_date) || !empty($to_date)): ?>
+                &nbsp;&nbsp; Timeline: <?php echo report_period_text($from_date, $to_date); ?>
             <?php endif; ?>
         </td>
     </tr>

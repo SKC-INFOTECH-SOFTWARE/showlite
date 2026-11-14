@@ -6,6 +6,7 @@ include "./config/session.php";
 
 $from_date     = isset($_GET['from_date'])     ? $_GET['from_date']         : '';
 $to_date       = isset($_GET['to_date'])       ? $_GET['to_date']           : '';
+require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_range($from_date, $to_date);  // valid dates only, reversed range swapped
 $client_id     = isset($_GET['client_id'])     ? (int)$_GET['client_id']     : 0;
 $site_id       = isset($_GET['site_id'])       ? (int)$_GET['site_id']       : 0;
 $work_order_id = isset($_GET['work_order_id']) ? (int)$_GET['work_order_id'] : 0;
@@ -47,9 +48,15 @@ if ($work_order_id) {
     $sql_where .= " AND c.work_order_id = ?";
     $params[]   = $work_order_id; $types .= "i";
 }
-if (!empty($from_date) && !empty($to_date)) {
-    $sql_where .= " AND c.challan_date BETWEEN ? AND ?";
-    $params[]   = $from_date; $params[] = $to_date; $types .= "ss";
+if (!empty($from_date)) {
+    $sql_where .= " AND c.challan_date >= ?";
+    $params[]   = $from_date;
+    $types     .= "s";
+}
+if (!empty($to_date)) {
+    $sql_where .= " AND c.challan_date <= ?";
+    $params[]   = $to_date;
+    $types     .= "s";
 }
 
 $sql = "SELECT
@@ -121,8 +128,9 @@ if ($companyQry && $companyQry->num_rows) {
 }
 
 $filename = "weight_consumption_report";
-if ($from_date && $to_date) {
-    $filename .= "_" . date('d-m-Y', strtotime($from_date)) . "_to_" . date('d-m-Y', strtotime($to_date));
+$period_part = report_period_file_part($from_date, $to_date);
+if ($period_part !== '') {
+    $filename .= "_" . $period_part;
 } else {
     $filename .= "_" . date('d-m-Y');
 }
@@ -143,8 +151,8 @@ header("Expires: 0");
             Client: <?php echo htmlspecialchars($client_name ?: 'All'); ?> &nbsp;&nbsp;
             Site: <?php echo htmlspecialchars($site_name ?: 'All'); ?> &nbsp;&nbsp;
             Work Order No: <?php echo htmlspecialchars($work_order_no ?: 'All'); ?>
-            <?php if (!empty($from_date) && !empty($to_date)): ?>
-                &nbsp;&nbsp; Period: <?php echo date('d-m-Y', strtotime($from_date)); ?> to <?php echo date('d-m-Y', strtotime($to_date)); ?>
+            <?php if (!empty($from_date) || !empty($to_date)): ?>
+                &nbsp;&nbsp; Period: <?php echo report_period_text($from_date, $to_date); ?>
             <?php endif; ?>
         </td>
     </tr>

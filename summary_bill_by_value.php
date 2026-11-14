@@ -16,6 +16,7 @@ if (isset($_SESSION['alert_message'])) {
 // Filter variables
 $from_date = isset($_GET['from_date']) ? $_GET['from_date'] : '';
 $to_date = isset($_GET['to_date']) ? $_GET['to_date'] : '';
+require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_range($from_date, $to_date);  // valid dates only, reversed range swapped
 $client_id = isset($_GET['client_id']) ? (int)$_GET['client_id'] : '';
 $site_id = isset($_GET['site_id']) ? (int)$_GET['site_id'] : '';
 $work_order_no = isset($_GET['work_order_no']) ? htmlspecialchars(trim($_GET['work_order_no'])) : '';
@@ -283,11 +284,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
                                         <div class="row">
                                             <div class="col-md-2">
                                                 <label class="form-label">From Date</label>
-                                                <input type="date" class="form-control" name="from_date" value="<?php echo $from_date ? $from_date : date('Y-m-01'); ?>">
+                                                <input type="date" class="form-control" name="from_date" value="<?php echo $from_date ? $from_date : (empty($_GET) ? date('Y-m-01') : ''); ?>">
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label">To Date</label>
-                                                <input type="date" class="form-control" name="to_date" value="<?php echo $to_date ? $to_date : date('Y-m-d'); ?>">
+                                                <input type="date" class="form-control" name="to_date" value="<?php echo $to_date ? $to_date : (empty($_GET) ? date('Y-m-d') : ''); ?>">
                                             </div>
                                             <div class="col-md-3">
                                                 <label class="form-label">Client</label>

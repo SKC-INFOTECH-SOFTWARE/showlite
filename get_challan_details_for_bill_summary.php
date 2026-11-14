@@ -24,6 +24,7 @@ $work_order_id = isset($_POST['work_order_id']) ? intval($_POST['work_order_id']
 // The report's Date/Period: only bills in that range count in the report, so only those are listed here.
 $from_date = (isset($_POST['from_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['from_date'])) ? $_POST['from_date'] : '';
 $to_date = (isset($_POST['to_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['to_date'])) ? $_POST['to_date'] : '';
+require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_range($from_date, $to_date);  // reversed range swapped
 
 $data = [];
 if (!empty($billing_terms_ids)) {

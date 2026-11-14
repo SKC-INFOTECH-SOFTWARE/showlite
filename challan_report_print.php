@@ -7,6 +7,7 @@ include "./config/session.php";
 
 $from_date          = $_GET['from_date'] ?? '';
 $to_date            = $_GET['to_date'] ?? '';
+require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_range($from_date, $to_date);  // valid dates only, reversed range swapped
 $work_order_no      = trim($_GET['work_order_no'] ?? '');
 $client_id          = (int)($_GET['client_id'] ?? 0);
 $site_id            = (int)($_GET['site_id'] ?? 0);

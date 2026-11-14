@@ -17,6 +17,7 @@ $filters = [
     'from_date' => isset($_GET['from_date']) ? $_GET['from_date'] : '',
     'to_date' => isset($_GET['to_date']) ? $_GET['to_date'] : ''
 ];
+require_once "./config/date_range.php"; [$filters['from_date'], $filters['to_date']] = report_date_range($filters['from_date'], $filters['to_date']);  // valid dates only, reversed range swapped
 
 // Fetch work orders based on filters
 $work_orders = [];

@@ -9,6 +9,7 @@ require_once "./config/format_helpers.php";
 $proforma_sl_no           = trim($_GET['proforma_sl_no'] ?? '');
 $proforma_invoice_date    = $_GET['proforma_invoice_date'] ?? '';     // from
 $proforma_invoice_date_to = $_GET['proforma_invoice_date_to'] ?? '';  // to
+require_once "./config/date_range.php"; [$proforma_invoice_date, $proforma_invoice_date_to] = report_date_range($proforma_invoice_date, $proforma_invoice_date_to);  // valid dates only, reversed range swapped
 $client_id                = (int)($_GET['client_id'] ?? 0);
 $site_id                  = (int)($_GET['site_id'] ?? 0);
 

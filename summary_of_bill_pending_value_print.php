@@ -10,6 +10,7 @@ $site_id       = (int)($_GET['site_id'] ?? 0);
 $work_order_id = (int)($_GET['work_order_id'] ?? 0);
 $from_date     = $_GET['from_date'] ?? '';
 $to_date       = $_GET['to_date'] ?? '';
+require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_range($from_date, $to_date);  // valid dates only, reversed range swapped
 
 /*---------------- Company Details ----------------*/
 $company = [];

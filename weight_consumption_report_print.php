@@ -7,6 +7,7 @@ include "./config/session.php";
 
 $from_date     = isset($_GET['from_date'])     ? $_GET['from_date']           : '';
 $to_date       = isset($_GET['to_date'])       ? $_GET['to_date']             : '';
+require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_range($from_date, $to_date);  // valid dates only, reversed range swapped
 $client_id     = isset($_GET['client_id'])     ? (int)$_GET['client_id']     : 0;
 $site_id       = isset($_GET['site_id'])       ? (int)$_GET['site_id']       : 0;
 $work_order_id = isset($_GET['work_order_id']) ? (int)$_GET['work_order_id'] : 0;
@@ -41,7 +42,7 @@ $heading_parts = [];
 if ($client_name)   $heading_parts[] = $client_name;
 if ($site_name)     $heading_parts[] = $site_name;
 if ($work_order_no) $heading_parts[] = $work_order_no;
-if ($from_date && $to_date) $heading_parts[] = date('d-m-Y', strtotime($from_date)) . ' to ' . date('d-m-Y', strtotime($to_date));
+if (report_period_text($from_date, $to_date) !== '') $heading_parts[] = report_period_text($from_date, $to_date);
 $heading = implode(' — ', $heading_parts) ?: 'All Data';
 
 // Build query
@@ -61,9 +62,15 @@ if ((int)$work_order_id > 0) {
     $sql_where .= " AND c.work_order_id = ?";
     $params[]   = (int)$work_order_id; $types .= "i";
 }
-if (!empty($from_date) && !empty($to_date)) {
-    $sql_where .= " AND c.challan_date BETWEEN ? AND ?";
-    $params[]   = $from_date; $params[] = $to_date; $types .= "ss";
+if (!empty($from_date)) {
+    $sql_where .= " AND c.challan_date >= ?";
+    $params[]   = $from_date;
+    $types     .= "s";
+}
+if (!empty($to_date)) {
+    $sql_where .= " AND c.challan_date <= ?";
+    $params[]   = $to_date;
+    $types     .= "s";
 }
 
 $sql = "SELECT
@@ -363,9 +370,7 @@ $before_weight = $scope_cols + 2 + 1; // scope + challan no/date + challan for
         <div class="filter-item"><strong>Work Order:</strong> <?php echo $work_order_no ?: 'All'; ?></div>
         <div class="filter-item">
             <strong>Period:</strong>
-            <?php echo ($from_date && $to_date)
-                ? date('d-m-Y', strtotime($from_date)) . ' to ' . date('d-m-Y', strtotime($to_date))
-                : 'All'; ?>
+            <?php echo report_period_text($from_date, $to_date) ?: 'All'; ?>
         </div>
     </div>
 

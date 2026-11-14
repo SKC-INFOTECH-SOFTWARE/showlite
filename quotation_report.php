@@ -13,6 +13,7 @@ if (isset($_SESSION['alert_message'])) {
 
 $from_date = isset($_GET['from_date']) ? $_GET['from_date'] : '';
 $to_date = isset($_GET['to_date']) ? $_GET['to_date'] : '';
+require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_range($from_date, $to_date);  // valid dates only, reversed range swapped
 $quotation_no = isset($_GET['quotation_no']) ? htmlspecialchars(trim($_GET['quotation_no'])) : '';
 $client_id = isset($_GET['client_id']) && $_GET['client_id'] !== '' ? (int)$_GET['client_id'] : '';
 $site_id = isset($_GET['site_id']) && $_GET['site_id'] !== '' ? (int)$_GET['site_id'] : '';
