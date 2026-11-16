@@ -1063,6 +1063,21 @@ if ($edit_mode && isset($_POST['submit'])) {
             box-sizing: border-box !important;
         }
 
+        /* THIS BILL in the Add Order Summary popup is filled in automatically (what is still billable on
+           the selected challans) and cannot be changed: shown as plain text like the neighbouring cells. */
+        #asDetailsTable td input.as-this-challan {
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            outline: none !important;
+            pointer-events: none;
+            text-align: right !important;
+            padding: 0 6px 0 0 !important;
+            font: inherit !important;
+            color: #212529 !important;
+            -webkit-text-fill-color: #212529;
+        }
+
         /* Focus / full-screen mode: hides the sidebar so the form gets full width */
         body.wo-full-screen .app-sidebar {
             display: none !important;
@@ -2066,7 +2081,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                                 '<td>' + (wod.description || '') + '</td>' +
                                 '<td class="as-order-qty">' + orderQty.toFixed(2) + '</td>' +
                                 '<td class="as-previous-qty">' + previousQty.toFixed(2) + '</td>' +
-                                '<td><input type="text" class="as-this-challan" value="0.00" data-max="' + maxAllowed + '" data-rate="' + rate + '"></td>' +
+                                '<td><input type="text" class="as-this-challan" value="0.00" readonly tabindex="-1" data-max="' + maxAllowed + '" data-rate="' + rate + '"></td>' +
                                 '<td class="as-total-qty">0.00</td>' +
                                 '<td class="as-rate">' + rate.toFixed(2) + '</td>' +
                                 '<td class="as-total-amount">0.00</td>' +
