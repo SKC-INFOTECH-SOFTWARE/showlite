@@ -525,7 +525,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Challan Date <span class="text-danger">*</span></td>
-                                                    <td class="input-cell"><input type="date" autocomplete="off" class="form-control form-control-sm text-start" id="challan_date" name="challan_date" max="<?php echo challan_today(); ?>" value="<?php echo date('Y-m-d'); ?>" required></td>
+                                                    <td class="input-cell"><input type="date" autocomplete="off" class="form-control form-control-sm text-start" id="challan_date" name="challan_date" max="<?php echo challan_today(); ?>" value="<?php echo challan_today(); ?>" required></td>
                                                     <td class="label-cell">Site</td>
                                                     <td class="input-cell">
                                                         <select class="form-select form-select-sm" id="site_id" name="site_id">
