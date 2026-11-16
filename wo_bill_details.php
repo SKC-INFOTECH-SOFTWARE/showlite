@@ -36,7 +36,7 @@ if (!$bill_entry_id) {
 $edit_mode = isset($_GET['edit']) && $_GET['edit'] === 'true';
 
 $bill_entry = [];
-$stmt = $conn->prepare("SELECT bill_no, bill_date, client_id, site_id, bill_through, work_order_id, bill_header_id, note_line_1, note_line_2, note_line_3, taxable_value_for_gst, cgst_value, sgst_value, igst_value, utgst_value FROM bill_entries WHERE bill_entry_id = ?");
+$stmt = $conn->prepare("SELECT bill_no, bill_date, client_id, site_id, bill_through, work_order_id, bill_header_id, note_line_1, note_line_2, note_line_3, advance_description, advance_amount, taxable_value_for_gst, cgst_value, sgst_value, igst_value, utgst_value FROM bill_entries WHERE bill_entry_id = ?");
 $stmt->bind_param("i", $bill_entry_id);
 $stmt->execute();
 $bill_entry = $stmt->get_result()->fetch_assoc() ?? [];
@@ -266,13 +266,16 @@ if ($edit_mode && isset($_POST['submit'])) {
         $note_line_1 = trim($_POST['note_line_1']);
         $note_line_2 = trim($_POST['note_line_2']);
         $note_line_3 = trim($_POST['note_line_3']);
+        // Advance line: description + amount, stored as typed; nothing is calculated from them.
+        [$advance_description, $advance_amount] = bill_clean_advance($_POST['advance_description'] ?? '', $_POST['advance_amount'] ?? '');
 
         $stmt = $conn->prepare("
             UPDATE bill_entries
-            SET bill_date = ?, note_line_1 = ?, note_line_2 = ?, note_line_3 = ?
+            SET bill_date = ?, note_line_1 = ?, note_line_2 = ?, note_line_3 = ?,
+                advance_description = ?, advance_amount = ?
             WHERE bill_entry_id = ?
         ");
-        $stmt->bind_param("ssssi", $bill_date, $note_line_1, $note_line_2, $note_line_3, $bill_entry_id);
+        $stmt->bind_param("sssssdi", $bill_date, $note_line_1, $note_line_2, $note_line_3, $advance_description, $advance_amount, $bill_entry_id);
         $stmt->execute();
         $stmt->close();
 
@@ -579,6 +582,25 @@ if ($edit_mode && isset($_POST['submit'])) {
             font-weight: 600 !important;
             text-align: right !important;
             padding: 5px 10px !important;
+        }
+        /* Advance line (description + amount): typed in, nothing is calculated from it. A slightly different
+           shade from the totals above it; not sticky like the rows of the totals table. */
+        .value-summary-table tfoot tr.advance-row td,
+        .value-summary-table tfoot tr.advance-row td.value-label,
+        .value-summary-table tfoot tr.advance-row td.value-cell {
+            position: static !important;
+            background-color: #e4edf5 !important;
+            color: #212529 !important;
+        }
+        .value-summary-table tr.advance-row td.value-label {
+            text-align: left !important;
+        }
+        .value-summary-table tr.advance-row td.value-label input {
+            width: 100% !important;
+            font-size: 14px !important;
+            font-weight: 600 !important;
+            text-align: left !important;
+            padding: 4px 8px !important;
         }
         .value-summary-table .value-cell {
             padding: 3px !important;
@@ -1267,6 +1289,10 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                 <tr class="grand-total">
                                                     <td colspan="3" class="value-label">This Bill Value</td>
                                                     <td class="value-cell"><input type="text" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0)), 2, '.', ''); ?>" readonly></td>
+                                                </tr>
+                                                <tr class="advance-row">
+                                                    <td colspan="3" class="value-label"><input type="text" id="advance_description" name="advance_description" maxlength="255" placeholder="Advance description" autocomplete="off" value="<?php echo htmlspecialchars($bill_entry['advance_description'] ?? ''); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
+                                                    <td class="value-cell"><input type="text" id="advance_amount" name="advance_amount" placeholder="Advance amount" inputmode="decimal" autocomplete="off" oninput="check_decimal(this);" value="<?php $adv_amt = $bill_entry['advance_amount'] ?? ''; echo ($adv_amt === '' || (float)$adv_amt == 0) ? '' : htmlspecialchars($adv_amt); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
                                                 </tr>
                                             </tfoot>
                                         </table>

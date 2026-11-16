@@ -238,3 +238,22 @@ function bill_log_edit($conn, $bill_entry_id, $action, $detail = '') {
         // logging must never stop a bill from being saved
     }
 }
+
+/**
+ * The Advance line of a W.O. bill: a free description and an amount. Nothing is calculated from either of them.
+ * Returns [description or null, amount]; throws when the amount is not a number.
+ */
+function bill_clean_advance($description, $amount) {
+    $description = trim((string)$description);
+    if (mb_strlen($description) > 255) {
+        throw new Exception('Advance description cannot be longer than 255 characters.');
+    }
+    $amount = trim((string)$amount);
+    if ($amount === '') {
+        $amount = '0';
+    }
+    if (!preg_match('/^(\d{1,12}(\.\d*)?|\.\d+)$/', $amount)) {
+        throw new Exception('Advance amount must be a number.');
+    }
+    return [$description === '' ? null : $description, round((float)$amount, 2)];
+}

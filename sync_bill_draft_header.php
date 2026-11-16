@@ -10,6 +10,7 @@ header('Content-Type: application/json');
 $allowed_fields = [
     'bill_no', 'bill_date', 'client_id', 'site_id', 'work_order_id', 'bill_header_id',
     'note_line_1', 'note_line_2', 'note_line_3',
+    'advance_description', 'advance_amount',
 ];
 
 $field = $_POST['field'] ?? '';
