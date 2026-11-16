@@ -1221,15 +1221,6 @@ if (isset($_POST['submit']) && $edit_mode) {
             color: #000 !important;
             font-weight: bold !important;
         }
-        /* Work Order Details grand-total row (matches work_order_entry.php) */
-        #workDetailsTable tfoot tr.grand-total td {
-            /* padding: 9px 6px !important; */
-        }
-        /* "TOTAL" label only: bigger + bolder */
-        #workDetailsTable tfoot tr.grand-total td[colspan="8"] {
-            /* font-size: 16px !important;
-            font-weight: 800 !important; */
-        }
         /* Number cells: same box size/font as the input row above -- only bold differs */
         #workDetailsTable tfoot tr.grand-total input {
             font-size: 14px !important;
@@ -1408,13 +1399,13 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                 <tr>
                                                     <td class="label-cell">Work Order No <span class="text-danger">*</span></td>
                                                     <td class="input-cell">
-                                                        <input type="text" autocomplete="off" class="form-control form-control-sm" id="work_order_no" name="work_order_no" value="<?php echo htmlspecialchars($work_order['work_order_no']); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?> required>
+                                                        <input type="text" autocomplete="off" class="form-control form-control-sm" id="work_order_no" name="work_order_no" value="<?php echo htmlspecialchars($work_order['work_order_no'] ?? ''); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?> required>
                                                         <?php if ($edit_mode): ?><div id="woNoWarning">This work order number already exists.</div><?php endif; ?>
                                                     </td>
                                                     <td class="label-cell">Revised W. O. No</td>
-                                                    <td class="input-cell"><input type="text" autocomplete="off" class="form-control form-control-sm" id="revised_work_order_no_1" name="revised_work_order_no_1" value="<?php echo htmlspecialchars($work_order['revised_work_order_no1']); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
+                                                    <td class="input-cell"><input type="text" autocomplete="off" class="form-control form-control-sm" id="revised_work_order_no_1" name="revised_work_order_no_1" value="<?php echo htmlspecialchars($work_order['revised_work_order_no1'] ?? ''); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
                                                     <td class="label-cell">Revised W. O. No</td>
-                                                    <td class="input-cell"><input type="text" autocomplete="off" class="form-control form-control-sm" id="revised_work_order_no_2" name="revised_work_order_no_2" value="<?php echo htmlspecialchars($work_order['revised_work_order_no2']); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
+                                                    <td class="input-cell"><input type="text" autocomplete="off" class="form-control form-control-sm" id="revised_work_order_no_2" name="revised_work_order_no_2" value="<?php echo htmlspecialchars($work_order['revised_work_order_no2'] ?? ''); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Work Order Date <span class="text-danger">*</span></td>
@@ -1723,7 +1714,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                         </div>
                                                         <div>
                                                             <label for="bill_description" class="form-label">Bill Description</label>
-                                                            <textarea name="bill_description" id="bill_description" rows="4" readonly style="font-size: 13px !important; width: 100% !important;"><?php echo htmlspecialchars($work_order['bill_description']); ?></textarea>
+                                                            <textarea name="bill_description" id="bill_description" rows="4" readonly style="font-size: 13px !important; width: 100% !important;"><?php echo htmlspecialchars($work_order['bill_description'] ?? ''); ?></textarea>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1731,7 +1722,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                         </div>
                                         <div class="con-md-12">
                                             <label for="wonotes">W. O. Notes :</label>
-                                            <textarea class="form-control form-control-sm" id="wonotes" name="wonotes" rows="1" style="font-size: 13px !important;" <?php echo $edit_mode ? '' : 'readonly'; ?>><?php echo htmlspecialchars($work_order['work_order_notes']); ?></textarea>
+                                            <textarea class="form-control form-control-sm" id="wonotes" name="wonotes" rows="1" style="font-size: 13px !important;" <?php echo $edit_mode ? '' : 'readonly'; ?>><?php echo htmlspecialchars($work_order['work_order_notes'] ?? ''); ?></textarea>
                                         </div>
                                         <div class="form-footer-actions mt-2 mb-2">
                                             <div class="grand-total-summary">
