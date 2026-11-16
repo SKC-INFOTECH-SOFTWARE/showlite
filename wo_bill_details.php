@@ -65,6 +65,14 @@ $is_latest_bill = ($later_bill_no === null);
 $bill_neighbours = bill_neighbour_bills($conn, $bill_entry_id);
 $bill_date_min = $bill_neighbours['prev']['bill_date'] ?? '';
 $bill_date_max = $bill_neighbours['next']['bill_date'] ?? '';
+// ...and never before the work order's own date or after today.
+$stmt = $conn->prepare("SELECT work_order_date FROM work_orders WHERE work_order_id = ?");
+$stmt->bind_param("i", $bill_entry['work_order_id']);
+$stmt->execute();
+$wo_date_for_limit = (string)($stmt->get_result()->fetch_assoc()['work_order_date'] ?? '');
+$stmt->close();
+if ($wo_date_for_limit !== '' && $wo_date_for_limit > $bill_date_min) $bill_date_min = $wo_date_for_limit;
+if ($bill_date_max === '' || $bill_date_max > date('Y-m-d')) $bill_date_max = date('Y-m-d');
 
 // Flush any Order Summary Sheet rows staged via the ADD SUMMARY SHEET modal since the last page
 // load. Scoped to this bill's own work_order_id so a draft left over from a different work order
@@ -1657,7 +1665,14 @@ if ($edit_mode && isset($_POST['submit'])) {
             }
 
             $('#bill_no').on('input', function() { syncDraftHeader('bill_no', $(this).val()); });
-            $('#bill_date').on('change', function() { syncDraftHeader('bill_date', $(this).val()); });
+            $('#bill_date').on('change', function() {
+                var v = $(this).val(), mn = $(this).attr('min') || '', mx = $(this).attr('max') || '';
+                if (v && ((mn && v < mn) || (mx && v > mx))) {
+                    Swal.fire({ icon: 'warning', title: 'Invalid bill date', text: 'The bill date must be between ' + (mn ? mn.split('-').reverse().join('/') : '—') + ' and ' + (mx ? mx.split('-').reverse().join('/') : '—') + '.' });
+                    $(this).val(v > mx ? mx : mn);
+                }
+                syncDraftHeader('bill_date', $(this).val());
+            });
             $('#note_line_1, #note_line_2, #note_line_3').on('input', function() {
                 syncDraftHeader(this.id, $(this).val());
             });

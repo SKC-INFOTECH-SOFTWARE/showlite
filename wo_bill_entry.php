@@ -179,6 +179,7 @@ if (isset($_POST['submit'])) {
         $bill_through = "WORK ORDER";
         $work_order_id = (int) $_POST['work_order_id'];
         $bill_header_id = (int) $_POST['bill_header_id'];
+        bill_validate_date_limits($conn, $work_order_id, $bill_date);   // not before the W.O. date, not after today
         $note_line_1 = trim($_POST['note_line_1']);
         $note_line_2 = trim($_POST['note_line_2']);
         $note_line_3 = trim($_POST['note_line_3']);
@@ -1091,7 +1092,7 @@ if (isset($_POST['submit'])) {
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Bill Date <span class="text-danger">*</span></td>
-                                                    <td><input style="font-size: 14px !important;" type="date" class="form-control form-control-sm text-start" id="bill_date" name="bill_date" value="<?php echo htmlspecialchars($bill_entry['bill_date'] ?? date('Y-m-d')); ?>" required></td>
+                                                    <td><input style="font-size: 14px !important;" type="date" class="form-control form-control-sm text-start" id="bill_date" name="bill_date" value="<?php echo htmlspecialchars($bill_entry['bill_date'] ?? date('Y-m-d')); ?>" max="<?php echo date('Y-m-d'); ?>" required></td>
                                                     <td class="label-cell">Site <span class="text-danger">*</span></td>
                                                     <td>
                                                         <select class="form-select form-select-sm" id="site_id" name="site_id" required>
@@ -1535,7 +1536,20 @@ if (isset($_POST['submit'])) {
             }
 
             $('#bill_no').on('input', function() { syncDraftHeader('bill_no', $(this).val()); });
-            $('#bill_date').on('change', function() { syncDraftHeader('bill_date', $(this).val()); });
+            // The bill date cannot be earlier than the work order date or later than today (server checks too).
+            function applyBillDateLimits() {
+                var wo = $('#work_order_id').find('option:selected').data('date') || '';
+                if (wo) { $('#bill_date').attr('min', wo); } else { $('#bill_date').removeAttr('min'); }
+            }
+            applyBillDateLimits();
+            $('#bill_date').on('change', function() {
+                var v = $(this).val(), mn = $(this).attr('min') || '', mx = $(this).attr('max') || '';
+                if (v && ((mn && v < mn) || (mx && v > mx))) {
+                    Swal.fire({ icon: 'warning', title: 'Invalid bill date', text: v > mx ? 'The bill date cannot be a future date.' : 'The bill date cannot be earlier than the work order date.' });
+                    $(this).val(mx && mn && mn > mx ? mn : (v > mx ? mx : mn));
+                }
+                syncDraftHeader('bill_date', $(this).val());
+            });
             $('#advance_description, #advance_amount').on('input', function() { syncDraftHeader(this.id, $(this).val()); });
             $('#note_line_1, #note_line_2, #note_line_3').on('input', function() {
                 syncDraftHeader(this.id, $(this).val());
@@ -1639,6 +1653,7 @@ if (isset($_POST['submit'])) {
             $('#work_order_id').change(function() {
                 var selectedDate = $(this).find('option:selected').data('date') || '';
                 $('#work_order_date').val(selectedDate);
+                applyBillDateLimits();
                 var work_order_id = $(this).val();
 
                 // work_order_id is what actually creates the session draft (see

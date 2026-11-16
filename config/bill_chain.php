@@ -212,6 +212,28 @@ function bill_neighbour_bills($conn, $bill_entry_id) {
 }
 
 /**
+ * A bill date must be a real date, not before the work order's own date and not after today.
+ * Throws an Exception with the reason otherwise.
+ */
+function bill_validate_date_limits($conn, $work_order_id, $date) {
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string)$date, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+        throw new Exception('The bill date is not a valid date.');
+    }
+    $stmt = $conn->prepare("SELECT work_order_no, work_order_date FROM work_orders WHERE work_order_id = ?");
+    $stmt->bind_param("i", $work_order_id);
+    $stmt->execute();
+    $wo = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    $dmy = fn($d) => date('d/m/Y', strtotime($d));
+    if ($wo && !empty($wo['work_order_date']) && $date < $wo['work_order_date']) {
+        throw new Exception('The bill date cannot be earlier than the work order date (' . $dmy($wo['work_order_date']) . ') of ' . $wo['work_order_no'] . '.');
+    }
+    if ($date > date('Y-m-d')) {
+        throw new Exception('The bill date cannot be a future date (today is ' . date('d/m/Y') . ').');
+    }
+}
+
+/**
  * Throws when moving the bill to $new_date would change its place among the work order's bills (the order
  * every Previous figure depends on): the date must stay between the previous and the next bill.
  */
@@ -220,6 +242,7 @@ function bill_validate_date_window($conn, $bill_entry_id, $new_date) {
         throw new Exception('The bill date is not a valid date.');
     }
     $n = bill_neighbour_bills($conn, $bill_entry_id);
+    bill_validate_date_limits($conn, (int)($n['bill']['work_order_id'] ?? 0), $new_date);
     $dmy = fn($d) => date('d/m/Y', strtotime($d));
     $cur_no = $n['bill']['bill_no'] ?? '';
     if ($n['prev']) {
