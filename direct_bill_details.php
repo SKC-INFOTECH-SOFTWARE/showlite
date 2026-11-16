@@ -82,9 +82,6 @@ if ($edit_mode && isset($_POST['submit'])) {
         $note_line_1 = htmlspecialchars($_POST['note_line_1']);
         $note_line_2 = htmlspecialchars($_POST['note_line_2']);
         $note_line_3 = htmlspecialchars($_POST['note_line_3']);
-        $grand_total_value = (float)$_POST['grand_total_value'];
-        $subtotal_value = (float)$_POST['subtotal_value'];
-        $subtract_value = (float)$_POST['subtract_value'];
         $taxable_value_for_gst = (float)$_POST['taxable_value_for_gst'];
         $cgst_value = (float)$_POST['cgst_value'];
         $sgst_value = (float)$_POST['sgst_value'];
@@ -113,9 +110,9 @@ if ($edit_mode && isset($_POST['submit'])) {
             }
         }
 
-        $stmt = $conn->prepare("UPDATE bill_entries SET bill_date=?, client_id=?, site_id=?, direct_order_no=?, bill_header_id=?, note_line_1=?, note_line_2=?, note_line_3=?, grand_total_value=?, subtotal_value=?, subtract_value=?, taxable_value_for_gst=?, cgst_value=?, sgst_value=?, igst_value=?, utgst_value=?, direct_challan_total_sets=? WHERE bill_entry_id=?");
+        $stmt = $conn->prepare("UPDATE bill_entries SET bill_date=?, client_id=?, site_id=?, direct_order_no=?, bill_header_id=?, note_line_1=?, note_line_2=?, note_line_3=?, taxable_value_for_gst=?, cgst_value=?, sgst_value=?, igst_value=?, utgst_value=?, direct_challan_total_sets=? WHERE bill_entry_id=?");
         $stmt->bind_param(
-            "siisisssdddddddddi",
+            "siisisssddddddi",
             $bill_date,
             $client_id,
             $site_id,
@@ -124,9 +121,6 @@ if ($edit_mode && isset($_POST['submit'])) {
             $note_line_1,
             $note_line_2,
             $note_line_3,
-            $grand_total_value,
-            $subtotal_value,
-            $subtract_value,
             $taxable_value_for_gst,
             $cgst_value,
             $sgst_value,
@@ -311,7 +305,7 @@ if ($edit_mode && isset($_POST['submit'])) {
         .header-info-table td { padding: 4px 8px !important; vertical-align: middle !important; }
         .header-info-table .label-cell { background-color: #f1f3f5 !important; font-weight: 700; font-size: 13px !important; white-space: nowrap; }
 
-        /* Basic/Subtract/Subtotal/GST/This Bill Value summary table, matches wo_bill_entry.php pattern */
+        /* Taxable Value/GST/This Bill Value summary table, matches wo_bill_entry.php pattern */
         .value-summary-table .value-label { font-size: 14px !important; font-weight: 600 !important; text-align: right !important; padding: 5px 10px !important; }
         .value-summary-table .value-cell { padding: 3px !important; }
         .value-summary-table .value-cell input { width: 100% !important; font-size: 14px !important; font-weight: 700 !important; text-align: right !important; padding: 4px 8px !important; }
@@ -592,21 +586,6 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                 <col style="width:3%">
                                             </colgroup>
                                             <tbody>
-                                                <tr class="grand-total">
-                                                    <td colspan="7" class="value-label">Basic Value</td>
-                                                    <td class="value-cell"><input type="text" id="grand_total_value" name="grand_total_value" value="<?php echo number_format((float)($bill_entry_data['grand_total_value'] ?? 0), 2, '.', ''); ?>" readonly></td>
-                                                    <td></td>
-                                                </tr>
-                                                <tr>
-                                                    <td colspan="7" class="value-label">Subtract Value</td>
-                                                    <td class="value-cell"><input type="text" id="subtract_value" name="subtract_value" value="<?php echo number_format((float)($bill_entry_data['subtract_value'] ?? 0), 2, '.', ''); ?>" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this); updateTotals();"'; ?>></td>
-                                                    <td></td>
-                                                </tr>
-                                                <tr>
-                                                    <td colspan="7" class="value-label">Subtotal</td>
-                                                    <td class="value-cell"><input type="text" id="subtotal_value" name="subtotal_value" value="<?php echo number_format((float)($bill_entry_data['subtotal_value'] ?? 0), 2, '.', ''); ?>" readonly></td>
-                                                    <td></td>
-                                                </tr>
                                                 <tr class="grand-total">
                                                     <td colspan="7" class="value-label">Taxable Value for GST</td>
                                                     <td class="value-cell"><input type="text" id="taxable_value_for_gst" name="taxable_value_for_gst" value="<?php echo number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0), 2, '.', ''); ?>" readonly></td>
@@ -1160,7 +1139,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                     updateTotals();
                 });
 
-                $(document).on('input', '.value, #subtract_value', function() {
+                $(document).on('input', '.value', function() {
                     updateTotals();
                 });
 
@@ -1205,27 +1184,11 @@ if ($edit_mode && isset($_POST['submit'])) {
             }
 
             function updateTotals() {
-                var basic_value = 0;
+                var taxable_value = 0;
                 $('.dynamic-row').each(function() {
                     var value = parseFloat($(this).find('.value').val()) || 0;
-                    basic_value += value;
+                    taxable_value += value;
                 });
-                $('#grand_total_value').val(basic_value.toFixed(2));
-
-                var subtract_value = parseFloat($('#subtract_value').val()) || 0;
-                if (subtract_value > basic_value) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Invalid Subtract Value',
-                        text: 'Subtract value cannot exceed basic value.'
-                    });
-                    $('#subtract_value').val('');
-                    subtract_value = 0;
-                }
-                var subtotal_value = basic_value - subtract_value;
-                $('#subtotal_value').val(subtotal_value.toFixed(2));
-
-                var taxable_value = subtotal_value;
                 $('#taxable_value_for_gst').val(taxable_value.toFixed(2));
 
                 var inter = gstIsInter();

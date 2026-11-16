@@ -35,7 +35,7 @@ if (!$bill_entry_id) {
 $edit_mode = isset($_GET['edit']) && $_GET['edit'] === 'true';
 
 $bill_entry = [];
-$stmt = $conn->prepare("SELECT bill_no, bill_date, client_id, site_id, bill_through, work_order_id, bill_header_id, note_line_1, note_line_2, note_line_3, grand_total_value, subtotal_value, subtract_value, taxable_value_for_gst, cgst_value, sgst_value, igst_value, utgst_value FROM bill_entries WHERE bill_entry_id = ?");
+$stmt = $conn->prepare("SELECT bill_no, bill_date, client_id, site_id, bill_through, work_order_id, bill_header_id, note_line_1, note_line_2, note_line_3, taxable_value_for_gst, cgst_value, sgst_value, igst_value, utgst_value FROM bill_entries WHERE bill_entry_id = ?");
 $stmt->bind_param("i", $bill_entry_id);
 $stmt->execute();
 $bill_entry = $stmt->get_result()->fetch_assoc() ?? [];
@@ -257,14 +257,10 @@ if ($edit_mode && isset($_POST['submit'])) {
         $note_line_1 = trim($_POST['note_line_1']);
         $note_line_2 = trim($_POST['note_line_2']);
         $note_line_3 = trim($_POST['note_line_3']);
-        $grand_total_value = (float) $_POST['grand_total_value'];
-        $subtotal_value = (float) $_POST['subtotal_value'];
-        $subtract_value = (float) $_POST['subtract_value'];
         $taxable_value_for_gst = (float) $_POST['taxable_value_for_gst'];
         $cgst_value = (float) $_POST['cgst_value'];
         $sgst_value = (float) $_POST['sgst_value'];
         $igst_value = (float) $_POST['igst_value'];
-        $utgst_value = (float) $_POST['utgst_value'];
 
         // GST split is decided here from the client's state code (19 => CGST + SGST, any other
         // state => IGST), not trusted from the browser.
@@ -272,23 +268,22 @@ if ($edit_mode && isset($_POST['submit'])) {
         $cgst_value = round($taxable_value_for_gst * $gst['cgst'] / 100, 2);
         $sgst_value = round($taxable_value_for_gst * $gst['sgst'] / 100, 2);
         $igst_value = round($taxable_value_for_gst * $gst['igst'] / 100, 2);
-        $utgst_value = round($taxable_value_for_gst * $gst['utgst'] / 100, 2);
+        $utgst_value = 0.0; // no UTGST line on W.O. bills
 
         $stmt = $conn->prepare("
             UPDATE bill_entries
             SET bill_no = ?, bill_date = ?, client_id = ?, site_id = ?,
                 bill_through = ?, work_order_id = ?, bill_header_id = ?,
                 note_line_1 = ?, note_line_2 = ?, note_line_3 = ?,
-                grand_total_value = ?, subtotal_value = ?, subtract_value = ?,
                 taxable_value_for_gst = ?, cgst_value = ?, sgst_value = ?,
                 igst_value = ?, utgst_value = ?
             WHERE bill_entry_id = ?
         ");
         $stmt->bind_param(
-            "ssiisiisssddddddddi",
+            "ssiisiisssdddddi",
             $bill_no, $bill_date, $client_id, $site_id, $bill_through,
             $work_order_id, $bill_header_id, $note_line_1, $note_line_2,
-            $note_line_3, $grand_total_value, $subtotal_value, $subtract_value,
+            $note_line_3,
             $taxable_value_for_gst, $cgst_value, $sgst_value, $igst_value,
             $utgst_value, $bill_entry_id
         );
@@ -603,7 +598,7 @@ if ($edit_mode && isset($_POST['submit'])) {
             white-space: nowrap;
         }
 
-        /* Basic/Subtract/Subtotal/GST/This Bill Value summary table */
+        /* Taxable Value/GST/This Bill Value summary table */
         .value-summary-table .value-label {
             font-size: 14px !important;
             font-weight: 600 !important;
@@ -620,7 +615,7 @@ if ($edit_mode && isset($_POST['submit'])) {
             text-align: right !important;
             padding: 4px 8px !important;
         }
-        /* Basic Value / Taxable Value for GST / This Bill Value: steel-blue rows, white text/label,
+        /* Taxable Value for GST / This Bill Value: steel-blue rows, white text/label,
            value box stays white so it reads like the grand-total pattern elsewhere in the app */
         .value-summary-table tr.grand-total td.value-label {
             background-color: #507596 !important;
@@ -630,7 +625,7 @@ if ($edit_mode && isset($_POST['submit'])) {
             background-color: #fff !important;
             color: #000 !important;
         }
-        /* Subtract Value / Subtotal / CGST / SGST / IGST / UTGST: plain rows, dark text */
+        /* CGST / SGST / IGST: plain rows, dark text */
         .value-summary-table tr:not(.grand-total) td.value-label {
             color: #212529 !important;
             background-color: #fff !important;
@@ -1220,18 +1215,6 @@ if ($edit_mode && isset($_POST['submit'])) {
                                             </colgroup>
                                             <tbody>
                                                 <tr class="grand-total">
-                                                    <td colspan="3" class="value-label">Basic Value</td>
-                                                    <td class="value-cell"><input type="text" id="grand_total_value" name="grand_total_value" value="<?php echo $bill_entry['grand_total_value'] ?? 0; ?>" readonly></td>
-                                                </tr>
-                                                <tr>
-                                                    <td colspan="3" class="value-label">Subtract Value</td>
-                                                    <td class="value-cell"><input type="text" id="subtract_value" name="subtract_value" value="<?php echo $bill_entry['subtract_value'] ?? 0; ?>" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
-                                                </tr>
-                                                <tr>
-                                                    <td colspan="3" class="value-label">Subtotal</td>
-                                                    <td class="value-cell"><input type="text" id="subtotal_value" name="subtotal_value" value="<?php echo $bill_entry['subtotal_value'] ?? 0; ?>" readonly></td>
-                                                </tr>
-                                                <tr class="grand-total">
                                                     <td colspan="3" class="value-label">Taxable Value for GST</td>
                                                     <td class="value-cell"><input type="text" id="taxable_value_for_gst" name="taxable_value_for_gst" value="<?php echo $bill_entry['taxable_value_for_gst'] ?? 0; ?>" readonly></td>
                                                 </tr>
@@ -1245,8 +1228,6 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                 $sgst_desc = $row_bill_tax['sgst_desc'];
                                                 $igst = $row_bill_tax['igst'];
                                                 $igst_desc = $row_bill_tax['igst_desc'];
-                                                $utgst = $row_bill_tax['utgst'];
-                                                $utgst_desc = $row_bill_tax['utgst_desc'];
                                                 $bill_client_id = $bill_entry['client_id'] ?? 0;
                                                 $gst_rule = bill_gst_rates_for_client($conn, $bill_client_id);
                                                 $is_intra = $gst_rule['intra'];
@@ -1266,15 +1247,11 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                     <td colspan="3" class="value-label"><?php echo htmlspecialchars($igst_desc); ?></td>
                                                     <td class="value-cell"><input type="text" id="igst_value" name="igst_value" value="<?php echo $bill_entry['igst_value'] ?? 0; ?>" readonly></td>
                                                 </tr>
-                                                <tr id="utgst_row" style="display: <?php echo $utgst !== null ? 'table-row' : 'none'; ?>;">
-                                                    <td colspan="3" class="value-label"><?php echo htmlspecialchars($utgst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="utgst_value" name="utgst_value" value="<?php echo $bill_entry['utgst_value'] ?? 0; ?>" readonly></td>
-                                                </tr>
                                             </tbody>
                                             <tfoot>
                                                 <tr class="grand-total">
                                                     <td colspan="3" class="value-label">This Bill Value</td>
-                                                    <td class="value-cell"><input type="text" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0) + ($bill_entry['utgst_value'] ?? 0)), 2, '.', ''); ?>" readonly></td>
+                                                    <td class="value-cell"><input type="text" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0)), 2, '.', ''); ?>" readonly></td>
                                                 </tr>
                                             </tfoot>
                                         </table>
@@ -1734,23 +1711,11 @@ if ($edit_mode && isset($_POST['submit'])) {
             });
 
             function updateTotals() {
-                var basic_value = 0;
+                var taxable_value = 0;
                 $('.dynamic-row').each(function() {
                     var value = parseFloat($(this).find('.value').val()) || 0;
-                    basic_value += value;
+                    taxable_value += value;
                 });
-                $('#grand_total_value').val(basic_value.toFixed(2));
-
-                var subtract_value = parseFloat($('#subtract_value').val()) || 0;
-                if (subtract_value > basic_value) {
-                    Swal.fire({ icon: 'warning', title: 'Invalid Subtract Value', text: 'Subtract value cannot exceed basic value.' });
-                    $('#subtract_value').val('');
-                    subtract_value = 0;
-                }
-                var subtotal_value = basic_value - subtract_value;
-                $('#subtotal_value').val(subtotal_value.toFixed(2));
-
-                var taxable_value = subtotal_value;
                 $('#taxable_value_for_gst').val(taxable_value.toFixed(2));
 
                 // GST split by the client's state code: 19 => CGST + SGST, any other state => IGST.
@@ -1760,32 +1725,24 @@ if ($edit_mode && isset($_POST['submit'])) {
                 var cgst = isIntra ? (<?php echo json_encode($cgst); ?> || 0) : 0;
                 var sgst = isIntra ? (<?php echo json_encode($sgst); ?> || 0) : 0;
                 var igst = isIntra ? 0 : (<?php echo json_encode($igst_rate); ?> || 0);
-                var utgst = isIntra ? (<?php echo json_encode($utgst); ?> || 0) : 0;
                 $('#cgst_row, #sgst_row').toggle(isIntra && <?php echo ($cgst !== null) ? 'true' : 'false'; ?>);
                 $('#igst_row').toggle(!isIntra);
-                $('#utgst_row').toggle(isIntra && <?php echo ($utgst !== null) ? 'true' : 'false'; ?>);
 
                 var cgst_value = taxable_value * (cgst / 100);
                 var sgst_value = taxable_value * (sgst / 100);
                 var igst_value = taxable_value * (igst / 100);
-                var utgst_value = taxable_value * (utgst / 100);
 
                 $('#cgst_value').val(cgst_value.toFixed(2));
                 $('#sgst_value').val(sgst_value.toFixed(2));
                 $('#igst_value').val(igst_value.toFixed(2));
-                $('#utgst_value').val(utgst_value.toFixed(2));
 
-                var this_bill_value = taxable_value + cgst_value + sgst_value + igst_value + utgst_value;
+                var this_bill_value = taxable_value + cgst_value + sgst_value + igst_value;
                 $('#this_bill_value').val(this_bill_value.toFixed(2));
 
                 toggleSubmitButton();
             }
 
             $(document).on('change', '#client_id', function() { updateTotals(); });
-            $(document).on('input', '#subtract_value', function() {
-                updateTotals();
-            });
-
             // View mode (page's own $edit_mode PHP flag, i.e. ?edit=true -- NOT the JS
             // isEditMode var above, which means something different: "existing bill, not a
             // new-bill session draft" and is always true on this page): lock the summary

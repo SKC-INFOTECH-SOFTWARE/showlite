@@ -48,7 +48,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
                 be.bill_date,
                 be.bill_through,
                 be.direct_order_no,
-                be.subtotal_value,
                 be.taxable_value_for_gst,
                 be.cgst_value,
                 be.sgst_value,
@@ -336,7 +335,7 @@ $sel = $filter_opts['resolved'];
                                                 $i++;
                                                 $tax_total = (float)$row['cgst_value'] + (float)$row['sgst_value'] + (float)$row['igst_value'] + (float)$row['utgst_value'];
                                                 $bill_value = (float)$row['taxable_value_for_gst'] + $tax_total;
-                                                $total_basic += (float)$row['subtotal_value'];
+                                                $total_basic += (float)$row['taxable_value_for_gst'];
                                                 $total_tax += $tax_total;
                                                 $total_bill_value += $bill_value;
 
@@ -357,7 +356,7 @@ $sel = $filter_opts['resolved'];
                                                     <td>{$i}</td>
                                                     <td class='bill-no-col'><a href='{$bill_link}' class='text-decoration-none text-primary' target='_blank'>" . htmlspecialchars($bill_no_display) . "</a></td>
                                                     <td>" . ($row['bill_date'] ? date('d/m/Y', strtotime($row['bill_date'])) : 'N/A') . "</td>
-                                                    <td class='text-end'>" . inr_format($row['subtotal_value']) . "</td>
+                                                    <td class='text-end'>" . inr_format($row['taxable_value_for_gst']) . "</td>
                                                     <td class='text-end'>" . inr_format($tax_total) . "</td>
                                                     <td class='text-end'>" . inr_format($bill_value) . "</td>
                                                     <td>{$bill_through_badge}</td>
