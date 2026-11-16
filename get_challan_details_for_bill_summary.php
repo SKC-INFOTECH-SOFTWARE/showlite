@@ -1,6 +1,7 @@
 <?php
 include "./config/db.php";
 include "./config/session.php";
+require_once "./config/wo_window_identity.php";
 
 // billing_terms_ids accepts a comma-separated list so a merged column (e.g. FRAMES,
 // which absorbs ALUMINIUM's quantity) can drill down into bills from both terms at
@@ -19,6 +20,10 @@ if (isset($_POST['billing_terms_ids'])) {
         $billing_terms_ids[] = $id;
     }
 }
+// The window is identified by any row id of it (window_detail_id): its bills are those of EVERY version of the
+// window, whatever number each version carried (config/wo_window_identity.php). window_no (text) is the old
+// way and only used when no window_detail_id is sent.
+$window_detail_id = isset($_POST['window_detail_id']) ? intval($_POST['window_detail_id']) : 0;
 $window_no = isset($_POST['window_no']) ? $_POST['window_no'] : '';
 $work_order_id = isset($_POST['work_order_id']) ? intval($_POST['work_order_id']) : 0;
 // The report's Date/Period: only bills in that range count in the report, so only those are listed here.
@@ -29,6 +34,16 @@ require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_ran
 $data = [];
 if (!empty($billing_terms_ids)) {
     $placeholders = implode(',', array_fill(0, count($billing_terms_ids), '?'));
+    if ($window_detail_id > 0) {
+        $lineage = wo_window_lineage_ids($conn, $window_detail_id);
+        $window_sql = 'bsd.work_order_detail_id IN (' . implode(',', array_fill(0, count($lineage), '?')) . ')';
+        $window_types = str_repeat('i', count($lineage));
+        $window_params = $lineage;
+    } else {
+        $window_sql = 'bsd.window_no = ?';
+        $window_types = 's';
+        $window_params = [$window_no];
+    }
     // bill_value = quantity x rate x the work order's % for that Bill For: the same figure the Value reports
     // add up in their cells, so the popup's values sum to the cell that was clicked.
     $query = "
@@ -46,10 +61,10 @@ if (!empty($billing_terms_ids)) {
         JOIN bill_entries be ON bs.bill_entry_id = be.bill_entry_id
         LEFT JOIN work_order_billing_terms wobt ON wobt.work_order_id = be.work_order_id AND wobt.billing_terms_id = bs.billing_terms_id
         WHERE bs.billing_terms_id IN ($placeholders)
-        AND bsd.window_no = ?
+        AND {$window_sql}
         AND be.work_order_id = ?";
-    $types = str_repeat('i', count($billing_terms_ids)) . 'si';
-    $params = array_merge($billing_terms_ids, [$window_no, $work_order_id]);
+    $types = str_repeat('i', count($billing_terms_ids)) . $window_types . 'i';
+    $params = array_merge($billing_terms_ids, $window_params, [$work_order_id]);
     if ($from_date !== '') { $query .= " AND be.bill_date >= ?"; $types .= 's'; $params[] = $from_date; }
     if ($to_date !== '')   { $query .= " AND be.bill_date <= ?"; $types .= 's'; $params[] = $to_date; }
     $query .= " ORDER BY be.bill_date, be.bill_entry_id";

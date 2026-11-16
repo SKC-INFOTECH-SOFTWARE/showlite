@@ -3,6 +3,7 @@ include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
 include "./config/format_helpers.php";
+require_once "./config/summary_billing_report.php";
 
 // Session messages
 $alert_message = isset($_SESSION['alert_message']) ? htmlspecialchars($_SESSION['alert_message']) : '';
@@ -324,45 +325,16 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                                                     <th>QTY</th>
                                                     <th>VALUE</th>
                                                     <?php
-                                                    // ALUMINIUM billing (challan for "FRAMES & SHUTTERS") covers raw material
-                                                    // for both frame and shutter, so its pending quantity reduces the pending
-                                                    // amount on both the FRAMES and SHUTTERS columns instead of showing its
-                                                    // own column - same merge rule as the Done report. Each term's pending
-                                                    // value is (pending qty x rate) scaled by that term's own
-                                                    // wo_value_percentage (work_order_billing_terms), matching how
-                                                    // add_order_summary_bill.php computes bill_for_parcentage_value.
-                                                    $billing_terms = [];
-                                                    $aluminium_billing_terms_id = null;
-                                                    $aluminium_percentage = 0;
-                                                    $frames_col_index = null;
-                                                    $shutters_col_index = null;
-                                                    if (isset($_GET['work_order_id'])) {
-                                                        $workOrderId = intval($_GET['work_order_id']);
-                                                        $query = "SELECT bt.billing_terms_id, bt.wo_value_percentage, bm.short_form
-                                                                  FROM work_order_billing_terms bt
-                                                                  JOIN billing_terms_master bm ON bt.billing_terms_id = bm.billing_terms_id
-                                                                  WHERE bt.work_order_id = ?
-                                                                  ORDER BY bm.display_order, bt.billing_terms_id";
-                                                        $stmt = $conn->prepare($query);
-                                                        $stmt->bind_param("i", $workOrderId);
-                                                        $stmt->execute();
-                                                        $result = $stmt->get_result();
-                                                        while ($row = $result->fetch_assoc()) {
-                                                            $short_form_upper = strtoupper(trim($row['short_form']));
-                                                            if ($short_form_upper === 'ALUMINIUM') {
-                                                                $aluminium_billing_terms_id = $row['billing_terms_id'];
-                                                                $aluminium_percentage = (float)$row['wo_value_percentage'];
-                                                                continue;
-                                                            }
-                                                            if ($short_form_upper === 'FRAMES') {
-                                                                $frames_col_index = count($billing_terms);
-                                                            } elseif ($short_form_upper === 'SHUTTERS') {
-                                                                $shutters_col_index = count($billing_terms);
-                                                            }
-                                                            $billing_terms[] = $row;
-                                                            echo "<th class='billing-term-col'>" . strtoupper(htmlspecialchars($row['short_form'])) . "</th>";
-                                                        }
-                                                        $stmt->close();
+                                                    // Columns and lines come from one shared calculation (config/summary_billing_report.php) -- the same
+                                                    // one behind the print and the Excel. One line per window; ALUMINIUM is folded into FRAMES / SHUTTERS
+                                                    // when the work order has them, else it gets a column of its own.
+                                                    $report = ['columns' => [], 'rows' => [], 'totals' => []];
+                                                    if (isset($_GET['work_order_id']) && !empty($_GET['work_order_id'])) {
+                                                        $report = sbr_load($conn, intval($_GET['work_order_id']), $filters['from_date'], $filters['to_date']);
+                                                    }
+                                                    $billing_terms = $report['columns'];
+                                                    foreach ($billing_terms as $term) {
+                                                        echo "<th class='billing-term-col'>" . strtoupper(htmlspecialchars($term['short_form'])) . "</th>";
                                                     }
                                                     ?>
                                                     <th>TOTAL</th>
@@ -371,99 +343,9 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                                             <tbody>
                                                 <?php
                                                 if (isset($_GET['work_order_id']) && !empty($_GET['work_order_id'])) {
-                                                    $workOrderId = intval($_GET['work_order_id']);
-
-                                                    // Date/Period filters which bills count as "already billed" (by
-                                                    // bill_entries.bill_date) - kept in the JOIN condition, not WHERE, so a
-                                                    // window with no bill in range still shows its row with full pending
-                                                    // instead of disappearing.
-                                                    $date_join_sql = '';
-                                                    $date_params = [];
-                                                    $date_types = '';
-                                                    if ($filters['from_date']) {
-                                                        $date_join_sql .= " AND be.bill_date >= ?";
-                                                        $date_params[] = $filters['from_date'];
-                                                        $date_types .= 's';
-                                                    }
-                                                    if ($filters['to_date']) {
-                                                        $date_join_sql .= " AND be.bill_date <= ?";
-                                                        $date_params[] = $filters['to_date'];
-                                                        $date_types .= 's';
-                                                    }
-
-                                                    // Each billing term tracks its own billed quantity independently for a
-                                                    // window (confirmed against real data - FRAMES/SHUTTERS/INSTALLATION each
-                                                    // have their own separate this_challan history against the same order
-                                                    // qty), so this mirrors the Done report's GROUP_CONCAT exactly.
-                                                    $query = "
-                                                        SELECT
-                                                            wod.work_order_detail_id,
-                                                            wod.window_no,
-                                                            wod.width,
-                                                            wod.height,
-                                                            wod.description,
-                                                            wod.unit_rate,
-                                                            wod.quantity,
-                                                            GROUP_CONCAT(
-                                                                CASE
-                                                                    WHEN be.bill_entry_id IS NOT NULL THEN CONCAT(bs.billing_terms_id, ':', bsd.this_bill_qty)
-                                                                    ELSE NULL
-                                                                END
-                                                                ORDER BY bs.billing_terms_id
-                                                            ) AS billing_term_quantities
-                                                        FROM work_order_details wod
-                                                        LEFT JOIN bill_summary_details bsd ON bsd.work_order_detail_id = wod.work_order_detail_id
-                                                        LEFT JOIN bill_summary bs ON bs.bill_summary_id = bsd.bill_summary_id
-                                                        LEFT JOIN bill_entries be ON be.bill_entry_id = bs.bill_entry_id AND be.work_order_id = ?{$date_join_sql}
-                                                        WHERE wod.work_order_id = ?
-                                                            AND (wod.row_type = 'ITEM' OR wod.row_type IS NULL)
-                                                        GROUP BY wod.work_order_detail_id, wod.window_no
-                                                    ";
-                                                    $stmt = $conn->prepare($query);
-                                                    $types = 'i' . $date_types . 'i';
-                                                    $params = array_merge([$workOrderId], $date_params, [$workOrderId]);
-                                                    $stmt->bind_param($types, ...$params);
-                                                    $stmt->execute();
-                                                    $result = $stmt->get_result();
-
                                                     $row_count = 1;
-                                                    $total_quantity = 0;
-                                                    $total_value = 0;
-                                                    $grand_total_pending_value = 0;
-                                                    $total_pending_values = array_fill_keys(array_column($billing_terms, 'billing_terms_id'), 0);
 
-                                                    while ($row = $result->fetch_assoc()) {
-                                                        $order_qty = floatval($row['quantity']);
-                                                        $total_quantity += $order_qty;
-                                                        $total_value += $row['unit_rate'] * $order_qty;
-
-                                                        // Billed qty per term (own id only, no merging here - ALUMINIUM is
-                                                        // merged at the VALUE level below, not the quantity level, since
-                                                        // each term's pending value must be scaled by its OWN percentage).
-                                                        $billed_qty_by_term = [];
-                                                        $aluminium_billed_qty = 0.0;
-                                                        if ($row['billing_term_quantities']) {
-                                                            foreach (explode(',', $row['billing_term_quantities']) as $qty_pair) {
-                                                                if ($qty_pair) {
-                                                                    list($billing_terms_id, $qty) = explode(':', $qty_pair);
-                                                                    if ($aluminium_billing_terms_id !== null && $billing_terms_id == $aluminium_billing_terms_id) {
-                                                                        $aluminium_billed_qty += floatval($qty);
-                                                                        continue;
-                                                                    }
-                                                                    $billed_qty_by_term[$billing_terms_id] = (isset($billed_qty_by_term[$billing_terms_id]) ? $billed_qty_by_term[$billing_terms_id] : 0) + floatval($qty);
-                                                                }
-                                                            }
-                                                        }
-                                                        // ALUMINIUM shares one physical stock pool with FRAMES (and separately
-                                                        // with SHUTTERS) - the two terms' billed quantities both draw down
-                                                        // the SAME order_qty ceiling, so their pending must be capped by what
-                                                        // is jointly still owed, not each measured independently against the
-                                                        // full order_qty. Independently computing
-                                                        // (order_qty - frames_billed) + (order_qty - aluminium_billed) double
-                                                        // counts the ceiling and can show more pending than physically exists
-                                                        // (Done + Pending would exceed the window's total value). See the
-                                                        // per-term loop below for how the combined remaining qty is valued.
-
+                                                    foreach ($report['rows'] as $row) {
                                                         echo "<tr>";
                                                         echo "<td>" . $row_count++ . "</td>";
                                                         echo "<td>" . htmlspecialchars($row['window_no']) . "</td>";
@@ -471,61 +353,30 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                                                         echo "<td>X</td>";
                                                         echo "<td>" . (int)$row['height'] . "</td>";
                                                         echo "<td>" . htmlspecialchars($row['description']) . "</td>";
-                                                        echo "<td>" . inr_format($row['unit_rate']) . "</td>";
-                                                        echo "<td>" . number_format($order_qty, 2) . "</td>";
-                                                        echo "<td>" . inr_format($row['unit_rate'] * $order_qty) . "</td>";
+                                                        echo "<td>" . inr_format($row['rate']) . "</td>";
+                                                        echo "<td>" . number_format($row['ordered'], 2) . "</td>";
+                                                        echo "<td>" . inr_format($row['order_value']) . "</td>";
 
-                                                        // Pending per term = order qty (this window's full order quantity)
-                                                        // minus billed qty, valued at rate and scaled by percentage. A
-                                                        // cancelled/re-billed history could in theory push billed past
-                                                        // order qty on a bad data day - floor at 0 so it never shows
-                                                        // negative "still owed".
-                                                        //
-                                                        // FRAMES/SHUTTERS share one physical stock pool with ALUMINIUM, so
-                                                        // their combined billed qty is capped against the SAME order_qty
-                                                        // ceiling (not measured independently, which would double-count -
-                                                        // see the comment above $aluminium_pending_value). The jointly
-                                                        // remaining qty is valued by splitting it proportionally between
-                                                        // the term's own percentage and ALUMINIUM's, weighted by how much
-                                                        // of the combined billed-so-far came from each (50/50 if nothing
-                                                        // has been billed yet under either term).
-                                                        $row_pending_total = 0;
-                                                        foreach ($billing_terms as $term_index => $term) {
-                                                            $billed_qty = isset($billed_qty_by_term[$term['billing_terms_id']]) ? $billed_qty_by_term[$term['billing_terms_id']] : 0;
-                                                            $term_percentage = $term['wo_value_percentage'];
-                                                            $is_merged_col = $aluminium_billing_terms_id !== null && ($term_index === $frames_col_index || $term_index === $shutters_col_index);
-
-                                                            if ($is_merged_col) {
-                                                                $combined_billed = $billed_qty + $aluminium_billed_qty;
-                                                                $combined_pending_qty = max(0, $order_qty - $combined_billed);
-                                                                $own_share = $combined_billed > 0 ? $billed_qty / $combined_billed : 0.5;
-                                                                $blended_percentage = ($own_share * $term_percentage) + ((1 - $own_share) * $aluminium_percentage);
-                                                                $pending_value = $combined_pending_qty * $row['unit_rate'] * $blended_percentage / 100;
-                                                            } else {
-                                                                $pending_qty = max(0, $order_qty - $billed_qty);
-                                                                $pending_value = $pending_qty * $row['unit_rate'] * $term_percentage / 100;
-                                                            }
-
-                                                            $row_pending_total += $pending_value;
-                                                            $total_pending_values[$term['billing_terms_id']] += $pending_value;
-                                                            echo "<td>" . inr_format($pending_value) . "</td>";
+                                                        // Pending per billing term = (ordered qty - qty billed over every version of the window)
+                                                        // x the window's current rate x the term's % of the W.O. value. FRAMES/SHUTTERS share
+                                                        // one stock pool with ALUMINIUM -- see config/summary_billing_report.php.
+                                                        foreach ($billing_terms as $term) {
+                                                            echo "<td>" . inr_format($row['pending'][$term['id']] ?? 0) . "</td>";
                                                         }
-                                                        $grand_total_pending_value += $row_pending_total;
-                                                        echo "<td>" . inr_format($row_pending_total) . "</td>";
+                                                        echo "<td>" . inr_format($row['pending_total']) . "</td>";
                                                         echo "</tr>";
                                                     }
-                                                    $stmt->close();
 
                                                     // Total row
                                                     echo "<tr class='total-row'>";
                                                     echo "<td colspan='6'>Total</td>";
                                                     echo "<td></td>"; // no total for a rate
-                                                    echo "<td>" . number_format($total_quantity, 2) . "</td>";
-                                                    echo "<td>" . inr_format($total_value) . "</td>";
+                                                    echo "<td>" . number_format($report['totals']['ordered'], 2) . "</td>";
+                                                    echo "<td>" . inr_format($report['totals']['order_value']) . "</td>";
                                                     foreach ($billing_terms as $term) {
-                                                        echo "<td>" . inr_format($total_pending_values[$term['billing_terms_id']]) . "</td>";
+                                                        echo "<td>" . inr_format($report['totals']['pending'][$term['id']]) . "</td>";
                                                     }
-                                                    echo "<td>" . inr_format($grand_total_pending_value) . "</td>";
+                                                    echo "<td>" . inr_format($report['totals']['pending_total']) . "</td>";
                                                     echo "</tr>";
                                                 } else {
                                                     $colspan = 11 + count($billing_terms);

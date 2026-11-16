@@ -46,22 +46,9 @@ foreach ($draft['summaries'] as $existing_temp_id => $existing) {
 }
 
 // THIS BILL is not typed by the user and the posted quantities are ignored: each window is billed for
-// everything still billable on the selected challan(s) (the same figures the popup shows, see
-// get_challan_window_qty_for_draft.php).
-$basis = bill_challan_billing_basis($conn, $work_order_id, $billing_terms_id, $challan_ids[0]);
-if (is_string($basis)) {
-    $response['message'] = $basis;
-    echo json_encode($response);
-    exit;
-}
-$requested_by_wod = [];
-foreach (bill_challan_remaining_by_wod($conn, $basis['scope_cf'], $challan_ids, $temp_id) as $by_wod) {
-    foreach ($by_wod as $wod_id => $qty) {
-        $requested_by_wod[(int)$wod_id] = ($requested_by_wod[(int)$wod_id] ?? 0.0) + max(0.0, (float)$qty);
-    }
-}
-
-$built = bill_build_merged_summary($conn, $work_order_id, $billing_terms_id, $challan_ids, $requested_by_wod, $narration, $temp_id, null, bill_previous_context($conn, $bill_entry_id ?: null));
+// everything still billable on the selected challan(s). This is the same call that builds the lines the
+// popup shows (see get_challan_window_qty_for_draft.php), so what was shown is what gets staged.
+$built = bill_preview_new_sheet($conn, $work_order_id, $bill_entry_id, $billing_terms_id, $challan_ids, $narration, $temp_id);
 if (!$built['ok']) {
     $response['message'] = $built['message'];
     echo json_encode($response);

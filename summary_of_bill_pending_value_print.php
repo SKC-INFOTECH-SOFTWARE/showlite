@@ -4,6 +4,7 @@ date_default_timezone_set('Asia/Kolkata');
 include "./config/db.php";
 include "./config/session.php";
 include "./config/format_helpers.php";
+require_once "./config/summary_billing_report.php";
 
 $client_id     = (int)($_GET['client_id'] ?? 0);
 $site_id       = (int)($_GET['site_id'] ?? 0);
@@ -46,139 +47,14 @@ if ($work_order_id > 0) {
     $filter_work_order_no = $wRes['work_order_no'] ?? '';
 }
 
-/*---------------- Billing terms for this work order (ALUMINIUM merges into FRAMES/SHUTTERS) ---------------*/
-// Each term's pending value is (pending qty x rate) scaled by that term's own
-// wo_value_percentage (work_order_billing_terms) - matches how
-// add_order_summary_bill.php computes bill_for_parcentage_value. ALUMINIUM's
-// pending value is computed at its own percentage, then added into
-// FRAMES/SHUTTERS' cell (value-level merge, not quantity-level).
-$billing_terms = [];
-$aluminium_billing_terms_id = null;
-$aluminium_percentage = 0;
-$frames_col_index = null;
-$shutters_col_index = null;
-if ($work_order_id > 0) {
-    $btStmt = $conn->prepare("SELECT bt.billing_terms_id, bt.wo_value_percentage, bm.short_form
-                               FROM work_order_billing_terms bt
-                               JOIN billing_terms_master bm ON bt.billing_terms_id = bm.billing_terms_id
-                               WHERE bt.work_order_id = ?
-                               ORDER BY bm.display_order, bt.billing_terms_id");
-    $btStmt->bind_param("i", $work_order_id);
-    $btStmt->execute();
-    $btResult = $btStmt->get_result();
-    while ($row = $btResult->fetch_assoc()) {
-        $short_form_upper = strtoupper(trim($row['short_form']));
-        if ($short_form_upper === 'ALUMINIUM') {
-            $aluminium_billing_terms_id = $row['billing_terms_id'];
-            $aluminium_percentage = (float)$row['wo_value_percentage'];
-            continue;
-        }
-        if ($short_form_upper === 'FRAMES') {
-            $frames_col_index = count($billing_terms);
-        } elseif ($short_form_upper === 'SHUTTERS') {
-            $shutters_col_index = count($billing_terms);
-        }
-        $billing_terms[] = $row;
-    }
-    $btStmt->close();
-}
+/*---------------- Columns and lines: one shared calculation, the same one behind the report page ---------------*/
+// One line per window, shown as its latest version with everything billed on any version of it added in; ALUMINIUM is
+// folded into FRAMES / SHUTTERS when the work order has them, else it gets a column of its own
+// (config/summary_billing_report.php).
+$report = $work_order_id > 0 ? sbr_load($conn, $work_order_id, $from_date, $to_date) : ['columns' => [], 'rows' => [], 'totals' => []];
+$billing_terms = $report['columns'];
+$rows = $report['rows'];
 
-/*---------------- Row data ----------------*/
-$rows = [];
-$total_quantity = 0;
-$total_value = 0;
-$grand_total_pending_value = 0;
-$total_pending_values = array_fill_keys(array_column($billing_terms, 'billing_terms_id'), 0);
-
-if ($work_order_id > 0) {
-    $date_join_sql = '';
-    $date_params = [];
-    $date_types = '';
-    if ($from_date) {
-        $date_join_sql .= " AND be.bill_date >= ?";
-        $date_params[] = $from_date;
-        $date_types .= 's';
-    }
-    if ($to_date) {
-        $date_join_sql .= " AND be.bill_date <= ?";
-        $date_params[] = $to_date;
-        $date_types .= 's';
-    }
-
-    $query = "
-        SELECT
-            wod.work_order_detail_id,
-            wod.window_no,
-            wod.width,
-            wod.height,
-            wod.description,
-            wod.unit_rate,
-            wod.quantity,
-            GROUP_CONCAT(
-                CASE
-                    WHEN be.bill_entry_id IS NOT NULL THEN CONCAT(bs.billing_terms_id, ':', bsd.this_bill_qty)
-                    ELSE NULL
-                END
-                ORDER BY bs.billing_terms_id
-            ) AS billing_term_quantities
-        FROM work_order_details wod
-        LEFT JOIN bill_summary_details bsd ON bsd.work_order_detail_id = wod.work_order_detail_id
-        LEFT JOIN bill_summary bs ON bs.bill_summary_id = bsd.bill_summary_id
-        LEFT JOIN bill_entries be ON be.bill_entry_id = bs.bill_entry_id AND be.work_order_id = ?{$date_join_sql}
-        WHERE wod.work_order_id = ?
-            AND (wod.row_type = 'ITEM' OR wod.row_type IS NULL)
-        GROUP BY wod.work_order_detail_id, wod.window_no
-    ";
-    $stmt = $conn->prepare($query);
-    $types = 'i' . $date_types . 'i';
-    $params = array_merge([$work_order_id], $date_params, [$work_order_id]);
-    $stmt->bind_param($types, ...$params);
-    $stmt->execute();
-    $result = $stmt->get_result();
-
-    while ($row = $result->fetch_assoc()) {
-        $order_qty = floatval($row['quantity']);
-        $total_quantity += $order_qty;
-        $total_value += $row['unit_rate'] * $order_qty;
-
-        $billed_qty_by_term = [];
-        $aluminium_billed_qty = 0.0;
-        if ($row['billing_term_quantities']) {
-            foreach (explode(',', $row['billing_term_quantities']) as $qty_pair) {
-                if ($qty_pair) {
-                    list($billing_terms_id, $qty) = explode(':', $qty_pair);
-                    if ($aluminium_billing_terms_id !== null && $billing_terms_id == $aluminium_billing_terms_id) {
-                        $aluminium_billed_qty += floatval($qty);
-                        continue;
-                    }
-                    $billed_qty_by_term[$billing_terms_id] = (isset($billed_qty_by_term[$billing_terms_id]) ? $billed_qty_by_term[$billing_terms_id] : 0) + floatval($qty);
-                }
-            }
-        }
-        $aluminium_pending_qty = max(0, $order_qty - $aluminium_billed_qty);
-        $aluminium_pending_value = $aluminium_pending_qty * $row['unit_rate'] * $aluminium_percentage / 100;
-
-        $pending_by_term = [];
-        $row_pending_total = 0;
-        foreach ($billing_terms as $term_index => $term) {
-            $billed_qty = isset($billed_qty_by_term[$term['billing_terms_id']]) ? $billed_qty_by_term[$term['billing_terms_id']] : 0;
-            $pending_qty = max(0, $order_qty - $billed_qty);
-            $pending_value = $pending_qty * $row['unit_rate'] * $term['wo_value_percentage'] / 100;
-            if ($aluminium_billing_terms_id !== null && ($term_index === $frames_col_index || $term_index === $shutters_col_index)) {
-                $pending_value += $aluminium_pending_value;
-            }
-            $pending_by_term[$term['billing_terms_id']] = $pending_value;
-            $row_pending_total += $pending_value;
-            $total_pending_values[$term['billing_terms_id']] += $pending_value;
-        }
-        $grand_total_pending_value += $row_pending_total;
-
-        $row['pending_by_term'] = $pending_by_term;
-        $row['row_pending_total'] = $row_pending_total;
-        $rows[] = $row;
-    }
-    $stmt->close();
-}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -364,13 +240,13 @@ if ($work_order_id > 0) {
                         <td class="ctr">X</td>
                         <td class="ctr"><?php echo (int)$row['height']; ?></td>
                         <td class="text-left"><?php echo htmlspecialchars($row['description']); ?></td>
-                        <td class="num"><?php echo inr_format($row['unit_rate']); ?></td>
-                        <td class="num"><?php echo number_format((float)$row['quantity'], 2); ?></td>
-                        <td class="num"><?php echo inr_format($row['unit_rate'] * $row['quantity']); ?></td>
+                        <td class="num"><?php echo inr_format($row['rate']); ?></td>
+                        <td class="num"><?php echo number_format($row['ordered'], 2); ?></td>
+                        <td class="num"><?php echo inr_format($row['order_value']); ?></td>
                         <?php foreach ($billing_terms as $term): ?>
-                            <td class="num"><?php echo inr_format($row['pending_by_term'][$term['billing_terms_id']] ?? 0); ?></td>
+                            <td class="num"><?php echo inr_format($row['pending'][$term['id']] ?? 0); ?></td>
                         <?php endforeach; ?>
-                        <td class="num"><?php echo inr_format($row['row_pending_total']); ?></td>
+                        <td class="num"><?php echo inr_format($row['pending_total']); ?></td>
                     </tr>
                 <?php endforeach; ?>
             <?php else: ?>
@@ -384,12 +260,12 @@ if ($work_order_id > 0) {
             <tr>
                 <td colspan="6" class="num">Total</td>
                 <td class="num"></td>
-                <td class="num"><?php echo number_format($total_quantity, 2); ?></td>
-                <td class="num"><?php echo inr_format($total_value); ?></td>
+                <td class="num"><?php echo number_format($report['totals']['ordered'], 2); ?></td>
+                <td class="num"><?php echo inr_format($report['totals']['order_value']); ?></td>
                 <?php foreach ($billing_terms as $term): ?>
-                    <td class="num"><?php echo inr_format($total_pending_values[$term['billing_terms_id']]); ?></td>
+                    <td class="num"><?php echo inr_format($report['totals']['pending'][$term['id']]); ?></td>
                 <?php endforeach; ?>
-                <td class="num"><?php echo inr_format($grand_total_pending_value); ?></td>
+                <td class="num"><?php echo inr_format($report['totals']['pending_total']); ?></td>
             </tr>
         </tfoot>
         <?php endif; ?>

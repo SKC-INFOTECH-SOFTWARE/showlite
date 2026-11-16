@@ -205,7 +205,6 @@ $modules = [
         'get_available_challans_for_draft.php'      => 'endpoint',
         'get_draft_summary.php'                     => 'endpoint',
         'get_wo_charges_for_bill.php'               => 'endpoint',
-        'get_work_order_details_for_draft.php'      => 'endpoint',
         'get_billing_term.php'                      => 'endpoint',
         'get_challan_details.php'                   => 'endpoint',
         'get_summary_details.php'                   => 'endpoint',

@@ -787,7 +787,7 @@ function an_num_cell($text, $cls = '')
                                                             $ids = in_array($t['short_upper'], ['FRAMES', 'SHUTTERS'], true) && $alu_ids ? implode(',', array_merge([$tid], $alu_ids)) : $tid;
                                                             ?>
                                                             <?php if ($q > 0): ?>
-                                                                <td class="tr c-bill"><span class="clickable" data-billing-terms-ids="<?php echo $ids; ?>" data-window-no="<?php echo htmlspecialchars($w['window_no']); ?>"><?php echo wo_qty($q); ?></span></td>
+                                                                <td class="tr c-bill"><span class="clickable" data-billing-terms-ids="<?php echo $ids; ?>" data-window-id="<?php echo (int)$w['work_order_detail_id']; ?>"><?php echo wo_qty($q); ?></span></td>
                                                             <?php else: ?>
                                                                 <td class="tr c-bill">0</td>
                                                             <?php endif; ?>
@@ -1207,7 +1207,7 @@ function an_num_cell($text, $cls = '')
                         type: 'POST',
                         data: {
                             billing_terms_ids: $(this).data('billing-terms-ids'),
-                            window_no: $(this).data('window-no'),
+                            window_detail_id: $(this).data('window-id'),
                             work_order_id: <?php echo (int)$work_order_id; ?>
                         },
                         dataType: 'json',

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/challan_functions.php';
+require_once __DIR__ . '/wo_window_identity.php';
 
 /**
  * Session-backed working draft for a NEW work-order bill being built on wo_bill_entry.php.
@@ -323,9 +324,11 @@ function bill_previous_context($conn, $bill_entry_id = null) {
 }
 
 /**
- * Previous qty for a work_order_detail_id = everything already billed on that window, across EVERY
- * Bill For (Frames + Shutters + Glass ...), in EARLIER bills only. A window row belongs to exactly
- * one work order (so one client / site / work order), which is what scopes the total.
+ * Previous qty for a window = everything already billed on that window, across EVERY Bill For
+ * (Frames + Shutters + Glass ...), in EARLIER bills only. A window can exist as several versions of its
+ * work-order row (see config/wo_window_identity.php) and each bill line points at the version the challan
+ * used, so the sum runs over every version of the window, not only the row given. A window belongs to
+ * exactly one work order (so one client / site / work order), which is what scopes the total.
  *
  * "Earlier" = bill date before this bill's date, or the same date with a smaller bill number. The
  * bill's own other sheets never count (they are not an earlier bill), so the figure doesn't depend
@@ -333,14 +336,16 @@ function bill_previous_context($conn, $bill_entry_id = null) {
  * never a cap (the cap is per challan and track, see bill_draft_previous_qty_for_track()).
  */
 function bill_draft_previous_qty($conn, $work_order_detail_id, array $ctx = []) {
+    $lineage = wo_window_lineage_ids($conn, $work_order_detail_id);
+    $in = implode(',', array_fill(0, count($lineage), '?'));
     $sql = "
         SELECT COALESCE(SUM(bsd.this_bill_qty), 0) AS q
         FROM bill_summary_details bsd
         JOIN bill_summary bs ON bsd.bill_summary_id = bs.bill_summary_id
         JOIN bill_entries be ON bs.bill_entry_id = be.bill_entry_id
-        WHERE bsd.work_order_detail_id = ?";
-    $types = "i";
-    $params = [$work_order_detail_id];
+        WHERE bsd.work_order_detail_id IN ($in)";
+    $types = str_repeat("i", count($lineage));
+    $params = $lineage;
     if (!empty($ctx['bill_entry_id'])) {
         $sql .= " AND be.bill_entry_id != ?";
         $types .= "i";
@@ -700,7 +705,9 @@ function bill_build_merged_summary($conn, $work_order_id, $billing_terms_id, arr
     $pct = $basis_ref['pct'];
     $scope_cf = $basis_ref['scope_cf'];
 
-    $stmt = $conn->prepare("SELECT work_order_detail_id, window_no, width, height, location, description, quantity, unit_rate FROM work_order_details WHERE work_order_id = ? AND row_type = 'ITEM' ORDER BY display_order, work_order_detail_id");
+    // Every version row of the work order is listed, but a line is emitted only for the rows the selected
+    // challans actually used (requested > 0 below), each with its own window no, size, rate and ordered qty.
+    $stmt = $conn->prepare("SELECT work_order_detail_id, window_no, width, height, location, description, quantity, unit_rate, version, " . wo_window_root_sql('work_order_details') . " AS root_id FROM work_order_details WHERE work_order_id = ? AND row_type = 'ITEM' ORDER BY display_order, work_order_detail_id");
     $stmt->bind_param("i", $work_order_id);
     $stmt->execute();
     $wod_rows = [];
@@ -714,6 +721,7 @@ function bill_build_merged_summary($conn, $work_order_id, $billing_terms_id, arr
 
     $details = [];
     $total_ordered = $total_previous = $total_this_bill = $total_qty_all = $total_amount_all = 0.0;
+    $seen_window = [];   // lineage root => true once a line of that window has been emitted on this sheet
 
     foreach ($wod_rows as $wod_id => $wod) {
         // $split_by_wod (optional): an exact per-challan split for a window, [wod_id => [challan_id => qty]],
@@ -755,7 +763,11 @@ function bill_build_merged_summary($conn, $work_order_id, $billing_terms_id, arr
             }
         }
 
-        $previous_qty = bill_draft_previous_qty($conn, $wod_id, $prev_ctx);
+        // Previous belongs to the WINDOW: when a sheet holds two versions of one window (two lines), it is
+        // shown once, on the first of them, so the sheet's totals are plain sums of their columns.
+        $root = (int)$wod['root_id'];
+        $previous_qty = isset($seen_window[$root]) ? 0.0 : bill_draft_previous_qty($conn, $wod_id, $prev_ctx);
+        $seen_window[$root] = true;
         $order_qty = (float)$wod['quantity'];
         $rate = (float)$wod['unit_rate'];
         $total_qty = $previous_qty + $requested;
@@ -763,6 +775,8 @@ function bill_build_merged_summary($conn, $work_order_id, $billing_terms_id, arr
 
         $details[] = [
             'work_order_detail_id' => $wod_id,
+            'root_id' => $root,
+            'version' => (int)$wod['version'],
             'window_no' => $wod['window_no'],
             'width' => $wod['width'],
             'height' => $wod['height'],
@@ -777,7 +791,6 @@ function bill_build_merged_summary($conn, $work_order_id, $billing_terms_id, arr
             'by_challan' => $by_challan,
         ];
 
-        $total_ordered += $order_qty;
         $total_previous += $previous_qty;
         $total_this_bill += $requested;
         $total_qty_all += $total_qty;
@@ -787,6 +800,21 @@ function bill_build_merged_summary($conn, $work_order_id, $billing_terms_id, arr
     if (empty($details)) {
         return ['ok' => false, 'message' => 'Enter at least one "This Bill" quantity greater than zero.'];
     }
+
+    // Ordered counts each window once: when two versions of a window are on the sheet, the latest version's
+    // line is the one that counts (flagged 'count_ordered'; the other keeps its own ordered qty on its line).
+    $counted = [];       // root => index into $details of the line that counts
+    foreach ($details as $i => $d) {
+        $r = $d['root_id'];
+        if (!isset($counted[$r]) || [$d['version'], $d['work_order_detail_id']] > [$details[$counted[$r]]['version'], $details[$counted[$r]]['work_order_detail_id']]) {
+            $counted[$r] = $i;
+        }
+    }
+    foreach ($details as $i => &$d) {
+        $d['count_ordered'] = ($counted[$d['root_id']] === $i) ? 1 : 0;
+        if ($d['count_ordered']) $total_ordered += $d['order_qty'];
+    }
+    unset($d);
 
     return ['ok' => true, 'summary' => [
         'challans' => $challans,
@@ -805,6 +833,35 @@ function bill_build_merged_summary($conn, $work_order_id, $billing_terms_id, arr
         'bill_for_parcentage_value' => round($total_amount_all * $pct / 100, 2),
         'details' => $details,
     ]];
+}
+
+/**
+ * The sheet a NEW (not yet staged) selection would produce -- exactly what add_summary_to_draft.php stages and what
+ * the Add Order Summary popup shows. THIS BILL is everything still billable on the chosen challan(s) under the
+ * chosen Bill For; the lines are the work-order rows those challans used. $bill_entry_id is the saved bill the
+ * sheet is added to (0 = a new bill, whose date and number come from the session draft); $exclude_temp_id the
+ * staged sheet being re-checked, so it does not count against itself.
+ * Returns ['ok' => true, 'summary' => ...] or ['ok' => false, 'message' => string].
+ */
+function bill_preview_new_sheet($conn, $work_order_id, $bill_entry_id, $billing_terms_id, array $challan_ids, $narration = '', $exclude_temp_id = null) {
+    $challan_ids = array_values(array_unique(array_filter(array_map('intval', $challan_ids))));
+    if (!$work_order_id || !$billing_terms_id || empty($challan_ids)) {
+        return ['ok' => false, 'message' => 'Challan(s) and Bill For are required.'];
+    }
+    $basis = bill_challan_billing_basis($conn, $work_order_id, $billing_terms_id, $challan_ids[0]);
+    if (is_string($basis)) {
+        return ['ok' => false, 'message' => $basis];
+    }
+    $requested_by_wod = [];
+    foreach (bill_challan_remaining_by_wod($conn, $basis['scope_cf'], $challan_ids, $exclude_temp_id) as $by_wod) {
+        foreach ($by_wod as $wod_id => $qty) {
+            $requested_by_wod[(int)$wod_id] = ($requested_by_wod[(int)$wod_id] ?? 0.0) + max(0.0, (float)$qty);
+        }
+    }
+    if (array_sum($requested_by_wod) <= 0.0001) {
+        return ['ok' => false, 'message' => 'Nothing is left to bill on the selected challan(s) under this Bill For (they are already billed).'];
+    }
+    return bill_build_merged_summary($conn, $work_order_id, $billing_terms_id, $challan_ids, $requested_by_wod, $narration, $exclude_temp_id, null, bill_previous_context($conn, $bill_entry_id ?: null));
 }
 
 /**

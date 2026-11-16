@@ -1885,14 +1885,12 @@ if (isset($_POST['submit'])) {
             });
 
             // ---------- Add Order Summary modal (new bills only) ----------
-            var asRateByWod = {};
-
             function asResetModal() {
                 $('#as_temp_id').val('');
                 $('#as_challan_list').html('<span class="text-muted">Select Bill For first</span>');
                 $('#as_billing_terms_id').val('');
                 $('#as_narration').val('');
-                $('#as_dynamicRows').empty();
+                asRenderRows([]);
                 $('#as_billing_term_desc').text('N/A');
                 $('#as_wo_value_percentage').text((0).toFixed(2)).data('pct', 0);
                 asRecalcTotals();
@@ -1948,40 +1946,34 @@ if (isset($_POST['submit'])) {
                 return $('#as_challan_list .as-challan-cb:checked').map(function() { return String($(this).val()); }).get();
             }
 
-            // Fetches, for the ticked challans, how much of each window can still be billed
-            // (summed across the challans) plus the % they're billed at, and fills THIS BILL.
-            // keepValues (edit mode) leaves the staged THIS BILL numbers in place and only
-            // refreshes the allowed maximum.
-            function asLoadChallanQuantities(keepValues) {
+            // Fetches the sheet the ticked challans would make under the chosen Bill For (the lines they used, with
+            // Ordered / Previous / This Bill / Rate and the % they're billed at) and shows it. The grid stays empty
+            // until a challan is ticked.
+            var asPreviewSeq = 0;
+            function asLoadSheetPreview() {
                 var ids = asSelectedChallanIds();
                 var work_order_id = $('#work_order_id').val();
                 var billing_terms_id = $('#as_billing_terms_id').val();
+                var seq = ++asPreviewSeq;
 
-                if (!ids.length) {
-                    $('#as_dynamicRows tr .as-this-challan').val((0).toFixed(2)).data('max', 0);
-                    asRecalcTotals();
+                if (!ids.length || !billing_terms_id) {
+                    asRenderRows([]);
                     return $.Deferred().resolve().promise();
                 }
                 return $.ajax({
                     url: 'get_challan_window_qty_for_draft.php',
                     type: 'GET',
-                    data: { work_order_id: work_order_id, billing_terms_id: billing_terms_id, challan_id: ids, exclude_temp_id: $('#as_temp_id').val() },
+                    data: { work_order_id: work_order_id, billing_terms_id: billing_terms_id, challan_id: ids, exclude_temp_id: $('#as_temp_id').val(), bill_entry_id: <?php echo (int)$bill_entry_id; ?> },
                     dataType: 'json',
                     success: function(response) {
+                        if (seq !== asPreviewSeq) return; // a newer tick already replaced this answer
                         if (!response.success) {
                             Swal.fire({ icon: 'warning', title: 'Cannot merge these challans', text: response.message || 'Please try again.' });
                             return;
                         }
                         var pct = parseFloat(response.pct) || 0;
                         $('#as_wo_value_percentage').text(pct.toFixed(2)).data('pct', pct);
-                        $('#as_dynamicRows tr').each(function() {
-                            var wid = $(this).data('wod-id');
-                            var qty = parseFloat((response.quantities || {})[wid]) || 0;
-                            var $in = $(this).find('.as-this-challan');
-                            $in.data('max', qty);
-                            if (!keepValues) $in.val(qty.toFixed(2));
-                        });
-                        asRecalcTotals();
+                        asRenderRows(response.summary ? response.summary.details : [], response.summary_message);
                     }
                 });
             }
@@ -2005,50 +1997,48 @@ if (isset($_POST['submit'])) {
                 });
             }
 
-            function asLoadWorkOrderDetails() {
-                var work_order_id = $('#work_order_id').val();
-                var temp_id = $('#as_temp_id').val();
-                return $.ajax({
-                    url: 'get_work_order_details_for_draft.php',
-                    type: 'GET',
-                    data: { work_order_id: work_order_id, exclude_temp_id: temp_id, bill_entry_id: <?php echo (int)$bill_entry_id; ?> },
-                    dataType: 'json',
-                    success: function(data) {
-                        $('#as_dynamicRows').empty();
-                        asRateByWod = {};
-                        $.each(data, function(i, wod) {
-                            asRateByWod[wod.work_order_detail_id] = wod;
-                            var orderQty = parseFloat(wod.quantity) || 0;
-                            var previousQty = parseFloat(wod.previous_qty) || 0;
-                            var rate = parseFloat(wod.unit_rate) || 0;
-                            var maxAllowed = 0; // set from the ticked challans (asLoadChallanQuantities)
-                            var row = $(
-                                '<tr data-wod-id="' + wod.work_order_detail_id + '">' +
-                                '<td class="text-center">' + (i + 1) + '</td>' +
-                                '<td>' + (wod.window_no || '') + '</td>' +
-                                '<td class="text-center">' + (wod.width || '') + '</td>' +
-                                '<td class="text-center">X</td>' +
-                                '<td class="text-center">' + (wod.height || '') + '</td>' +
-                                '<td>' + (wod.location || '') + '</td>' +
-                                '<td>' + (wod.description || '') + '</td>' +
-                                '<td class="as-order-qty">' + orderQty.toFixed(2) + '</td>' +
-                                '<td class="as-previous-qty">' + previousQty.toFixed(2) + '</td>' +
-                                '<td><input type="text" class="as-this-challan" value="0.00" readonly tabindex="-1" data-max="' + maxAllowed + '" data-rate="' + rate + '"></td>' +
-                                '<td class="as-total-qty">0.00</td>' +
-                                '<td class="as-rate">' + rate.toFixed(2) + '</td>' +
-                                '<td class="as-total-amount">0.00</td>' +
-                                '</tr>'
-                            );
-                            $('#as_dynamicRows').append(row);
-                        });
-                        asRecalcTotals();
-                    }
+            // The lines of the sheet, exactly as the server builds them for the ticked challans
+            // (get_challan_window_qty_for_draft.php): one line per work-order row the challans used, so a window that
+            // was edited after dispatch shows the row each challan was raised on. Nothing is typed here -- THIS BILL
+            // is worked out on the server.
+            function asEsc(s) { return $('<div>').text(s == null ? '' : String(s)).html(); }
+
+            function asRenderRows(details, message) {
+                var $body = $('#as_dynamicRows').empty();
+                if (!details || !details.length) {
+                    $body.append('<tr class="as-empty-row"><td colspan="13" class="text-center text-muted">' + asEsc(message || 'Select Bill For and Challan No(s) to see the work order lines to be billed.') + '</td></tr>');
+                    asRecalcTotals();
+                    return;
+                }
+                $.each(details, function(i, d) {
+                    var orderQty = parseFloat(d.order_qty) || 0;
+                    var previousQty = parseFloat(d.previous_qty) || 0;
+                    var thisBill = parseFloat(d.this_bill_qty) || 0;
+                    var rate = parseFloat(d.rate) || 0;
+                    $body.append(
+                        '<tr data-wod-id="' + parseInt(d.work_order_detail_id, 10) + '" data-count-ordered="' + (String(d.count_ordered) === '0' ? 0 : 1) + '">' +
+                        '<td class="text-center">' + (i + 1) + '</td>' +
+                        '<td>' + asEsc(d.window_no || '') + '</td>' +
+                        '<td class="text-center">' + asEsc(d.width || '') + '</td>' +
+                        '<td class="text-center">X</td>' +
+                        '<td class="text-center">' + asEsc(d.height || '') + '</td>' +
+                        '<td>' + asEsc(d.location || '') + '</td>' +
+                        '<td>' + asEsc(d.description || '') + '</td>' +
+                        '<td class="as-order-qty">' + orderQty.toFixed(2) + '</td>' +
+                        '<td class="as-previous-qty">' + previousQty.toFixed(2) + '</td>' +
+                        '<td><input type="text" class="as-this-challan" value="' + thisBill.toFixed(2) + '" readonly tabindex="-1" data-rate="' + rate + '"></td>' +
+                        '<td class="as-total-qty">0.00</td>' +
+                        '<td class="as-rate">' + rate.toFixed(2) + '</td>' +
+                        '<td class="as-total-amount">0.00</td>' +
+                        '</tr>'
+                    );
                 });
+                asRecalcTotals();
             }
 
             function asRecalcTotals() {
                 var totalOrdered = 0, totalPrevious = 0, totalThisBill = 0, totalQtyAll = 0, totalAmountAll = 0;
-                $('#as_dynamicRows tr').each(function() {
+                $('#as_dynamicRows tr[data-wod-id]').each(function() {
                     var orderQty = parseFloat($(this).find('.as-order-qty').text()) || 0;
                     var previousQty = parseFloat($(this).find('.as-previous-qty').text()) || 0;
                     var thisChallan = parseFloat($(this).find('.as-this-challan').val()) || 0;
@@ -2059,7 +2049,8 @@ if (isset($_POST['submit'])) {
                     $(this).find('.as-total-qty').text(totalQty.toFixed(2));
                     $(this).find('.as-total-amount').text(totalAmount.toFixed(2));
 
-                    totalOrdered += orderQty;
+                    // A window counts once in Ordered, even when the sheet holds two versions of it.
+                    if ($(this).attr('data-count-ordered') !== '0') totalOrdered += orderQty;
                     totalPrevious += previousQty;
                     totalThisBill += thisChallan;
                     totalQtyAll += totalQty;
@@ -2076,16 +2067,6 @@ if (isset($_POST['submit'])) {
                 $('#as_bill_for_parcentage_value').text((totalAmountAll * woPct / 100).toFixed(2));
             }
 
-            $(document).on('input', '.as-this-challan', function() {
-                var max = parseFloat($(this).data('max')) || 0;
-                var val = parseFloat($(this).val()) || 0;
-                if (val > max) {
-                    Swal.fire({ icon: 'warning', title: 'Quantity exceeded', text: 'This Bill (' + val.toFixed(2) + ') cannot exceed the remaining allowed quantity (' + max.toFixed(2) + ').' });
-                    $(this).val(max.toFixed(2));
-                }
-                asRecalcTotals();
-            });
-
             $('#as_billing_terms_id').change(function() {
                 var billing_terms_id = $(this).val();
                 var work_order_id = $('#work_order_id').val();
@@ -2093,7 +2074,7 @@ if (isset($_POST['submit'])) {
                 // Challan No. is scoped to the chosen billing term's challan_for_id, so it
                 // always reloads (and resets) when Bill For changes.
                 $('#as_challan_list').empty();
-                $('#as_dynamicRows tr .as-this-challan').val((0).toFixed(2)).data('max', 0);
+                asRenderRows([]);
                 asLoadChallanOptions();
 
                 if (!billing_terms_id) {
@@ -2115,13 +2096,13 @@ if (isset($_POST['submit'])) {
                 });
             });
 
-            // Ticking / unticking a challan re-merges every ticked challan's window quantities.
+            // Ticking / unticking a challan re-builds the sheet from every ticked challan.
             $(document).on('change', '.as-challan-cb', function() {
                 var $cb = $(this);
-                asLoadChallanQuantities(false).done(function(response) {
+                asLoadSheetPreview().done(function(response) {
                     if (response && response.success === false) {
                         $cb.prop('checked', false); // that challan can't be merged with the others
-                        asLoadChallanQuantities(false);
+                        asLoadSheetPreview();
                     }
                 });
             });
@@ -2135,7 +2116,6 @@ if (isset($_POST['submit'])) {
                 asResetModal();
                 asFillContextBar();
                 asLoadBillingTermOptions();
-                asLoadWorkOrderDetails();
                 $('#addSummaryModal').modal('show');
             });
 
@@ -2247,22 +2227,14 @@ if (isset($_POST['submit'])) {
                         $('#as_billing_term_desc').text(summary.billing_term_description || '');
                         $('#as_wo_value_percentage').text(stagedPct.toFixed(2)).data('pct', stagedPct);
 
-                        // Load the line-item rows (previous-qty already correctly excludes this
-                        // row's own staged quantities), then tick this summary's challans (they
-                        // stay listed because this row is excluded from the "already used"
-                        // filter) and fill THIS BILL from the staged merged quantities.
-                        $.when(asLoadWorkOrderDetails(), asLoadBillingTermOptions()).done(function() {
+                        // Show the staged lines exactly as staged, then tick this summary's challans (they
+                        // stay listed because this row is excluded from the "already used" filter).
+                        asRenderRows(summary.details || []);
+                        asLoadBillingTermOptions().done(function() {
                             $('#as_billing_terms_id').val(summary.billing_terms_id);
                             asLoadChallanOptions().done(function() {
                                 $('#as_challan_list .as-challan-cb').each(function() {
                                     $(this).prop('checked', stagedChallanIds.indexOf(String($(this).val())) !== -1);
-                                });
-                                asLoadChallanQuantities(true).done(function() {
-                                    (summary.details || []).forEach(function(detail) {
-                                        var $row = $('#as_dynamicRows tr[data-wod-id="' + detail.work_order_detail_id + '"]');
-                                        $row.find('.as-this-challan').val((parseFloat(detail.this_bill_qty) || 0).toFixed(2));
-                                    });
-                                    asRecalcTotals();
                                 });
                             });
                         });
@@ -2326,13 +2298,6 @@ if (isset($_POST['submit'])) {
                     return;
                 }
 
-                var wod_ids = [];
-                var this_challans = [];
-                $('#as_dynamicRows tr').each(function() {
-                    wod_ids.push($(this).data('wod-id'));
-                    this_challans.push($(this).find('.as-this-challan').val());
-                });
-
                 $.ajax({
                     url: 'add_summary_to_draft.php',
                     type: 'POST',
@@ -2342,9 +2307,7 @@ if (isset($_POST['submit'])) {
                         billing_terms_id: billing_terms_id,
                         narration: $('#as_narration').val(),
                         bill_entry_id: <?php echo (int)$bill_entry_id; ?>,
-                        temp_id: temp_id,
-                        work_order_detail_id: wod_ids,
-                        this_bill_qty: this_challans
+                        temp_id: temp_id
                     },
                     dataType: 'json',
                     success: function(response) {

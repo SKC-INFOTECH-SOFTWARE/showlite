@@ -9,8 +9,12 @@ header('Content-Type: application/json');
 // For the Add Order Summary modal: for the selected challans under one Bill For, returns the
 // quantity that can still be billed per window (delivered on each challan minus what's already
 // billed on it on the same track), summed across the selected challans, plus the % of W.O. value
-// those challans are billed at. Only read-only lookups; nothing is staged here.
+// those challans are billed at, plus the sheet itself ('summary': the lines the challans used with Ordered,
+// Previous, This Bill, Rate and the sheet totals), built by the same code that stages it. Only read-only
+// lookups; nothing is staged here.
+// bill_entry_id: the saved bill the sheet would be added to (0 = a new bill, see bill_previous_context()).
 $work_order_id = (int)($_GET['work_order_id'] ?? 0);
+$bill_entry_id = (int)($_GET['bill_entry_id'] ?? 0);
 $billing_terms_id = (int)($_GET['billing_terms_id'] ?? 0);
 $exclude_temp_id = trim($_GET['exclude_temp_id'] ?? '') ?: null;
 $exclude_bill_summary_id = (int)($_GET['exclude_bill_summary_id'] ?? 0) ?: null;
@@ -49,9 +53,14 @@ foreach ($remaining as $cid => $by_wod) {
     }
 }
 
+// The sheet these challans would make (a saved sheet being edited is previewed by get_bill_sheet_preview.php instead).
+$preview = $exclude_bill_summary_id ? null : bill_preview_new_sheet($conn, $work_order_id, $bill_entry_id, $billing_terms_id, $challan_ids, '', $exclude_temp_id);
+
 echo json_encode([
     'success' => true,
     'quantities' => $quantities ?: new stdClass(),
     'pct' => $ref['pct'],
     'billing_term_description' => $ref['billing_term_description'],
+    'summary' => ($preview && $preview['ok']) ? $preview['summary'] : null,
+    'summary_message' => ($preview && !$preview['ok']) ? $preview['message'] : '',
 ]);

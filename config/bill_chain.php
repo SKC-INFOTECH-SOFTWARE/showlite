@@ -4,7 +4,9 @@
  *
  *   Order of bills      : bills of one work order are ordered by bill date, then bill number.
  *   "Previous" figure   : for a window, the sum of This Bill quantities of the EARLIER bills of that work
- *                         order for that window. The bill's own sheets never count.
+ *                         order for that window -- every version of the window counts (see
+ *                         config/wo_window_identity.php). The bill's own sheets never count. When one sheet holds
+ *                         two versions of a window, the figure is shown on the first of them only.
  *
  * What depends on that order and is stored: bill_summary_details.previous_qty and
  * bill_summary.total_previous. bill_recalc_previous_for_work_order() rewrites both for every bill of a
@@ -13,6 +15,8 @@
  *
  * All functions run inside the caller's transaction.
  */
+
+require_once __DIR__ . '/wo_window_identity.php';
 
 /** Locks the work order row so two edits of the same work order's bills run one after the other. */
 function bill_lock_work_order($conn, $work_order_id) {
@@ -45,9 +49,14 @@ function bill_recalc_previous_for_work_order($conn, $work_order_id) {
     $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
 
-    $running = [];          // wod => qty billed on earlier bills
-    $pending = [];          // wod => qty of the bill being walked (added once the bill is finished)
+    // A window is one lineage: bill lines of any version of it count towards the same running total.
+    $roots = wo_window_roots_for_work_order($conn, $work_order_id);
+
+    $running = [];          // window (lineage root) => qty billed on earlier bills
+    $pending = [];          // window => qty of the bill being walked (added once the bill is finished)
     $current_bill = null;
+    $current_sheet = null;
+    $seen_in_sheet = [];    // windows already given their Previous on the sheet being walked
     $changed = 0;
     $sheet_total = [];      // bill_summary_id => sum of correct previous_qty
     $stmt_u = $conn->prepare("UPDATE bill_summary_details SET previous_qty = ? WHERE bill_summary_details_id = ?");
@@ -58,15 +67,21 @@ function bill_recalc_previous_for_work_order($conn, $work_order_id) {
             $pending = [];
         }
         $current_bill = (int)$r['bill_entry_id'];
+        if ($current_sheet !== (int)$r['bill_summary_id']) {
+            $current_sheet = (int)$r['bill_summary_id'];
+            $seen_in_sheet = [];
+        }
         $wod = (int)$r['wod'];
-        $prev = round((float)($running[$wod] ?? 0.0), 4);
+        $win = $roots[$wod] ?? $wod;
+        $prev = isset($seen_in_sheet[$win]) ? 0.0 : round((float)($running[$win] ?? 0.0), 4);
+        $seen_in_sheet[$win] = true;
         if (abs($prev - (float)$r['previous_qty']) > 0.0001) {
             $id = (int)$r['bill_summary_details_id'];
             $stmt_u->bind_param("di", $prev, $id);
             $stmt_u->execute();
             $changed++;
         }
-        $pending[$wod] = ($pending[$wod] ?? 0.0) + (float)$r['this_bill_qty'];
+        $pending[$win] = ($pending[$win] ?? 0.0) + (float)$r['this_bill_qty'];
         $sid = (int)$r['bill_summary_id'];
         $sheet_total[$sid] = ($sheet_total[$sid] ?? 0.0) + $prev;
     }

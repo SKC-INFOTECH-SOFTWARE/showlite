@@ -3,6 +3,7 @@ include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
 include "./config/format_helpers.php";
+require_once "./config/summary_billing_report.php";
 
 // Session messages
 $alert_message = isset($_SESSION['alert_message']) ? htmlspecialchars($_SESSION['alert_message']) : '';
@@ -355,40 +356,16 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                                                     <th>RATE</th>
                                                     <th>QTY</th>
                                                     <?php
-                                                    // ALUMINIUM billing (challan for "FRAMES & SHUTTERS") covers raw material
-                                                    // for both frame and shutter, so its recorded quantity is folded into the
-                                                    // existing FRAMES and SHUTTERS columns instead of showing its own column -
-                                                    // it never gets a column of its own.
-                                                    $billing_terms = [];
-                                                    $aluminium_billing_terms_id = null;
-                                                    $frames_col_index = null;
-                                                    $shutters_col_index = null;
-                                                    if (isset($_GET['work_order_id'])) {
-                                                        $workOrderId = intval($_GET['work_order_id']);
-                                                        $query = "SELECT bt.billing_terms_id, bm.short_form
-                                                                  FROM work_order_billing_terms bt
-                                                                  JOIN billing_terms_master bm ON bt.billing_terms_id = bm.billing_terms_id
-                                                                  WHERE bt.work_order_id = ?
-                                                                  ORDER BY bm.display_order, bt.billing_terms_id";
-                                                        $stmt = $conn->prepare($query);
-                                                        $stmt->bind_param("i", $workOrderId);
-                                                        $stmt->execute();
-                                                        $result = $stmt->get_result();
-                                                        while ($row = $result->fetch_assoc()) {
-                                                            $short_form_upper = strtoupper(trim($row['short_form']));
-                                                            if ($short_form_upper === 'ALUMINIUM') {
-                                                                $aluminium_billing_terms_id = $row['billing_terms_id'];
-                                                                continue; // No column of its own - merged into FRAMES/SHUTTERS below.
-                                                            }
-                                                            if ($short_form_upper === 'FRAMES') {
-                                                                $frames_col_index = count($billing_terms);
-                                                            } elseif ($short_form_upper === 'SHUTTERS') {
-                                                                $shutters_col_index = count($billing_terms);
-                                                            }
-                                                            $billing_terms[] = $row;
-                                                            echo "<th class='billing-term-col'>" . strtoupper(htmlspecialchars($row['short_form'])) . "</th>";
-                                                        }
-                                                        $stmt->close();
+                                                    // Columns and lines come from one shared calculation (config/summary_billing_report.php) -- the same
+                                                    // one behind the print and the Excel. One line per window; ALUMINIUM is folded into FRAMES / SHUTTERS
+                                                    // when the work order has them, else it gets a column of its own.
+                                                    $report = ['columns' => [], 'rows' => [], 'totals' => []];
+                                                    if (isset($_GET['work_order_id']) && !empty($_GET['work_order_id'])) {
+                                                        $report = sbr_load($conn, intval($_GET['work_order_id']), $filters['from_date'], $filters['to_date']);
+                                                    }
+                                                    $billing_terms = $report['columns'];
+                                                    foreach ($billing_terms as $term) {
+                                                        echo "<th class='billing-term-col'>" . strtoupper(htmlspecialchars($term['short_form'])) . "</th>";
                                                     }
                                                     ?>
                                                 </tr>
@@ -397,61 +374,9 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                                                 <?php
                                                 if (isset($_GET['work_order_id']) && !empty($_GET['work_order_id'])) {
                                                     $workOrderId = intval($_GET['work_order_id']);
-
-                                                    // Date/Period filters which bills count toward the totals below (by
-                                                    // bill_entries.bill_date) - kept in the JOIN condition, not WHERE, so a
-                                                    // window with no bill in range still shows its row with zero quantities
-                                                    // instead of disappearing.
-                                                    $date_join_sql = '';
-                                                    $date_params = [];
-                                                    $date_types = '';
-                                                    if ($filters['from_date']) {
-                                                        $date_join_sql .= " AND be.bill_date >= ?";
-                                                        $date_params[] = $filters['from_date'];
-                                                        $date_types .= 's';
-                                                    }
-                                                    if ($filters['to_date']) {
-                                                        $date_join_sql .= " AND be.bill_date <= ?";
-                                                        $date_params[] = $filters['to_date'];
-                                                        $date_types .= 's';
-                                                    }
-
-                                                    $query = "
-                                                        SELECT
-                                                            wod.work_order_detail_id,
-                                                            wod.window_no,
-                                                            wod.width,
-                                                            wod.height,
-                                                            wod.description,
-                                                            wod.unit_rate,
-                                                            wod.quantity,
-                                                            GROUP_CONCAT(
-                                                                CASE
-                                                                    WHEN be.bill_entry_id IS NOT NULL THEN CONCAT(bs.billing_terms_id, ':', bsd.this_bill_qty)
-                                                                    ELSE NULL
-                                                                END
-                                                                ORDER BY bs.billing_terms_id
-                                                            ) AS billing_term_quantities
-                                                        FROM work_order_details wod
-                                                        LEFT JOIN bill_summary_details bsd ON bsd.work_order_detail_id = wod.work_order_detail_id
-                                                        LEFT JOIN bill_summary bs ON bs.bill_summary_id = bsd.bill_summary_id
-                                                        LEFT JOIN bill_entries be ON be.bill_entry_id = bs.bill_entry_id AND be.work_order_id = ?{$date_join_sql}
-                                                        WHERE wod.work_order_id = ?
-                                                            AND (wod.row_type = 'ITEM' OR wod.row_type IS NULL)
-                                                        GROUP BY wod.work_order_detail_id, wod.window_no
-                                                    ";
-                                                    $stmt = $conn->prepare($query);
-                                                    $types = 'i' . $date_types . 'i';
-                                                    $params = array_merge([$workOrderId], $date_params, [$workOrderId]);
-                                                    $stmt->bind_param($types, ...$params);
-                                                    $stmt->execute();
-                                                    $result = $stmt->get_result();
-
                                                     $row_count = 1;
-                                                    $total_quantity = 0;
-                                                    $total_billing_quantities = array_fill_keys(array_column($billing_terms, 'billing_terms_id'), 0);
 
-                                                    while ($row = $result->fetch_assoc()) {
+                                                    foreach ($report['rows'] as $row) {
                                                         echo "<tr>";
                                                         echo "<td>" . $row_count++ . "</td>";
                                                         echo "<td>" . htmlspecialchars($row['window_no']) . "</td>";
@@ -459,71 +384,30 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                                                         echo "<td>X</td>";
                                                         echo "<td>" . (int)$row['height'] . "</td>";
                                                         echo "<td>" . htmlspecialchars($row['description']) . "</td>";
-                                                        echo "<td>" . inr_format($row['unit_rate']) . "</td>"; // the rate exactly as entered (2 decimals), not rounded
-                                                        echo "<td>" . number_format((float)$row['quantity'], 2) . "</td>";
+                                                        echo "<td>" . inr_format($row['rate']) . "</td>"; // the rate exactly as entered (2 decimals), not rounded
+                                                        echo "<td>" . number_format($row['ordered'], 2) . "</td>";
 
-                                                        // Sum quantity for total row
-                                                        $total_quantity += floatval($row['quantity']);
-
-                                                        // Parse billing term quantities. ALUMINIUM's quantity is not kept under
-                                                        // its own id - it's added directly onto the FRAMES and SHUTTERS entries,
-                                                        // since ALUMINIUM (challan for "FRAMES & SHUTTERS") delivers stock for
-                                                        // both at once.
-                                                        $quantities = [];
-                                                        $aluminium_qty = 0.0;
-                                                        if ($row['billing_term_quantities']) {
-                                                            foreach (explode(',', $row['billing_term_quantities']) as $qty_pair) {
-                                                                if ($qty_pair) {
-                                                                    list($billing_terms_id, $qty) = explode(':', $qty_pair);
-                                                                    if ($aluminium_billing_terms_id !== null && $billing_terms_id == $aluminium_billing_terms_id) {
-                                                                        $aluminium_qty += floatval($qty);
-                                                                        continue;
-                                                                    }
-                                                                    $quantities[$billing_terms_id] = (isset($quantities[$billing_terms_id]) ? floatval($quantities[$billing_terms_id]) : 0) + floatval($qty); // a window billed in several bills adds up
-                                                                    // Sum billing term quantities for total row
-                                                                    $total_billing_quantities[$billing_terms_id] += floatval($qty);
-                                                                }
-                                                            }
-                                                        }
-                                                        if ($aluminium_qty > 0) {
-                                                            if ($frames_col_index !== null) {
-                                                                $frames_id = $billing_terms[$frames_col_index]['billing_terms_id'];
-                                                                $quantities[$frames_id] = (isset($quantities[$frames_id]) ? floatval($quantities[$frames_id]) : 0) + $aluminium_qty;
-                                                                $total_billing_quantities[$frames_id] += $aluminium_qty;
-                                                            }
-                                                            if ($shutters_col_index !== null) {
-                                                                $shutters_id = $billing_terms[$shutters_col_index]['billing_terms_id'];
-                                                                $quantities[$shutters_id] = (isset($quantities[$shutters_id]) ? floatval($quantities[$shutters_id]) : 0) + $aluminium_qty;
-                                                                $total_billing_quantities[$shutters_id] += $aluminium_qty;
-                                                            }
-                                                        }
-
-                                                        // Display quantities for each billing term with clickable class.
-                                                        // FRAMES/SHUTTERS also drill down into ALUMINIUM's bills since its
-                                                        // quantity is merged into those two totals above.
-                                                        foreach ($billing_terms as $term_index => $term) {
-                                                            $qty = isset($quantities[$term['billing_terms_id']]) ? $quantities[$term['billing_terms_id']] : '0';
-                                                            $drill_ids = [$term['billing_terms_id']];
-                                                            if ($aluminium_billing_terms_id !== null && ($term_index === $frames_col_index || $term_index === $shutters_col_index)) {
-                                                                $drill_ids[] = $aluminium_billing_terms_id;
-                                                            }
-                                                            if ($qty != '0') {
-                                                                echo "<td class='clickable' data-billing-terms-ids='" . implode(',', $drill_ids) . "' data-window-no='{$row['window_no']}' data-work-order-id='{$workOrderId}'>" . number_format((float)$qty, 2) . "</td>";
+                                                        // Quantity billed per billing term, added up over every version of the window.
+                                                        // FRAMES/SHUTTERS also drill down into ALUMINIUM's bills (folded in) and every
+                                                        // click is by window identity, not by window number.
+                                                        foreach ($billing_terms as $term) {
+                                                            $qty = $row['qty'][$term['id']] ?? 0;
+                                                            if ($qty != 0) {
+                                                                echo "<td class='clickable' data-billing-terms-ids='" . implode(',', $term['drill_ids']) . "' data-window-id='" . (int)$row['root'] . "' data-work-order-id='{$workOrderId}'>" . number_format($qty, 2) . "</td>";
                                                             } else {
-                                                                echo "<td>" . number_format((float)$qty, 2) . "</td>";
+                                                                echo "<td>" . number_format($qty, 2) . "</td>";
                                                             }
                                                         }
                                                         echo "</tr>";
                                                     }
-                                                    $stmt->close();
 
                                                     // Total row
                                                     echo "<tr class='total-row'>";
                                                     echo "<td colspan='6'>Total</td>";
                                                     echo "<td></td>"; // no total for a rate
-                                                    echo "<td>" . number_format($total_quantity, 2) . "</td>";
+                                                    echo "<td>" . number_format($report['totals']['ordered'], 2) . "</td>";
                                                     foreach ($billing_terms as $term) {
-                                                        echo "<td>" . number_format($total_billing_quantities[$term['billing_terms_id']], 2) . "</td>";
+                                                        echo "<td>" . number_format($report['totals']['qty'][$term['id']], 2) . "</td>";
                                                     }
                                                     echo "</tr>";
                                                 } else {
@@ -641,13 +525,13 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                 // Click handler for billing term quantities
                 $('#reportTable').on('click', '.clickable', function() {
                     const billing_terms_ids = $(this).data('billing-terms-ids');
-                    const window_no = $(this).data('window-no');
+                    const window_detail_id = $(this).data('window-id');
                     const work_order_id = $(this).data('work-order-id');
 
                     $.ajax({
                         url: 'get_challan_details_for_bill_summary.php',
                         type: 'POST',
-                        data: { billing_terms_ids, window_no, work_order_id, from_date: <?php echo json_encode($filters['from_date']); ?>, to_date: <?php echo json_encode($filters['to_date']); ?> },
+                        data: { billing_terms_ids, window_detail_id, work_order_id, from_date: <?php echo json_encode($filters['from_date']); ?>, to_date: <?php echo json_encode($filters['to_date']); ?> },
                         dataType: 'json',
                         success: function(data) {
                             let html = '';
