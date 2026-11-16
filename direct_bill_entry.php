@@ -296,6 +296,8 @@ if (isset($_POST['submit'])) {
             resize: none !important;
         }
         .table-container { max-height: 260px !important; overflow-y: scroll !important; scrollbar-width: none !important; }
+        /* the bill's item table shows every row - no inner scroll box */
+        .table-container:has(> #workDetailsTable) { max-height: none !important; overflow-y: visible !important; }
         thead tr { position: sticky; top: 0; z-index: 2; }
         tfoot td { position: sticky; bottom: 0; z-index: 2; background-color: #507596 !important; color: white !important; }
         .alert { position: relative; z-index: 1000; }

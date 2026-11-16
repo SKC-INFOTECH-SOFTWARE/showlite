@@ -587,6 +587,12 @@ if (isset($_POST['submit'])) {
             scrollbar-width: none !important;
         }
 
+        /* the bill's item table shows every row - no inner scroll box */
+        .table-container:has(> #workDetailsTable) {
+            max-height: none !important;
+            overflow-y: visible !important;
+        }
+
         thead tr {
             position: sticky;
             top: 0;
