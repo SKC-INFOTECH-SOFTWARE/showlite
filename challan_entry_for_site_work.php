@@ -155,7 +155,8 @@ if (isset($_POST['submit'])) {
                     erection_dispatched, glassfixing_dispatched, completion_dispatched
                 FROM work_order_details WHERE work_order_detail_id = ?
             ");
-            $stmt_pending->bind_param("i", $work_order_detail_id);
+            $pending_detail_id = wo_current_detail_id($conn, $work_order_detail_id);   // figures live on the current version
+            $stmt_pending->bind_param("i", $pending_detail_id);
             $stmt_pending->execute();
             $pending_row = $stmt_pending->get_result()->fetch_assoc();
             $stmt_pending->close();

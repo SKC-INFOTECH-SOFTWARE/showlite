@@ -96,6 +96,30 @@ function get_track_equivalent_challan_for_ids($challan_for_id) {
 }
 
 /**
+ * The row that carries a window's dispatched / pending figures: the current version of the lineage the given
+ * row belongs to (active first, then highest version). Returns the given id itself when it has no lineage.
+ * Use it before reading or changing {track}_dispatched / {track}_pending for a row id taken from a challan line.
+ */
+function wo_current_detail_id($conn, $work_order_detail_id) {
+    $id = (int)$work_order_detail_id;
+    $stmt = $conn->prepare("
+        SELECT w2.work_order_detail_id
+        FROM work_order_details w1
+        JOIN work_order_details w2
+          ON w2.work_order_id = w1.work_order_id
+         AND COALESCE(w2.parent_detail_id, w2.work_order_detail_id) = COALESCE(w1.parent_detail_id, w1.work_order_detail_id)
+        WHERE w1.work_order_detail_id = ?
+        ORDER BY w2.is_active DESC, w2.version DESC, w2.work_order_detail_id DESC
+        LIMIT 1
+    ");
+    $stmt->bind_param("i", $id);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return $row ? (int)$row['work_order_detail_id'] : $id;
+}
+
+/**
  * Updates the dispatch tracking columns on work_order_details when a challan
  * is created or edited.
  *
@@ -113,6 +137,10 @@ function update_dispatch_tracking($conn, $work_order_detail_id, $challan_for_id,
 
     $tracks = get_track_column($challan_for_id);
     if (empty($tracks)) return;
+
+    // A challan line may point at an OLD version of the window (the window was edited after the challan was
+    // raised). Dispatched / pending are kept on the window's current version, so the change goes there.
+    $work_order_detail_id = wo_current_detail_id($conn, $work_order_detail_id);
 
     foreach ($tracks as $track) {
         $dispatched_col = $track . '_dispatched';
