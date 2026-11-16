@@ -4,6 +4,7 @@ include "./config/session.php";
 include "./config/globals.php";
 include "./config/challan_functions.php";
 include "./config/bill_draft.php";
+include "./config/bill_chain_sheet.php";
 
 $alert_message = '';
 $alert_type = '';
@@ -56,16 +57,14 @@ if (!$bill_entry) {
 
 $auto_bill_no = $bill_entry['bill_no'] ?? '';
 
-// Only the latest bill of this client + site + work order may be edited or deleted (see
-// bill_latest_blocker()). Earlier bills stay view-only so later bills' calculations stay correct.
+// Every bill of a work order can be edited. Only the latest bill can be deleted (see bill_latest_blocker()).
+// Editing an older bill refreshes Previous on the later bills (config/bill_chain.php).
 $later_bill_no = bill_latest_blocker($conn, $bill_entry_id);
 $is_latest_bill = ($later_bill_no === null);
-if (!$is_latest_bill && $edit_mode) {
-    $edit_mode = false;
-    $alert_message_raw = 'This bill cannot be edited. Only the latest bill of this client, site and work order can be edited or deleted, and bill ' . $later_bill_no . ' is later.';
-    $alert_message = htmlspecialchars($alert_message_raw);
-    $alert_type = 'danger';
-}
+// The bill date must stay between the previous and the next bill of this work order (see bill_validate_date_window()).
+$bill_neighbours = bill_neighbour_bills($conn, $bill_entry_id);
+$bill_date_min = $bill_neighbours['prev']['bill_date'] ?? '';
+$bill_date_max = $bill_neighbours['next']['bill_date'] ?? '';
 
 // Flush any Order Summary Sheet rows staged via the ADD SUMMARY SHEET modal since the last page
 // load. Scoped to this bill's own work_order_id so a draft left over from a different work order
@@ -76,11 +75,13 @@ $draft = bill_draft_get();
 $draft_has_content = $draft && ((!empty($draft['summaries'])) || (!empty($draft['charges'])));
 // Only a draft staged FOR THIS BILL (target_bill_entry_id) is flushed: a half-built new bill, or sheets
 // staged for another bill, are left alone however this page is opened.
-if ($is_latest_bill && $draft_has_content
+if ($draft_has_content
     && (int)$draft['work_order_id'] === (int)$bill_entry['work_order_id']
     && bill_draft_target($draft) === (int)$bill_entry_id) {
     $conn->begin_transaction();
     try {
+        // Edits of one work order's bills run one after the other.
+        bill_lock_work_order($conn, (int) $bill_entry['work_order_id']);
         // Re-check each staged summary's billing term and % against the work order right before they become permanent.
         bill_validate_staged_percentages($conn, (int) $bill_entry['work_order_id'], $draft['summaries']);
         bill_validate_combined_challans($conn, (int) $bill_entry['work_order_id'], $draft['summaries'], $bill_entry_id);
@@ -151,9 +152,22 @@ if ($is_latest_bill && $draft_has_content
         $stmt_charge_details->close();
         $stmt_mark_billed->close();
 
+        // Later bills of this work order: Previous follows; this bill's value lines and totals follow its sheets.
+        bill_recalc_previous_for_work_order($conn, (int) $bill_entry['work_order_id']);
+        bill_resync_totals($conn, $bill_entry_id);
+        bill_log_edit($conn, $bill_entry_id, 'sheets_added', json_encode([
+            'sheets' => count($draft['summaries']),
+            'charges' => count($draft_charges),
+        ]));
 
         $conn->commit();
         bill_draft_clear();
+        // show the totals just saved
+        $stmt_t = $conn->prepare("SELECT taxable_value_for_gst, cgst_value, sgst_value, igst_value, utgst_value FROM bill_entries WHERE bill_entry_id = ?");
+        $stmt_t->bind_param("i", $bill_entry_id);
+        $stmt_t->execute();
+        $bill_entry = array_merge($bill_entry, $stmt_t->get_result()->fetch_assoc() ?: []);
+        $stmt_t->close();
     } catch (Exception $e) {
         app_log_exception($e);
         $conn->rollback();
@@ -240,79 +254,34 @@ if ($edit_mode && isset($_POST['submit'])) {
     try {
         $conn->begin_transaction();
 
-        $bill_no = trim($_POST['bill_no']);
-        $bill_date = trim($_POST['bill_date']);
+        // Edits of one work order's bills run one after the other.
+        bill_lock_work_order($conn, (int) $bill_entry['work_order_id']);
 
-        // The bill date can't move before the previous bill of this client, site and work order:
-        // the "earlier bills" order behind every Previous figure would change.
-        $prev_bill = bill_previous_bill_info($conn, $bill_entry_id);
-        if ($prev_bill && $bill_date < $prev_bill['bill_date']) {
-            throw new Exception('The bill date cannot be earlier than the previous bill ' . $prev_bill['bill_no'] . ' (' . date('d/m/Y', strtotime($prev_bill['bill_date'])) . ') of this client, site and work order.');
-        }
-        $client_id = (int) $_POST['client_id'];
-        $site_id = (int) $_POST['site_id'];
-        $bill_through = "WORK ORDER";
-        $work_order_id = (int) $_POST['work_order_id'];
-        $bill_header_id = (int) $_POST['bill_header_id'];
+        // What can change on a saved bill's header: the date, the notes. Bill No, Client, Site, Work Order and the
+        // bill header are fixed once a bill is saved, whatever the browser posts.
+        $bill_date = trim($_POST['bill_date']);
+        // The date must keep the bill's place between the previous and the next bill of this work order: the
+        // order behind every Previous figure.
+        bill_validate_date_window($conn, $bill_entry_id, $bill_date);
         $note_line_1 = trim($_POST['note_line_1']);
         $note_line_2 = trim($_POST['note_line_2']);
         $note_line_3 = trim($_POST['note_line_3']);
-        $taxable_value_for_gst = (float) $_POST['taxable_value_for_gst'];
-        $cgst_value = (float) $_POST['cgst_value'];
-        $sgst_value = (float) $_POST['sgst_value'];
-        $igst_value = (float) $_POST['igst_value'];
-
-        // GST split is decided here from the client's state code (19 => CGST + SGST, any other
-        // state => IGST), not trusted from the browser.
-        $gst = bill_gst_rates_for_client($conn, $client_id);
-        $cgst_value = round($taxable_value_for_gst * $gst['cgst'] / 100, 2);
-        $sgst_value = round($taxable_value_for_gst * $gst['sgst'] / 100, 2);
-        $igst_value = round($taxable_value_for_gst * $gst['igst'] / 100, 2);
-        $utgst_value = 0.0; // no UTGST line on W.O. bills
 
         $stmt = $conn->prepare("
             UPDATE bill_entries
-            SET bill_no = ?, bill_date = ?, client_id = ?, site_id = ?,
-                bill_through = ?, work_order_id = ?, bill_header_id = ?,
-                note_line_1 = ?, note_line_2 = ?, note_line_3 = ?,
-                taxable_value_for_gst = ?, cgst_value = ?, sgst_value = ?,
-                igst_value = ?, utgst_value = ?
+            SET bill_date = ?, note_line_1 = ?, note_line_2 = ?, note_line_3 = ?
             WHERE bill_entry_id = ?
         ");
-        $stmt->bind_param(
-            "ssiisiisssdddddi",
-            $bill_no, $bill_date, $client_id, $site_id, $bill_through,
-            $work_order_id, $bill_header_id, $note_line_1, $note_line_2,
-            $note_line_3,
-            $taxable_value_for_gst, $cgst_value, $sgst_value, $igst_value,
-            $utgst_value, $bill_entry_id
-        );
+        $stmt->bind_param("ssssi", $bill_date, $note_line_1, $note_line_2, $note_line_3, $bill_entry_id);
         $stmt->execute();
         $stmt->close();
 
-        $stmt_delete = $conn->prepare("DELETE FROM bill_entry_details WHERE bill_entry_id = ?");
-        $stmt_delete->bind_param("i", $bill_entry_id);
-        $stmt_delete->execute();
-        $stmt_delete->close();
-
-        $stmt_details = $conn->prepare("
-            INSERT INTO bill_entry_details (bill_entry_id, description, quantity, value, row_type)
-            VALUES (?, ?, ?, ?, ?)
-        ");
-        $posted_row_types = $_POST['row_type'] ?? [];
-        foreach ($_POST['description'] as $index => $description) {
-            $description = trim($description ?? '');
-            $quantity = (float) ($_POST['quantity'][$index] ?? 0);
-            $value = (float) ($_POST['value'][$index] ?? 0);
-            $row_type = in_array($posted_row_types[$index] ?? '', ['ADDITIONAL_CHARGE', 'DISCOUNT'], true)
-                ? $posted_row_types[$index]
-                : 'ITEM';
-            if ($description !== '') {
-                $stmt_details->bind_param("isdds", $bill_entry_id, $description, $quantity, $value, $row_type);
-                $stmt_details->execute();
-            }
-        }
-        $stmt_details->close();
+        // The value lines and totals follow the bill's sheets (not the browser's rows).
+        bill_recalc_previous_for_work_order($conn, (int) $bill_entry['work_order_id']);
+        bill_resync_totals($conn, $bill_entry_id);
+        bill_log_edit($conn, $bill_entry_id, 'header_saved', json_encode([
+            'bill_date' => [$bill_entry['bill_date'], $bill_date],
+        ]));
 
         $conn->commit();
         $_SESSION['alert_message'] = "Bill entry successfully updated!";
@@ -1063,9 +1032,28 @@ if ($edit_mode && isset($_POST['submit'])) {
             box-sizing: border-box !important;
         }
 
+        /* Saved-sheet popup (edit mode): Bill For dropdown + challan checklist */
+        #summaryModal .as-challan-list {
+            max-height: 110px;
+            overflow-y: auto;
+            border: 1px solid #ced4da;
+            background: #fff;
+            padding: 4px 8px;
+        }
+        #summaryModal .as-challan-list label {
+            display: block;
+            margin: 0;
+            font-size: 13px;
+            font-weight: 400;
+            cursor: pointer;
+        }
+        #summaryModal #modal_billing_terms_id {
+            font-size: 14px;
+        }
         /* THIS BILL in the Add Order Summary popup is filled in automatically (what is still billable on
            the selected challans) and cannot be changed: shown as plain text like the neighbouring cells. */
-        #asDetailsTable td input.as-this-challan {
+        #asDetailsTable td input.as-this-challan,
+        #asDetailsTable td input.this-challan {
             border: 0 !important;
             background: transparent !important;
             box-shadow: none !important;
@@ -1116,16 +1104,22 @@ if ($edit_mode && isset($_POST['submit'])) {
                                         });
                                     </script>
                                 <?php endif; ?>
+                                <?php if ($edit_mode && !$is_latest_bill): ?>
+                                    <div class="alert alert-info py-2 mb-2" style="font-size:14px;">
+                                        This is not the latest bill of this work order (later bill: <b><?php echo htmlspecialchars($later_bill_no); ?></b>).
+                                        Changes here update the <b>Previous</b> figures of the later bills automatically.
+                                    </div>
+                                <?php endif; ?>
                                 <div class="card mb-2">
                                     <div class="card-body">
                                         <table class="header-info-table mb-2">
                                             <tbody>
                                                 <tr>
                                                     <td class="label-cell" style="width:9%;">Bill No <span class="text-danger">*</span></td>
-                                                    <td style="width:24%;"><input style="font-size: 14px !important;" type="text" class="form-control form-control-sm" id="bill_no" name="bill_no" value="<?php echo htmlspecialchars($auto_bill_no); ?>" autocomplete="off" <?php echo $edit_mode ? '' : 'readonly'; ?> required></td>
+                                                    <td style="width:24%;"><input style="font-size: 14px !important;" type="text" class="form-control form-control-sm" id="bill_no" name="bill_no" value="<?php echo htmlspecialchars($auto_bill_no); ?>" autocomplete="off" readonly required></td>
                                                     <td class="label-cell" style="width:9%;">Client <span class="text-danger">*</span></td>
                                                     <td style="width:24%;">
-                                                        <select class="form-select form-select-sm" id="client_id" name="client_id" <?php echo $edit_mode ? '' : 'disabled'; ?> required>
+                                                        <select class="form-select form-select-sm" id="client_id" name="client_id" disabled required>
                                                             <option value="">Select Client</option>
                                                             <?php foreach ($clients as $client): ?>
                                                                 <option value="<?php echo htmlspecialchars($client['client_id']); ?>" <?php echo ($bill_entry['client_id'] ?? '') == $client['client_id'] ? 'selected' : ''; ?>>
@@ -1142,10 +1136,10 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Bill Date <span class="text-danger">*</span></td>
-                                                    <td><input style="font-size: 14px !important;" type="date" class="form-control form-control-sm text-start" id="bill_date" name="bill_date" value="<?php echo htmlspecialchars($bill_entry['bill_date'] ?? date('Y-m-d')); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?> required></td>
+                                                    <td><input style="font-size: 14px !important;" type="date" class="form-control form-control-sm text-start" id="bill_date" name="bill_date" value="<?php echo htmlspecialchars($bill_entry['bill_date'] ?? date('Y-m-d')); ?>" <?php echo $edit_mode ? ($bill_date_min !== '' ? 'min="' . htmlspecialchars($bill_date_min) . '"' : '') . ' ' . ($bill_date_max !== '' ? 'max="' . htmlspecialchars($bill_date_max) . '"' : '') : 'readonly'; ?> required></td>
                                                     <td class="label-cell">Site <span class="text-danger">*</span></td>
                                                     <td>
-                                                        <select class="form-select form-select-sm" id="site_id" name="site_id" <?php echo $edit_mode ? '' : 'disabled'; ?> required>
+                                                        <select class="form-select form-select-sm" id="site_id" name="site_id" disabled required>
                                                             <option value="">Select Site</option>
                                                             <?php foreach ($sites as $site): ?>
                                                                 <option value="<?php echo htmlspecialchars($site['site_id']); ?>" <?php echo ($bill_entry['site_id'] ?? '') == $site['site_id'] ? 'selected' : ''; ?>>
@@ -1161,7 +1155,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                     <td><input style="font-size: 14px !important;" type="text" class="form-control form-control-sm" id="bill_through" name="bill_through" value="<?php echo htmlspecialchars($bill_entry['bill_through'] ?? 'WORK ORDER'); ?>" readonly></td>
                                                     <td class="label-cell">Work Order No. <span class="text-danger">*</span></td>
                                                     <td>
-                                                        <select class="form-select form-select-sm" id="work_order_id" name="work_order_id" <?php echo $edit_mode ? '' : 'disabled'; ?> required>
+                                                        <select class="form-select form-select-sm" id="work_order_id" name="work_order_id" disabled required>
                                                             <option value="">Select Work Order</option>
                                                             <?php foreach ($work_orders as $work_order): ?>
                                                                 <option value="<?php echo htmlspecialchars($work_order['work_order_id']); ?>" data-date="<?php echo htmlspecialchars($work_order['work_order_date']); ?>" <?php echo ($bill_entry['work_order_id'] ?? '') == $work_order['work_order_id'] ? 'selected' : ''; ?>>
@@ -1303,8 +1297,8 @@ if ($edit_mode && isset($_POST['submit'])) {
                                             <button type="button" class="btn btn-print-final action-btn" data-bs-toggle="modal" data-bs-target="#printOptionsModal"><i class="fa-solid fa-print"></i> Print</button>
                                             <?php if ($is_latest_bill): ?>
                                             <button type="button" class="btn btn-danger action-btn" id="delete_bill_btn" data-bill-no="<?php echo htmlspecialchars($auto_bill_no); ?>"><i class="fa-regular fa-trash-can"></i> Delete</button>
-                                            <a href="?id=<?php echo $bill_entry_id; ?>&edit=true" class="btn btn-warning action-btn"><i class="fa-regular fa-pen-to-square"></i> Edit</a>
                                             <?php endif; ?>
+                                            <a href="?id=<?php echo $bill_entry_id; ?>&edit=true" class="btn btn-warning action-btn"><i class="fa-regular fa-pen-to-square"></i> Edit</a>
                                         <?php endif; ?>
                                     </div>
                                 </div>
@@ -1407,7 +1401,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                                     <td class="label-cell" style="width:8%;">Client</td>
                                     <td class="as-readonly-value" style="width:20%;" id="modal_ctx_client">—</td>
                                     <td class="label-cell" style="width:10%;">Bill For</td>
-                                    <td class="as-readonly-value" id="modal_billing_term">—</td>
+                                    <td class="as-readonly-value"><span id="modal_billing_term">—</span><select class="form-select form-select-sm d-none" id="modal_billing_terms_id"></select></td>
                                 </tr>
                                 <tr>
                                     <td class="label-cell">Bill Date</td>
@@ -1415,7 +1409,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                                     <td class="label-cell">Site</td>
                                     <td class="as-readonly-value" id="modal_ctx_site">—</td>
                                     <td class="label-cell">Challan No.</td>
-                                    <td class="as-readonly-value" id="modal_challan_no">—</td>
+                                    <td class="as-readonly-value"><span id="modal_challan_no">—</span><div class="as-challan-list d-none" id="modal_challan_list"></div><div class="text-danger small d-none" id="modal_sheet_msg"></div></td>
                                 </tr>
                                 <tr>
                                     <td class="label-cell"></td>
@@ -1771,11 +1765,112 @@ if ($edit_mode && isset($_POST['submit'])) {
             // there's nothing to change or submit -- fields stay visible, just not editable,
             // mirroring the rest of the page's view-vs-edit convention.
             var isPageEditMode = <?php echo $edit_mode ? 'true' : 'false'; ?>;
+            var summaryBillId = <?php echo (int)$bill_entry_id; ?>;
+            var summarySheetId = 0;
+
             function asApplySummaryModalMode() {
                 $('#modal_narration').prop('readonly', !isPageEditMode);
-                $('#modal_details_table .this-challan').prop('readonly', !isPageEditMode);
+                // THIS BILL is never typed: it is worked out from the chosen challans.
+                $('#modal_details_table .this-challan').prop('readonly', true).attr('tabindex', '-1');
                 $('#save_summary_btn').toggleClass('js-hidden', !isPageEditMode);
+                $('#modal_billing_term, #modal_challan_no').toggleClass('d-none', isPageEditMode);
+                $('#modal_billing_terms_id, #modal_challan_list').toggleClass('d-none', !isPageEditMode);
             }
+
+            function summaryShowMessage(msg) {
+                $('#modal_sheet_msg').text(msg || '').toggleClass('d-none', !msg);
+                $('#save_summary_btn').prop('disabled', !!msg);
+            }
+
+            // quantities show with 3 decimals, rates and amounts with 2 (as the saved sheet always did)
+            function sq(n) { return (parseFloat(n) || 0).toFixed(3); }
+            function sm(n) { return (parseFloat(n) || 0).toFixed(2); }
+
+            function summaryRenderRows(details) {
+                $('#modal_details_table').empty();
+                details.forEach(function(detail, index) {
+                    $('#modal_details_table').append(`
+                        <tr data-bill-summary-details-id="${detail.bill_summary_details_id || ''}">
+                            <td class="text-center">${index + 1}</td>
+                            <td>${detail.window_no || ''}</td>
+                            <td class="text-center">${detail.width || ''}</td>
+                            <td class="text-center">X</td>
+                            <td class="text-center">${detail.height || ''}</td>
+                            <td>${detail.location || ''}</td>
+                            <td>${detail.description || ''}</td>
+                            <td class="as-order-qty">${sq(detail.order_qty)}</td>
+                            <td class="as-previous-qty">${sq(detail.previous_qty)}</td>
+                            <td><input type="text" class="this-challan" value="${sq(detail.this_bill_qty)}" readonly tabindex="-1" data-rate="${detail.rate || 0}"></td>
+                            <td class="as-total-qty">${sq(detail.total_qty)}</td>
+                            <td class="as-rate">${sm(detail.rate)}</td>
+                            <td class="as-total-amount">${sm(detail.total_amount)}</td>
+                        </tr>`);
+                });
+            }
+
+            function summarySetTotals(s) {
+                $('#modal_total_ordered').val(sq(s.total_ordered));
+                $('#modal_total_previous').val(sq(s.total_previous));
+                $('#modal_total_this_bill').val(sq(s.total_this_bill));
+                $('#modal_total_qty_all').val(sq(s.total_qty_all));
+                $('#modal_total_amount_all').val(sm(s.total_amount_all));
+                $('#modal_wo_value_percentage').text(sm(s.wo_value_percentage));
+                $('#modal_bill_for_parcentage_value').text(sm(s.bill_for_parcentage_value));
+            }
+
+            function summarySelectedChallans() {
+                return $('#modal_challan_list input:checked').map(function() { return this.value; }).get();
+            }
+
+            // Edit mode: what the sheet would look like with the chosen Bill For / challans (nothing is saved).
+            function summaryPreview() {
+                var ids = summarySelectedChallans(), term = $('#modal_billing_terms_id').val();
+                if (!term || !ids.length) {
+                    summaryShowMessage('Select a Bill For and at least one challan.');
+                    return;
+                }
+                $.getJSON('get_bill_sheet_preview.php', {
+                    bill_entry_id: summaryBillId, bill_summary_id: summarySheetId, billing_terms_id: term, challan_id: ids
+                }).done(function(r) {
+                    if (!r.success) { summaryShowMessage(r.message || 'This combination cannot be billed.'); return; }
+                    summaryShowMessage('');
+                    summaryRenderRows(r.details || []);
+                    summarySetTotals(r);
+                    $('#modal_billing_term_desc').text(r.billing_term_description || 'N/A');
+                    asApplySummaryModalMode();
+                }).fail(function() { summaryShowMessage('Could not check this selection. Please try again.'); });
+            }
+
+            function summaryLoadTerms(currentTerm) {
+                return $.getJSON('get_available_billing_terms_for_draft.php', {
+                    work_order_id: $('#work_order_id').val(), bill_entry_id: summaryBillId, exclude_bill_summary_id: summarySheetId
+                }).done(function(terms) {
+                    var $sel = $('#modal_billing_terms_id').empty();
+                    terms.forEach(function(t) { $sel.append($('<option>').val(t.billing_terms_id).text(t.billing_term)); });
+                    $sel.val(String(currentTerm));
+                });
+            }
+
+            function summaryLoadChallans(tick) {
+                tick = (tick || []).map(String);
+                return $.getJSON('get_available_challans_for_draft.php', {
+                    work_order_id: $('#work_order_id').val(), billing_terms_id: $('#modal_billing_terms_id').val(), exclude_bill_summary_id: summarySheetId
+                }).done(function(list) {
+                    var $box = $('#modal_challan_list').empty();
+                    if (!list.length) { $box.text('No challan available for this Bill For.'); return; }
+                    list.forEach(function(c) {
+                        var label = c.challan_no + ' — ' + c.challan_date_formatted + ' — ' + (c.challan_for || '');
+                        var $cb = $('<input type="checkbox">').val(c.challan_id).prop('checked', tick.indexOf(String(c.challan_id)) !== -1);
+                        $box.append($('<label>').append($cb).append(' ').append(document.createTextNode(label)));
+                    });
+                });
+            }
+
+            $(document).on('change', '#modal_billing_terms_id', function() {
+                var keep = summarySelectedChallans();
+                summaryLoadChallans(keep).done(summaryPreview);
+            });
+            $(document).on('change', '#modal_challan_list input', summaryPreview);
 
             // Handle description click to open modal
             $(document).on('click', '.description', function() {
@@ -1820,28 +1915,16 @@ if ($edit_mode && isset($_POST['submit'])) {
                         $('#modal_bill_for_parcentage_value').text(response.summary.bill_for_parcentage_value || 0);
 
                         // Populate details table
-                        $('#modal_details_table').empty();
-                        response.details.forEach(function(detail, index) {
-                            var row = `
-                                <tr data-bill-summary-details-id="${detail.bill_summary_details_id}">
-                                    <td class="text-center">${index + 1}</td>
-                                    <td>${detail.window_no || ''}</td>
-                                    <td class="text-center">${detail.width || ''}</td>
-                                    <td class="text-center">X</td>
-                                    <td class="text-center">${detail.height || ''}</td>
-                                    <td>${detail.location || ''}</td>
-                                    <td>${detail.description || ''}</td>
-                                    <td class="as-order-qty">${detail.order_qty || 0}</td>
-                                    <td class="as-previous-qty">${detail.previous_qty || 0}</td>
-                                    <td><input type="number" class="this-challan" name="this_challan[]" value="${detail.this_bill_qty || 0}" data-max="${detail.order_qty - detail.previous_qty}" data-rate="${detail.rate || 0}"></td>
-                                    <td class="as-total-qty">${detail.total_qty || 0}</td>
-                                    <td class="as-rate">${detail.rate || 0}</td>
-                                    <td class="as-total-amount">${detail.total_amount || 0}</td>
-                                </tr>`;
-                            $('#modal_details_table').append(row);
-                        });
-
+                        summarySheetId = parseInt(billSummaryId, 10) || 0;
+                        summaryRenderRows(response.details || []);
                         asApplySummaryModalMode();
+                        summaryShowMessage('');
+                        if (isPageEditMode) {
+                            // Bill For and challans can be changed; THIS BILL follows them automatically.
+                            summaryLoadTerms(response.summary.billing_terms_id).done(function() {
+                                summaryLoadChallans(response.summary.challan_ids || []).done(summaryPreview);
+                            });
+                        }
                         $('#summaryModal').modal('show');
                     },
                     error: function(xhr, status, error) {
@@ -1851,94 +1934,60 @@ if ($edit_mode && isset($_POST['submit'])) {
                 });
             });
 
-            // Handle save button click
+            // Handle save button click: Bill For, challans and narration are sent; THIS BILL is worked out on the server.
             $(document).on('click', '#save_summary_btn', function() {
-                var billSummaryId = $('#modal_bill_summary_id').val();
-                var narration = $('#modal_narration').val();
-                var details = [];
-                var totalThisBill = 0;
-                var totalQtyAll = 0;
-                var totalAmountAll = 0;
-                var hasError = false;
-
-                $('#modal_details_table tr').each(function() {
-                    var billSummaryDetailsId = $(this).data('bill-summary-details-id');
-                    var thisChallan = parseFloat($(this).find('.this-challan').val()) || 0;
-                    var maxChallan = parseFloat($(this).find('.this-challan').data('max')) || 0;
-                    var rate = parseFloat($(this).find('.this-challan').data('rate')) || 0;
-
-                    if (thisChallan > maxChallan) {
-                        Swal.fire({ icon: 'warning', title: 'Quantity exceeded', text: 'This Challan cannot exceed ' + maxChallan + ' for this item.' });
-                        hasError = true;
-                        return false;
-                    }
-
-                    totalThisBill += thisChallan;
-                    totalQtyAll += thisChallan;
-                    totalAmountAll += thisChallan * rate;
-
-                    details.push({
-                        bill_summary_details_id: billSummaryDetailsId,
-                        this_challan: thisChallan
-                    });
-                });
-
-                if (hasError) {
+                var ids = summarySelectedChallans(), term = $('#modal_billing_terms_id').val();
+                if (!term || !ids.length) {
+                    summaryShowMessage('Select a Bill For and at least one challan.');
                     return;
                 }
-
-                if (totalThisBill === 0) {
-                    Swal.fire({ icon: 'warning', title: 'No quantity entered', text: 'Please enter valid quantities.' });
-                    return;
-                }
-
-                // total_qty_all / total_amount_all / bill_for_parcentage_value are all
-                // recomputed server-side from the DB (rate, previous_qty, wo_value_percentage)
-                // rather than trusted from the client - only this_challan per row is sent.
+                var $btn = $(this).prop('disabled', true);
                 $.ajax({
                     url: 'update_summary_details.php',
                     type: 'POST',
                     data: JSON.stringify({
-                        bill_summary_id: billSummaryId,
-                        narration: narration,
-                        details: details
+                        bill_summary_id: summarySheetId,
+                        billing_terms_id: term,
+                        challan_ids: ids,
+                        narration: $('#modal_narration').val()
                     }),
                     contentType: 'application/json',
                     dataType: 'json',
                     success: function(response) {
-                        if (response.success) {
-                            $('#summaryModal').modal('hide');
-                            // Update the main table row using the server-computed totals
-                            var row = $(`.dynamic-row[data-bill-summary-id="${billSummaryId}"]`);
-                            row.find('.quantity').val(response.total_this_bill);
-                            row.find('.value').val(response.bill_for_parcentage_value);
-
-                            // A Frame & Shutter challan is billed on a Frames and a Shutters sheet with equal
-                            // sets: the server rewrote the other sheet(s) to match, so show them here too.
-                            var synced = response.synced || [];
-                            synced.forEach(function(p) {
-                                var prow = $('.dynamic-row[data-bill-summary-id="' + p.bill_summary_id + '"]');
-                                prow.find('.quantity').val(p.total_this_bill);
-                                prow.find('.value').val(p.bill_for_parcentage_value);
-                            });
-                            updateTotals();
-                            if (synced.length) {
-                                Swal.fire({
-                                    icon: 'info',
-                                    title: 'Summary updated',
-                                    html: 'A Frame &amp; Shutter challan is billed with the same sets on both sheets, so the <b>' +
-                                        synced.map(function(p) { return $('<div>').text(p.billing_term_description).html(); }).join(', ') +
-                                        '</b> sheet was updated to match.<br>Click <b>Update Bill</b> to save the new totals.',
-                                    confirmButtonText: 'OK'
-                                });
-                            } else {
-                                Swal.fire({ icon: 'success', title: 'Summary updated', timer: 1500, showConfirmButton: false });
-                            }
-                        } else {
+                        $btn.prop('disabled', false);
+                        if (!response.success) {
                             Swal.fire({ icon: 'error', title: 'Failed to update summary', text: response.message });
+                            return;
+                        }
+                        $('#summaryModal').modal('hide');
+                        // Show the saved sheet (and any Frame & Shutter partner sheet that followed) in the main table.
+                        var row = $('.dynamic-row[data-bill-summary-id="' + summarySheetId + '"]');
+                        row.attr('data-billing-terms-id', term).data('billing-terms-id', term);
+                        row.find('.description').val(response.billing_term_description);
+                        row.find('.quantity').val(response.total_this_bill);
+                        row.find('.value').val(response.bill_for_parcentage_value);
+                        var synced = response.synced || [];
+                        synced.forEach(function(p) {
+                            var prow = $('.dynamic-row[data-bill-summary-id="' + p.bill_summary_id + '"]');
+                            prow.find('.quantity').val(p.total_this_bill);
+                            prow.find('.value').val(p.bill_for_parcentage_value);
+                        });
+                        updateTotals();
+                        if (synced.length) {
+                            Swal.fire({
+                                icon: 'info',
+                                title: 'Summary updated',
+                                html: 'A Frame &amp; Shutter challan is billed with the same sets on both sheets, so the <b>' +
+                                    synced.map(function(p) { return $('<div>').text(p.billing_term_description).html(); }).join(', ') +
+                                    '</b> sheet was updated to match.',
+                                confirmButtonText: 'OK'
+                            });
+                        } else {
+                            Swal.fire({ icon: 'success', title: 'Summary updated', timer: 1500, showConfirmButton: false });
                         }
                     },
                     error: function(xhr, status, error) {
+                        $btn.prop('disabled', false);
                         console.log('AJAX Error:', xhr.status, status, error, xhr.responseText);
                         Swal.fire({ icon: 'error', title: 'Failed to update summary', text: 'Please try again.' });
                     }

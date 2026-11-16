@@ -20,14 +20,6 @@ if (!$work_order_id || !$work_order_detail_id) {
 
 // The draft is tied to the bill it is staged for (0 = new bill), see bill_draft_get_or_start().
 $bill_entry_id = (int)($_POST['bill_entry_id'] ?? 0);
-if ($bill_entry_id) {
-    $later_bill_no = bill_latest_blocker($conn, $bill_entry_id);
-    if ($later_bill_no !== null) {
-        $response['message'] = 'This bill cannot be edited: bill ' . $later_bill_no . ' is later for the same client, site and work order. Only the latest bill can be edited.';
-        echo json_encode($response);
-        exit;
-    }
-}
 $draft = bill_draft_get_or_start($work_order_id, $bill_entry_id);
 
 // Re-derive everything server-side from the DB; never trust a client-posted description/amount.

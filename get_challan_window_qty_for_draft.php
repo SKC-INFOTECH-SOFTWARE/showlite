@@ -13,6 +13,7 @@ header('Content-Type: application/json');
 $work_order_id = (int)($_GET['work_order_id'] ?? 0);
 $billing_terms_id = (int)($_GET['billing_terms_id'] ?? 0);
 $exclude_temp_id = trim($_GET['exclude_temp_id'] ?? '') ?: null;
+$exclude_bill_summary_id = (int)($_GET['exclude_bill_summary_id'] ?? 0) ?: null;
 $challan_ids = $_GET['challan_id'] ?? [];
 if (!is_array($challan_ids)) {
     $challan_ids = [$challan_ids];
@@ -39,7 +40,7 @@ foreach ($challan_ids as $cid) {
     }
 }
 
-$remaining = bill_challan_remaining_by_wod($conn, $ref['scope_cf'], $challan_ids, $exclude_temp_id);
+$remaining = bill_challan_remaining_by_wod($conn, $ref['scope_cf'], $challan_ids, $exclude_temp_id, $exclude_bill_summary_id);
 
 $quantities = [];
 foreach ($remaining as $cid => $by_wod) {

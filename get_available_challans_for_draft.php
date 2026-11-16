@@ -8,6 +8,8 @@ header('Content-Type: application/json');
 $work_order_id = (int)($_GET['work_order_id'] ?? 0);
 $billing_terms_id = (int)($_GET['billing_terms_id'] ?? 0);
 $exclude_temp_id = trim($_GET['exclude_temp_id'] ?? '') ?: null;
+// Editing a saved sheet: its own challans stay selectable.
+$exclude_bill_summary_id = (int)($_GET['exclude_bill_summary_id'] ?? 0) ?: null;
 if (!$work_order_id || !$billing_terms_id) {
     echo json_encode([]);
     exit;
@@ -19,7 +21,7 @@ if (!$work_order_id || !$billing_terms_id) {
 // the draft (a different term is fine — e.g. a combined challan billed once against FRAME and
 // separately against SHUTTER), and not fully billed on every line item. Shared with
 // get_available_billing_terms_for_draft.php so both dropdowns agree on what "eligible" means.
-$challan_ids = bill_draft_available_challan_ids_for_term($conn, $work_order_id, $billing_terms_id, $exclude_temp_id);
+$challan_ids = bill_draft_available_challan_ids_for_term($conn, $work_order_id, $billing_terms_id, $exclude_temp_id, $exclude_bill_summary_id);
 
 if (empty($challan_ids)) {
     echo json_encode([]);

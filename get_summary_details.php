@@ -26,6 +26,14 @@ if ($bill_summary_id) {
     if (isset($response['summary']['narration'])) {
         $response['summary']['narration'] = html_entity_decode($response['summary']['narration'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
+    // Challans linked to this sheet (the edit popup pre-selects them).
+    if (!empty($response['summary'])) {
+        $stmt = $conn->prepare("SELECT challan_id FROM bill_summary_challan WHERE bill_summary_id = ? ORDER BY bill_summary_challan_id");
+        $stmt->bind_param("i", $bill_summary_id);
+        $stmt->execute();
+        $response['summary']['challan_ids'] = array_map('intval', array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), 'challan_id'));
+        $stmt->close();
+    }
     // The merged summary's total quantity column on the sheet is previous + this bill.
     if (!empty($response['summary'])) {
         $response['summary']['total_qty_all'] = (float)$response['summary']['total_previous'] + (float)$response['summary']['total_this_bill'];

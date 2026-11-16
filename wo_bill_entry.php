@@ -3,6 +3,7 @@ include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
 include "./config/bill_draft.php";
+include "./config/bill_chain.php";
 
 $alert_message = '';
 $alert_type = '';
@@ -264,6 +265,9 @@ if (isset($_POST['submit'])) {
             throw new Exception("The staged order summaries belong to a different work order than the one selected. Reset the draft and add the order summaries again.");
         }
 
+        // Edits of one work order's bills run one after the other (an older bill may be being edited right now).
+        bill_lock_work_order($conn, (int) $work_order_id);
+
         // Re-check each staged summary's billing term and % against the work order right before they become permanent.
         bill_validate_staged_percentages($conn, (int) $work_order_id, $draft['summaries']);
         bill_validate_combined_challans($conn, (int) $work_order_id, $draft['summaries']);
@@ -364,6 +368,8 @@ if (isset($_POST['submit'])) {
         $stmt_charge_details->close();
         $stmt_mark_billed->close();
 
+        // A new bill dated before existing bills of this work order puts them "later": refresh their Previous.
+        bill_recalc_previous_for_work_order($conn, (int) $work_order_id);
 
         $conn->commit();
         bill_draft_clear();

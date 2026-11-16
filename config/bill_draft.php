@@ -226,7 +226,7 @@ function bill_previous_bill_info($conn, $bill_entry_id) {
  * one being re-edited, $exclude_temp_id) plus, for an already-saved bill, the summaries saved on it.
  * A Bill For can be used only once per bill.
  */
-function bill_draft_used_term_ids($conn, $bill_entry_id = null, $exclude_temp_id = null) {
+function bill_draft_used_term_ids($conn, $bill_entry_id = null, $exclude_temp_id = null, $exclude_bill_summary_id = null) {
     $ids = [];
     $draft = bill_draft_get();
     if ($draft) {
@@ -236,8 +236,10 @@ function bill_draft_used_term_ids($conn, $bill_entry_id = null, $exclude_temp_id
         }
     }
     if ($bill_entry_id) {
-        $stmt = $conn->prepare("SELECT billing_terms_id FROM bill_summary WHERE bill_entry_id = ?");
-        $stmt->bind_param("i", $bill_entry_id);
+        // $exclude_bill_summary_id: a saved sheet being edited does not count against its own Bill For.
+        $skip = (int)$exclude_bill_summary_id;
+        $stmt = $conn->prepare("SELECT billing_terms_id FROM bill_summary WHERE bill_entry_id = ? AND bill_summary_id != ?");
+        $stmt->bind_param("ii", $bill_entry_id, $skip);
         $stmt->execute();
         foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
             $ids[] = (int)$r['billing_terms_id'];
@@ -437,7 +439,7 @@ function bill_draft_previous_qty_for_track($conn, $challan_for_id, $work_order_d
  * FRAME and, independently, once under SHUTTER, so only billing under a term on the same track
  * counts toward exhausting it here.
  */
-function bill_draft_fully_billed_challan_ids($conn, $work_order_id, $challan_for_id, $exclude_temp_id = null) {
+function bill_draft_fully_billed_challan_ids($conn, $work_order_id, $challan_for_id, $exclude_temp_id = null, $exclude_bill_summary_id = null) {
     $track_challan_for_ids = get_track_equivalent_challan_for_ids($challan_for_id);
 
     $cf_placeholders = implode(',', array_fill(0, count($track_challan_for_ids), '?'));
@@ -462,6 +464,15 @@ function bill_draft_fully_billed_challan_ids($conn, $work_order_id, $challan_for
     // terms on this same track: billing a combined challan under the Frames term uses up only its
     // frame track, billing it under the Shutters term only its shutter track.
     $effective_cf_sql = "btm.challan_for_id";
+    // A saved sheet being edited must not count its own quantities as "already billed".
+    $exclude_sheet_sql = '';
+    $billed_types = $types;
+    $billed_params = $params;
+    if ($exclude_bill_summary_id) {
+        $exclude_sheet_sql = ' AND bs.bill_summary_id != ?';
+        $billed_types .= 'i';
+        $billed_params[] = (int)$exclude_bill_summary_id;
+    }
     $stmt = $conn->prepare("
         SELECT bsdc.challan_id, bsd.work_order_detail_id, COALESCE(SUM(bsdc.qty), 0) AS billed
         FROM bill_summary_detail_challan bsdc
@@ -470,10 +481,10 @@ function bill_draft_fully_billed_challan_ids($conn, $work_order_id, $challan_for
         JOIN challans c ON bsdc.challan_id = c.challan_id
         JOIN bill_entries be ON bs.bill_entry_id = be.bill_entry_id
         JOIN billing_terms_master btm ON bs.billing_terms_id = btm.billing_terms_id
-        WHERE c.work_order_id = ? AND {$effective_cf_sql} IN ($cf_placeholders)
+        WHERE c.work_order_id = ? AND {$effective_cf_sql} IN ($cf_placeholders){$exclude_sheet_sql}
         GROUP BY bsdc.challan_id, bsd.work_order_detail_id
     ");
-    $stmt->bind_param($types, ...$params);
+    $stmt->bind_param($billed_types, ...$billed_params);
     $stmt->execute();
     $billed_rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
@@ -528,7 +539,7 @@ function bill_draft_fully_billed_challan_ids($conn, $work_order_id, $challan_for
  * get_available_challans_for_draft.php and get_available_billing_terms_for_draft.php so both
  * dropdowns agree on what "eligible" means.
  */
-function bill_draft_available_challan_ids_for_term($conn, $work_order_id, $billing_terms_id, $exclude_temp_id = null) {
+function bill_draft_available_challan_ids_for_term($conn, $work_order_id, $billing_terms_id, $exclude_temp_id = null, $exclude_bill_summary_id = null) {
     $stmt = $conn->prepare("SELECT challan_for_id FROM billing_terms_master WHERE billing_terms_id = ?");
     $stmt->bind_param("i", $billing_terms_id);
     $stmt->execute();
@@ -544,7 +555,7 @@ function bill_draft_available_challan_ids_for_term($conn, $work_order_id, $billi
 
     $used_challan_ids = array_unique(array_merge(
         bill_draft_used_challan_ids_for_term($billing_terms_id, $exclude_temp_id),
-        bill_draft_fully_billed_challan_ids($conn, $work_order_id, $term_challan_for_id, $exclude_temp_id)
+        bill_draft_fully_billed_challan_ids($conn, $work_order_id, $term_challan_for_id, $exclude_temp_id, $exclude_bill_summary_id)
     ));
 
     $cf_placeholders = implode(',', array_fill(0, count($challan_for_ids), '?'));

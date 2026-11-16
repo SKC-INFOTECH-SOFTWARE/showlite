@@ -209,6 +209,7 @@ $modules = [
         'get_billing_term.php'                      => 'endpoint',
         'get_challan_details.php'                   => 'endpoint',
         'get_summary_details.php'                   => 'endpoint',
+        'get_bill_sheet_preview.php'                => 'endpoint',
         'get_challan_window_qty_for_draft.php'      => 'endpoint',
         'get_previous_bill_notes.php'               => 'endpoint',
         'check_bill_submit.php'                     => ['type' => 'endpoint', 'any' => $bill_draft],
