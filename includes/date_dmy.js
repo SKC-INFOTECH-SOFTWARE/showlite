@@ -6,6 +6,10 @@
  * front of it and shows the date as dd/mm/yyyy. Clicking that box opens the browser's own calendar
  * (input.showPicker()); the date can only be picked there, not typed.
  *
+ * The visible box is NOT marked readonly while the date can be changed: many pages style every input[readonly]
+ * grey (it would look locked). Typing is blocked by the key / beforeinput handlers instead. Only a date that
+ * really is read-only / disabled on the page gets the readonly attribute (and so the page's read-only look).
+ *
  * Loaded once from plugins/footer_links.php, so every page that has a date input gets it.
  * Browsers without showPicker() are left alone (they keep the normal date input).
  */
@@ -24,7 +28,6 @@
         'input.dmy-native{position:absolute!important;width:1px!important;height:1px!important;margin:0!important;' +
         'padding:0!important;border:0!important;opacity:0!important;pointer-events:none!important;}' +
         'input.dmy-display{cursor:pointer;caret-color:transparent;}' +
-        'input.dmy-display[readonly]:not(.dmy-locked){background-color:var(--bs-body-bg,#fff);}' +
         'input.dmy-display.dmy-locked{cursor:default;}';
     document.head.appendChild(style);
 
@@ -45,6 +48,7 @@
         disp.placeholder = 'dd/mm/yyyy';
         disp.autocomplete = 'off';
         disp.setAttribute('inputmode', 'none'); // no on-screen keyboard on phones
+        disp.spellcheck = false;
         if (el.title) disp.title = el.title;
         el.parentNode.insertBefore(disp, el);
 
@@ -56,9 +60,9 @@
             disp.required = el.required;
             disp.disabled = el.disabled;
             var locked = el.readOnly || el.disabled;
-            disp.readOnly = true; // never typed into
             disp.classList.toggle('dmy-locked', locked);
-            if (locked) disp.setAttribute('readonly', 'readonly');
+            // readonly only when the page's date is read-only; otherwise the box looks like any other input
+            if (locked) disp.setAttribute('readonly', 'readonly'); else disp.removeAttribute('readonly');
             // hidden / shown by the page
             disp.hidden = el.hidden;
             disp.style.display = el.style.display;
@@ -79,17 +83,28 @@
 
         disp.addEventListener('click', open);
         disp.addEventListener('keydown', function (e) {
-            if (e.key === 'Tab' || e.key === 'Shift' || e.key === 'Escape') return;
-            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') open();
-            if ((e.key === 'Delete' || e.key === 'Backspace') && !el.required && !el.readOnly && !el.disabled) {
-                el.value = ''; // clear with the keyboard, same as the calendar's Clear button
-                el.dispatchEvent(new Event('change', { bubbles: true }));
+            if (el.readOnly || el.disabled) return;          // a locked date behaves like any read-only box
+            if (e.ctrlKey || e.metaKey || e.altKey) return;  // browser shortcuts (F5, Ctrl+C, Ctrl+P ...) are left alone
+            var k = e.key;
+            if (k === 'Enter' || k === ' ' || k === 'ArrowDown') {
+                e.preventDefault();
+                open();
+            } else if (k === 'Delete' || k === 'Backspace') {
+                e.preventDefault();
+                if (!el.required && value() !== '') {
+                    el.value = ''; // clear with the keyboard, same as the calendar's Clear button
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            } else if (k.length === 1) {
+                e.preventDefault(); // a typed character: the date is picked in the calendar, never typed
             }
-            e.preventDefault();
         });
-        ['paste', 'cut', 'drop', 'beforeinput'].forEach(function (n) {
+        // nothing can change the text except the calendar: typing, paste, drop, IME, autocorrect ...
+        ['beforeinput', 'paste', 'cut', 'drop'].forEach(function (n) {
             disp.addEventListener(n, function (e) { e.preventDefault(); });
         });
+        // safety net for any input path that cannot be cancelled: put the real date back
+        disp.addEventListener('input', function () { disp.value = format(value()); });
         // when a date is picked, and when the form is reset / the page is restored from the back button
         el.addEventListener('change', sync);
         el.addEventListener('input', sync);

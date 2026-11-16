@@ -1,6 +1,7 @@
 <?php
 include "./config/db.php";
 include "./config/session.php";
+require_once "./config/challan_date_rules.php";
 include "./config/globals.php";
 
 $alert_message = '';
@@ -113,6 +114,8 @@ if (isset($_POST['submit']) && $edit_mode) {
         $client_id = (int)$_POST['client_id'];
         $site_id = (int)$_POST['site_id'];
         $work_order_id = $_POST['work_order_id'] === 'direct' ? null : (int)$_POST['work_order_id'];
+        // challan date: not before the linked work order date, not after today
+        validate_challan_date($conn, $challan_date, $work_order_id);
         $challan_for_id = (int)$_POST['challan_for_id'];
         // Vehicle Reg No is optional for "Others" challans - stored as NULL when not selected.
         $vehicle_id = $_POST['vehicle_id'] === '' ? null : (int)$_POST['vehicle_id'];
@@ -604,7 +607,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                     </tr>
                                                     <tr>
                                                         <td class="label-cell">Challan Date <span class="text-danger">*</span></td>
-                                                        <td class="input-cell"><input type="date" autocomplete="off" class="form-control form-control-sm text-start" name="challan_date" value="<?php echo $challan_data['challan_date']; ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
+                                                        <td class="input-cell"><input type="date" autocomplete="off" class="form-control form-control-sm text-start" name="challan_date" max="<?php echo challan_today(); ?>" value="<?php echo $challan_data['challan_date']; ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
                                                         <td class="label-cell">Site <span class="text-danger">*</span></td>
                                                         <td class="input-cell">
                                                             <?php if ($edit_mode): ?>
@@ -833,6 +836,7 @@ if (isset($_POST['submit']) && $edit_mode) {
         </main>
         <?php include "./includes/footer.php"; ?>
         <?php include "./plugins/footer_links.php"; ?>
+        <script src="includes/challan_date_limit.js"></script>
         <script>
             $(document).ready(function() {
                 setTimeout(function() { $('.alert').alert('close'); }, 5000);

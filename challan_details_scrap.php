@@ -1,6 +1,7 @@
 <?php
 include "./config/db.php";
 include "./config/session.php";
+require_once "./config/challan_date_rules.php";
 include "./config/globals.php";
 
 $alert_message = '';
@@ -120,6 +121,8 @@ if (isset($_POST['submit']) && $edit_mode) {
         $manual_wo_reference = trim($_POST['manual_wo_reference'] ?? '');
         $manual_wo_reference = $manual_wo_reference === '' ? null : $manual_wo_reference;
         $manual_wo_date = !empty($_POST['manual_wo_date']) ? $_POST['manual_wo_date'] : null;
+        // challan date: not before the linked work order date, not after today
+        validate_challan_date($conn, $challan_date, null, $manual_wo_date);
 
         $stmt = $conn->prepare("
             UPDATE challans SET
@@ -607,7 +610,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                     </tr>
                                                     <tr>
                                                         <td class="label-cell">Challan Date <span class="text-danger">*</span></td>
-                                                        <td class="input-cell"><input type="date" autocomplete="off" class="form-control form-control-sm text-start" name="challan_date" value="<?php echo $challan_data['challan_date']; ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
+                                                        <td class="input-cell"><input type="date" autocomplete="off" class="form-control form-control-sm text-start" name="challan_date" max="<?php echo challan_today(); ?>" value="<?php echo $challan_data['challan_date']; ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
                                                         <td class="label-cell">Site</td>
                                                         <td class="input-cell">
                                                             <?php if ($edit_mode): ?>
@@ -826,6 +829,7 @@ if (isset($_POST['submit']) && $edit_mode) {
         </main>
         <?php include "./includes/footer.php"; ?>
         <?php include "./plugins/footer_links.php"; ?>
+        <script src="includes/challan_date_limit.js"></script>
         <script>
             $(document).ready(function() {
                 setTimeout(function() { $('.alert').alert('close'); }, 5000);

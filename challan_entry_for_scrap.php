@@ -1,6 +1,7 @@
 <?php
 include "./config/db.php";
 include "./config/session.php";
+require_once "./config/challan_date_rules.php";
 include "./config/globals.php";
 
 // session messages
@@ -69,6 +70,8 @@ if (isset($_POST['submit'])) {
         $manual_wo_reference = trim($_POST['manual_wo_reference'] ?? '');
         $manual_wo_reference = $manual_wo_reference === '' ? null : $manual_wo_reference;
         $manual_wo_date = !empty($_POST['manual_wo_date']) ? $_POST['manual_wo_date'] : null;
+        // challan date: not before the linked work order date, not after today
+        validate_challan_date($conn, $challan_date, null, $manual_wo_date);
 
         // INSERT CHALLAN
         $stmt = $conn->prepare("
@@ -522,7 +525,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Challan Date <span class="text-danger">*</span></td>
-                                                    <td class="input-cell"><input type="date" autocomplete="off" class="form-control form-control-sm text-start" id="challan_date" name="challan_date" value="<?php echo date('Y-m-d'); ?>" required></td>
+                                                    <td class="input-cell"><input type="date" autocomplete="off" class="form-control form-control-sm text-start" id="challan_date" name="challan_date" max="<?php echo challan_today(); ?>" value="<?php echo date('Y-m-d'); ?>" required></td>
                                                     <td class="label-cell">Site</td>
                                                     <td class="input-cell">
                                                         <select class="form-select form-select-sm" id="site_id" name="site_id">
@@ -653,6 +656,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
         </main>
         <?php include "./includes/footer.php"; ?>
         <?php include "./plugins/footer_links.php"; ?>
+        <script src="includes/challan_date_limit.js"></script>
         <script>
         $(document).ready(function() {
             var MAX_DETAIL_ROWS = 15;
