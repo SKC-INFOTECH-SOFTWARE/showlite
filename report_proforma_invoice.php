@@ -300,10 +300,10 @@ $has_filters = $proforma_sl_no !== '' || $proforma_invoice_date || $proforma_inv
                                             <tr>
                                                 <td><?= $index + 1 ?></td>
                                                 <!-- The number opens the invoice; Print / Edit / Delete are on that page -->
-                                                <td><a class="invoice-link" href="view_proforma_invoice.php?id=<?= (int)$invoice['proforma_invoice_id'] ?>" title="Open this proforma invoice"><?= $htmlspecialchars($invoice['proforma_sl_no']) ?></a></td>
+                                                <td><a class="invoice-link" href="view_proforma_invoice.php?id=<?= (int)$invoice['proforma_invoice_id'] ?>" title="Open this proforma invoice"><?= htmlspecialchars((string)$invoice['proforma_sl_no']) ?></a></td>
                                                 <td><?= ($invoice['proforma_invoice_date'] && $invoice['proforma_invoice_date'] !== '0000-00-00') ? date('d/m/Y', strtotime($invoice['proforma_invoice_date'])) : '' ?></td>
-                                                <td><?= $htmlspecialchars($invoice['client_name']) ?></td>
-                                                <td><?= $htmlspecialchars($invoice['site_name']) ?></td>
+                                                <td><?= htmlspecialchars((string)$invoice['client_name']) ?></td>
+                                                <td><?= htmlspecialchars((string)$invoice['site_name']) ?></td>
                                                 <td><?= inr_format($invoice['grand_total_amount'], 2) ?></td>
                                             </tr>
                                         <?php endforeach; ?>

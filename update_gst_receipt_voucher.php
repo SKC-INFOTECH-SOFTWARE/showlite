@@ -229,7 +229,7 @@ $n2 = function ($v) {
                                             <tbody>
                                                 <tr>
                                                     <td class="label-cell">Receipt Serial No <span class="text-danger">*</span></td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" id="gst_receipt_sl_no" name="gst_receipt_sl_no" value="<?php echo $htmlspecialchars($invoice['gst_receipt_sl_no']); ?>" readonly required></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" id="gst_receipt_sl_no" name="gst_receipt_sl_no" value="<?php echo htmlspecialchars((string)$invoice['gst_receipt_sl_no']); ?>" readonly required></td>
                                                     <td class="label-cell">Client <span class="text-danger">*</span></td>
                                                     <td class="input-cell">
                                                         <select class="form-select form-select-sm" id="client_id" name="client_id" required>
@@ -247,7 +247,7 @@ $n2 = function ($v) {
                                                         </select>
                                                     </td>
                                                     <td class="label-cell">Contact Person</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" id="contact_person_name" name="contact_person_name" value="<?php echo $htmlspecialchars($invoice['contact_person_name']); ?>" readonly tabindex="-1"></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" id="contact_person_name" name="contact_person_name" value="<?php echo htmlspecialchars((string)$invoice['contact_person_name']); ?>" readonly tabindex="-1"></td>
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Receipt Date <span class="text-danger">*</span></td>
@@ -270,27 +270,27 @@ $n2 = function ($v) {
                                                         </select>
                                                     </td>
                                                     <td class="label-cell">Contact No</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" id="contact_no" name="contact_no" value="<?php echo $htmlspecialchars($invoice['contact_no']); ?>" readonly tabindex="-1"></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" id="contact_no" name="contact_no" value="<?php echo htmlspecialchars((string)$invoice['contact_no']); ?>" readonly tabindex="-1"></td>
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Work Order No</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" id="work_order_no" name="work_order_no" value="<?php echo $htmlspecialchars($invoice['work_order_no']); ?>" oninput="convert_data_to_upper(this);"></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" id="work_order_no" name="work_order_no" value="<?php echo htmlspecialchars((string)$invoice['work_order_no']); ?>" oninput="convert_data_to_upper(this);"></td>
                                                     <td class="label-cell">Client State</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" id="client_state_name" name="client_state_name" value="<?php echo $htmlspecialchars($invoice['client_state_name']); ?>"></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" id="client_state_name" name="client_state_name" value="<?php echo htmlspecialchars((string)$invoice['client_state_name']); ?>"></td>
                                                     <td class="label-cell">State Code</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" id="client_state_code" name="client_state_code" value="<?php echo $htmlspecialchars($invoice['client_state_code']); ?>"></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" id="client_state_code" name="client_state_code" value="<?php echo htmlspecialchars((string)$invoice['client_state_code']); ?>"></td>
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Work Order Date</td>
                                                     <td class="input-cell"><input type="date" class="form-control form-control-sm text-start" id="work_order_date" name="work_order_date" value="<?php echo $dv($invoice['work_order_date']); ?>"></td>
                                                     <td class="label-cell">Client Address</td>
-                                                    <td class="input-cell" colspan="3"><input type="text" class="form-control form-control-sm" id="address" name="address" value="<?php echo $htmlspecialchars($invoice['address']); ?>" readonly tabindex="-1"></td>
+                                                    <td class="input-cell" colspan="3"><input type="text" class="form-control form-control-sm" id="address" name="address" value="<?php echo htmlspecialchars((string)$invoice['address']); ?>" readonly tabindex="-1"></td>
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Client GSTIN</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" id="client_gstin" name="client_gstin" value="<?php echo $htmlspecialchars($invoice['client_gstin']); ?>" readonly tabindex="-1"></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" id="client_gstin" name="client_gstin" value="<?php echo htmlspecialchars((string)$invoice['client_gstin']); ?>" readonly tabindex="-1"></td>
                                                     <td class="label-cell">Site Address</td>
-                                                    <td class="input-cell" colspan="3"><input type="text" class="form-control form-control-sm" id="site_address" name="site_address" value="<?php echo $htmlspecialchars($invoice['site_address']); ?>" readonly tabindex="-1"></td>
+                                                    <td class="input-cell" colspan="3"><input type="text" class="form-control form-control-sm" id="site_address" name="site_address" value="<?php echo htmlspecialchars((string)$invoice['site_address']); ?>" readonly tabindex="-1"></td>
                                                 </tr>
                                             </tbody>
                                         </table>
@@ -312,8 +312,8 @@ $n2 = function ($v) {
                                                     <?php foreach ($details ?: [['hsn_code' => '', 'description_of_service' => '', 'amount' => null]] as $index => $detail): ?>
                                                         <tr class="dynamic-row">
                                                             <td class="row-number text-center"><?php echo $index + 1; ?></td>
-                                                            <td><input type="text" class="hsn_code text-center" name="hsn_code[]" value="<?php echo $htmlspecialchars($detail['hsn_code']); ?>" oninput="convert_data_to_upper(this);" required></td>
-                                                            <td><input type="text" class="description_of_service" name="description_of_service[]" value="<?php echo $htmlspecialchars($detail['description_of_service']); ?>" oninput="convert_data_to_upper(this);" required></td>
+                                                            <td><input type="text" class="hsn_code text-center" name="hsn_code[]" value="<?php echo htmlspecialchars((string)$detail['hsn_code']); ?>" oninput="convert_data_to_upper(this);" required></td>
+                                                            <td><input type="text" class="description_of_service" name="description_of_service[]" value="<?php echo htmlspecialchars((string)$detail['description_of_service']); ?>" oninput="convert_data_to_upper(this);" required></td>
                                                             <td><input type="text" class="amount" name="amount[]" value="<?php echo $detail['amount'] === null ? '' : $n2($detail['amount']); ?>" oninput="check_decimal(this);" required></td>
                                                             <td class="action-cell"><button type="button" class="btn-remove" title="Remove row"><i class="fa-regular fa-trash-can"></i></button></td>
                                                         </tr>
@@ -343,7 +343,7 @@ $n2 = function ($v) {
                                                         <td></td>
                                                     </tr>
                                                     <tr>
-                                                        <td colspan="3" class="words-cell"><input type="text" id="grand_total_amount_word" name="grand_total_amount_word" value="<?php echo $htmlspecialchars($invoice['grand_total_amount_word']); ?>" readonly tabindex="-1"></td>
+                                                        <td colspan="3" class="words-cell"><input type="text" id="grand_total_amount_word" name="grand_total_amount_word" value="<?php echo htmlspecialchars((string)$invoice['grand_total_amount_word']); ?>" readonly tabindex="-1"></td>
                                                         <td style="text-align:right; font-size:13px !important; font-weight:600;">E &amp; O.E.</td>
                                                         <td></td>
                                                     </tr>

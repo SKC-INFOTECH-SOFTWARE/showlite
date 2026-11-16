@@ -410,10 +410,10 @@ $has_filters = ($proforma_sl_no != '' || $proforma_invoice_date != '' || $profor
             <?php $i = 1; foreach ($rows as $row): ?>
                 <tr>
                     <td><?php echo $i++; ?></td>
-                    <td><?php echo $htmlspecialchars($row['proforma_sl_no']); ?></td>
+                    <td><?php echo htmlspecialchars((string)$row['proforma_sl_no']); ?></td>
                     <td><?php echo ($row['proforma_invoice_date'] && $row['proforma_invoice_date'] !== '0000-00-00') ? date('d/m/Y', strtotime($row['proforma_invoice_date'])) : ''; ?></td>
-                    <td><?php echo $htmlspecialchars($row['client_name']); ?></td>
-                    <td><?php echo $htmlspecialchars($row['site_name']); ?></td>
+                    <td><?php echo htmlspecialchars((string)$row['client_name']); ?></td>
+                    <td><?php echo htmlspecialchars((string)$row['site_name']); ?></td>
                     <td><?php echo inr_format($row['grand_total_amount'], 2); ?></td>
                 </tr>
             <?php endforeach; ?>

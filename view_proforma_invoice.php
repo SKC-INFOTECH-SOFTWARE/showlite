@@ -141,27 +141,27 @@ $request_advance_rs = $grand_total_amount - $itds_applicable;
                                             <tbody>
                                                 <tr>
                                                     <td class="label-cell">Proforma Invoice No</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo $htmlspecialchars($invoice['proforma_sl_no']); ?>" readonly></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars((string)$invoice['proforma_sl_no']); ?>" readonly></td>
                                                     <td class="label-cell">Client</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo $htmlspecialchars($invoice['client_name']); ?>" readonly></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars((string)$invoice['client_name']); ?>" readonly></td>
                                                     <td class="label-cell">Contact Person</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo $htmlspecialchars($invoice['contact_person_name']); ?>" readonly></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars((string)$invoice['contact_person_name']); ?>" readonly></td>
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Invoice Date</td>
                                                     <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo $d($invoice['proforma_invoice_date']); ?>" readonly></td>
                                                     <td class="label-cell">Site</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo $htmlspecialchars($invoice['site_name']); ?>" readonly></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars((string)$invoice['site_name']); ?>" readonly></td>
                                                     <td class="label-cell">Contact No</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo $htmlspecialchars($invoice['contact_no']); ?>" readonly></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars((string)$invoice['contact_no']); ?>" readonly></td>
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Work Order No</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo $htmlspecialchars($invoice['work_order_no']); ?>" readonly></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars((string)$invoice['work_order_no']); ?>" readonly></td>
                                                     <td class="label-cell">Client GSTIN</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo $htmlspecialchars($invoice['client_gstin']); ?>" readonly></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars((string)$invoice['client_gstin']); ?>" readonly></td>
                                                     <td class="label-cell">Client State</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo $htmlspecialchars($invoice['client_state_name']); ?>" readonly></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars((string)$invoice['client_state_name']); ?>" readonly></td>
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Work Order Date</td>
@@ -169,19 +169,19 @@ $request_advance_rs = $grand_total_amount - $itds_applicable;
                                                     <td class="label-cell">Quotation Dated</td>
                                                     <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo $d($invoice['our_quotation_dated']); ?>" readonly></td>
                                                     <td class="label-cell">State Code</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo $htmlspecialchars($invoice['client_state_code']); ?>" readonly></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars((string)$invoice['client_state_code']); ?>" readonly></td>
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Bank Details</td>
-                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo $htmlspecialchars($invoice['bank_name']); ?>" readonly></td>
+                                                    <td class="input-cell"><input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars((string)$invoice['bank_name']); ?>" readonly></td>
                                                     <td class="label-cell">Client Address</td>
-                                                    <td class="input-cell" colspan="3"><input type="text" class="form-control form-control-sm" value="<?php echo $htmlspecialchars($invoice['address']); ?>" readonly></td>
+                                                    <td class="input-cell" colspan="3"><input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars((string)$invoice['address']); ?>" readonly></td>
                                                 </tr>
                                                 <tr>
                                                     <td class="blank-cell"></td>
                                                     <td class="blank-cell"></td>
                                                     <td class="label-cell">Site Address</td>
-                                                    <td class="input-cell" colspan="3"><input type="text" class="form-control form-control-sm" value="<?php echo $htmlspecialchars($invoice['site_address']); ?>" readonly></td>
+                                                    <td class="input-cell" colspan="3"><input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars((string)$invoice['site_address']); ?>" readonly></td>
                                                 </tr>
                                             </tbody>
                                         </table>
@@ -202,8 +202,8 @@ $request_advance_rs = $grand_total_amount - $itds_applicable;
                                                     <?php foreach ($details as $i => $detail): ?>
                                                         <tr>
                                                             <td class="text-center"><?php echo $i + 1; ?></td>
-                                                            <td><input type="text" class="text-center" value="<?php echo $htmlspecialchars($detail['hsn_code']); ?>" readonly></td>
-                                                            <td><input type="text" value="<?php echo $htmlspecialchars($detail['description_of_service']); ?>" readonly></td>
+                                                            <td><input type="text" class="text-center" value="<?php echo htmlspecialchars((string)$detail['hsn_code']); ?>" readonly></td>
+                                                            <td><input type="text" value="<?php echo htmlspecialchars((string)$detail['description_of_service']); ?>" readonly></td>
                                                             <td><input type="text" class="num" value="<?php echo $n2($detail['amount']); ?>" readonly></td>
                                                         </tr>
                                                     <?php endforeach; ?>
@@ -232,7 +232,7 @@ $request_advance_rs = $grand_total_amount - $itds_applicable;
                                                         <td><input type="text" class="num" value="<?php echo $n2($grand_total_amount); ?>" readonly></td>
                                                     </tr>
                                                     <tr>
-                                                        <td colspan="3" class="words-cell"><input type="text" value="<?php echo $htmlspecialchars($invoice['grand_total_amount_word']); ?>" readonly></td>
+                                                        <td colspan="3" class="words-cell"><input type="text" value="<?php echo htmlspecialchars((string)$invoice['grand_total_amount_word']); ?>" readonly></td>
                                                         <td style="text-align:right; font-size:13px !important; font-weight:600;">E &amp; O.E.</td>
                                                     </tr>
                                                 </tbody>

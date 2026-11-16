@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
                 bsd.height,
                 bsd.description,
                 bsd.rate,
-                bsd.total_qty AS qty,
+                bsd.this_bill_qty AS qty,
                 bsd.total_amount AS value,
                 cm.name AS client_name,
                 sm.site_name,
@@ -120,21 +120,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
     $stmt->execute();
     $result = $stmt->get_result();
 
-    // ALUMINIUM (short_form 'ALUMINIUM') covers FRAMES & SHUTTERS together and is not
-    // given its own column - its value is added into BOTH the Frames and Shutters
-    // columns, matching the convention used in summary_of_bill_done_value.php etc.
-    $frames_id = null;
-    $shutters_id = null;
-    $term_meta = $conn->query("SELECT billing_terms_id, short_form, display_order FROM billing_terms_master ORDER BY display_order, billing_terms_id")->fetch_all(MYSQLI_ASSOC);
-    foreach ($term_meta as $term) {
-        $sf = strtoupper($term['short_form']);
-        if ($sf === 'FRAMES') $frames_id = (int)$term['billing_terms_id'];
-        if ($sf === 'SHUTTERS') $shutters_id = (int)$term['billing_terms_id'];
-    }
-
     // Group raw rows by bill_summary_details_id (one output row per window line item),
-    // collecting each billing term's allocated value onto that row, with ALUMINIUM
-    // merged into Frames/Shutters as it's read.
+    // collecting each billing term's allocated value onto that row. ALUMINIUM has a column of its own: a work
+    // order has either ALUMINIUM or FRAMES + SHUTTERS, never both.
     $rows_by_detail = [];
     while ($raw = $result->fetch_assoc()) {
         $detail_id = $raw['bill_summary_details_id'];
@@ -153,23 +141,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
 
         $billing_terms_id = (int)$raw['billing_terms_id'];
         $term_value = (float)$raw['term_value'];
-        $short_form = strtoupper($raw['billing_term_short_form']);
 
-        if ($short_form === 'ALUMINIUM') {
-            if ($frames_id !== null) {
-                $rows_by_detail[$detail_id]['terms'][$frames_id] = ($rows_by_detail[$detail_id]['terms'][$frames_id] ?? 0) + $term_value;
-            }
-            if ($shutters_id !== null) {
-                $rows_by_detail[$detail_id]['terms'][$shutters_id] = ($rows_by_detail[$detail_id]['terms'][$shutters_id] ?? 0) + $term_value;
-            }
-        } else {
-            $rows_by_detail[$detail_id]['terms'][$billing_terms_id] = ($rows_by_detail[$detail_id]['terms'][$billing_terms_id] ?? 0) + $term_value;
-            if (!isset($billing_terms_columns[$billing_terms_id])) {
-                $billing_terms_columns[$billing_terms_id] = [
-                    'label' => $raw['billing_term_short_form'],
-                    'display_order' => (int)$raw['display_order'],
-                ];
-            }
+        $rows_by_detail[$detail_id]['terms'][$billing_terms_id] = ($rows_by_detail[$detail_id]['terms'][$billing_terms_id] ?? 0) + $term_value;
+        if (!isset($billing_terms_columns[$billing_terms_id])) {
+            $billing_terms_columns[$billing_terms_id] = [
+                'label' => $raw['billing_term_short_form'],
+                'display_order' => (int)$raw['display_order'],
+            ];
         }
     }
     uasort($billing_terms_columns, function ($a, $b) {

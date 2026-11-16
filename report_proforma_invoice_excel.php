@@ -118,10 +118,10 @@ header("Expires: 0");
 
             echo "<tr>
                 <td align='center' style='font-size:12px;'>{$i}</td>
-                <td style='font-size:12px;'>" . $htmlspecialchars($row['proforma_sl_no']) . "</td>
+                <td style='font-size:12px;'>" . htmlspecialchars((string)$row['proforma_sl_no']) . "</td>
                 <td style='font-size:12px;'>{$date}</td>
-                <td style='font-size:12px;'>" . $htmlspecialchars($row['client_name']) . "</td>
-                <td style='font-size:12px;'>" . $htmlspecialchars($row['site_name']) . "</td>
+                <td style='font-size:12px;'>" . htmlspecialchars((string)$row['client_name']) . "</td>
+                <td style='font-size:12px;'>" . htmlspecialchars((string)$row['site_name']) . "</td>
                 <td align='right' style='font-size:12px;'>" . number_format((float)$row['grand_total_amount'], 2, '.', '') . "</td>
             </tr>";
         }

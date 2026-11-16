@@ -300,10 +300,10 @@ $has_filters = $gst_receipt_sl_no !== '' || $gst_receipt_date || $gst_receipt_da
                                             <tr>
                                                 <td><?= $index + 1 ?></td>
                                                 <!-- The number opens the voucher; Print / Edit / Delete are on that page -->
-                                                <td><a class="voucher-link" href="view_gst_receipt_voucher.php?id=<?= (int)$invoice['gst_receipt_voucher_id'] ?>" title="Open this GST receipt voucher"><?= $htmlspecialchars($invoice['gst_receipt_sl_no']) ?></a></td>
+                                                <td><a class="voucher-link" href="view_gst_receipt_voucher.php?id=<?= (int)$invoice['gst_receipt_voucher_id'] ?>" title="Open this GST receipt voucher"><?= htmlspecialchars((string)$invoice['gst_receipt_sl_no']) ?></a></td>
                                                 <td><?= ($invoice['gst_receipt_date'] && $invoice['gst_receipt_date'] !== '0000-00-00') ? date('d/m/Y', strtotime($invoice['gst_receipt_date'])) : '' ?></td>
-                                                <td><?= $htmlspecialchars($invoice['client_name']) ?></td>
-                                                <td><?= $htmlspecialchars($invoice['site_name']) ?></td>
+                                                <td><?= htmlspecialchars((string)$invoice['client_name']) ?></td>
+                                                <td><?= htmlspecialchars((string)$invoice['site_name']) ?></td>
                                                 <td><?= inr_format($invoice['grand_total_amount'], 2) ?></td>
                                             </tr>
                                         <?php endforeach; ?>
