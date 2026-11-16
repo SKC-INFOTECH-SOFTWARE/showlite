@@ -411,7 +411,7 @@ foreach ($charge_rows as $c) {
         }
         .wo-details-table tfoot td {
             font-weight: 700;
-            font-size: 12px;
+            font-size: 11px;
             border: 1px solid #c2c2c2;
             border-top: 2px solid #595959;
             border-bottom: 1.5px solid #595959;
@@ -430,11 +430,11 @@ foreach ($charge_rows as $c) {
         .col-x       { width: 2%; }
         .col-height  { width: 5%; }
         .col-loc     { width: 7%; }
-        .col-desc    { width: 20%; }
+        .col-desc    { width: 19.4%; }
         .col-area    { width: 7%; }
         .col-qty     { width: 5%; }
         .col-rate    { width: 7%; }
-        .col-amount  { width: 8%; }
+        .col-amount  { width: 8.6%; }
         .col-fr      { width: 6%; }
         .col-sh      { width: 6%; }
         .col-frsh    { width: 6%; }
@@ -448,11 +448,11 @@ foreach ($charge_rows as $c) {
         body.hide-weight .col-x       { width: 2.7%; }
         body.hide-weight .col-height  { width: 6.8%; }
         body.hide-weight .col-loc     { width: 9.5%; }
-        body.hide-weight .col-desc    { width: 26.6%; }
-        body.hide-weight .col-area    { width: 9.5%; }
+        body.hide-weight .col-desc    { width: 25.3%; }
+        body.hide-weight .col-area    { width: 9%; }
         body.hide-weight .col-qty     { width: 6.8%; }
-        body.hide-weight .col-rate    { width: 9.6%; }
-        body.hide-weight .col-amount  { width: 10.8%; }
+        body.hide-weight .col-rate    { width: 9.9%; }
+        body.hide-weight .col-amount  { width: 12.3%; }
     </style>
 </head>
 <body>
