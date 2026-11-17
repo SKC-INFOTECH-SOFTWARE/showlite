@@ -81,6 +81,7 @@
   "billing_terms_master.php": "Master ❯ Billing Terms For Work Order",
   "bill_header_master.php": "Master ❯ Billing Header",
   "bill_footer_master.php": "Master ❯ Billing Top/Footer",
+  "bill_advance_master.php": "Master ❯ Billing Advance",
   "bill_tax_master.php": "Master ❯ Billing Tax",
 
 
