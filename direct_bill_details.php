@@ -222,12 +222,12 @@ if ($edit_mode && isset($_POST['submit'])) {
     <style>
         body { margin: 0; }
         table { width: 100%; border-collapse: collapse; border: 1px solid #9da0a3; }
-        td { border: 1px solid #9da0a3 !important; text-align: left; font-size: 14px !important; vertical-align: middle; }
-        th { border: 1px solid #9da0a3 !important; text-align: center; font-size: 14px !important; background-color: #507596 !important; color: white !important; }
+        td { border: 1px solid #9da0a3 !important; text-align: left; font-size: 15px !important; vertical-align: middle; }
+        th { border: 1px solid #9da0a3 !important; text-align: center; font-size: 15px !important; background-color: #507596 !important; color: white !important; }
         tbody tr:nth-child(even) { background-color: rgba(0, 0, 0, 0.05) !important; }
         tbody tr:hover { background-color: rgba(0, 0, 0, 0.1) !important; }
         .grand-total { font-weight: bold !important; background-color: #507596 !important; color: white !important; }
-        button:not(.swal2-styled):not(.action-btn):not(.btn-close) { font-size: 14px !important; padding: 1px 3px !important; margin: 0 !important; border: none !important; cursor: pointer !important; border-radius: 2px !important; }
+        button:not(.swal2-styled):not(.action-btn):not(.btn-close) { font-size: 15px !important; padding: 1px 3px !important; margin: 0 !important; border: none !important; cursor: pointer !important; border-radius: 2px !important; }
         .btn-add { background-color: rgb(0, 185, 62) !important; color: white !important; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important; }
         .btn-add:hover { background-color: rgb(2, 126, 53) !important; color: white !important; }
         #workDetailsTable thead th:last-child { padding: 0 !important; }
@@ -243,9 +243,9 @@ if ($edit_mode && isset($_POST['submit'])) {
         .btn-remove { background-color: transparent !important; color: #c82333 !important; box-shadow: none !important; }
         .btn-remove:hover { background-color: rgba(200, 35, 51, 0.1) !important; color: #8f1420 !important; }
         /* ---------- Additional Charges / Discount rows, same as direct_bill_entry.php ---------- */
-        .btn-charges.action-btn { background-color: #6f42c1 !important; color: white !important; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important; padding: 8px 18px !important; font-size: 14px !important; }
+        .btn-charges.action-btn { background-color: #6f42c1 !important; color: white !important; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important; padding: 8px 18px !important; font-size: 15px !important; }
         .btn-charges.action-btn:hover { background-color: #5a349c !important; color: white !important; }
-        .btn-discount.action-btn { background-color: #c82333 !important; color: white !important; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important; padding: 8px 18px !important; font-size: 14px !important; }
+        .btn-discount.action-btn { background-color: #c82333 !important; color: white !important; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important; padding: 8px 18px !important; font-size: 15px !important; }
         .btn-discount.action-btn:hover { background-color: #a51c2a !important; color: white !important; }
         #workDetailsTable tbody tr.additional-charge-row td:last-child,
         #workDetailsTable tbody tr.discount-row td:last-child { text-align: center !important; }
@@ -254,17 +254,17 @@ if ($edit_mode && isset($_POST['submit'])) {
             background-color: #eef1f4 !important; text-align: center !important; color: #8a8f96 !important; font-size: 12px !important; font-style: italic !important;
         }
         #workDetailsTable tr.additional-charge-row td.ac-label-cell,
-        #workDetailsTable tr.discount-row td.ac-label-cell { text-align: center !important; font-weight: 700 !important; font-size: 13px !important; }
+        #workDetailsTable tr.discount-row td.ac-label-cell { text-align: center !important; font-weight: 700 !important; font-size: 14px !important; }
         #workDetailsTable tr.additional-charge-row td.ac-label-cell { background-color: #f1eafc !important; color: #6f42c1 !important; }
         #workDetailsTable tr.discount-row td.ac-label-cell { background-color: #fceaec !important; color: #c82333 !important; }
         #workDetailsTable tr.additional-charge-row .charge_description,
         #workDetailsTable tr.discount-row .charge_description { background-color: #fff !important; text-align: left !important; }
         #workDetailsTable tr.additional-charge-row .value,
         #workDetailsTable tr.discount-row .charge_value { background-color: #fff !important; }
-        .form-control, .form-select { font-size: 14px !important; padding: 5px !important; }
+        .form-control, .form-select { font-size: 15px !important; padding: 5px !important; }
         .card-body { padding: 5px !important; }
         .app-content { padding: 5px !important; }
-        .form-label { font-size: 14px !important; margin-bottom: 1px !important; font-weight: 700 !important; }
+        .form-label { font-size: 15px !important; margin-bottom: 1px !important; font-weight: 700 !important; }
         .mb-2 { margin-bottom: 5px !important; }
         h5 { font-size: 16px !important; margin: 5px 0 !important; font-weight: 600 !important; }
         .btn-success { background-color: rgb(0, 185, 62) !important; color: white !important; padding: 5px 10px !important; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important; }
@@ -305,18 +305,18 @@ if ($edit_mode && isset($_POST['submit'])) {
 
         /* Header info table (Bill No / Date / Client / Site / Direct Order), matches wo_bill_entry.php pattern */
         .header-info-table td { padding: 4px 8px !important; vertical-align: middle !important; }
-        .header-info-table .label-cell { background-color: #f1f3f5 !important; font-weight: 700; font-size: 13px !important; white-space: nowrap; }
+        .header-info-table .label-cell { background-color: #f1f3f5 !important; font-weight: 700; font-size: 14px !important; white-space: nowrap; }
 
         /* Taxable Value/GST/This Bill Value summary table, matches wo_bill_entry.php pattern */
-        .value-summary-table .value-label { font-size: 14px !important; font-weight: 600 !important; text-align: right !important; padding: 5px 10px !important; }
+        .value-summary-table .value-label { font-size: 15px !important; font-weight: 600 !important; text-align: right !important; padding: 5px 10px !important; }
         .value-summary-table .value-cell { padding: 3px !important; }
-        .value-summary-table .value-cell input { width: 100% !important; font-size: 14px !important; font-weight: 700 !important; text-align: right !important; padding: 4px 8px !important; }
+        .value-summary-table .value-cell input { width: 100% !important; font-size: 15px !important; font-weight: 700 !important; text-align: right !important; padding: 4px 8px !important; }
         .value-summary-table tr.grand-total td.value-label { background-color: #507596 !important; color: #ffffff !important; }
         .value-summary-table tr.grand-total td.value-cell input { background-color: #fff !important; color: #000 !important; }
         .value-summary-table tr:not(.grand-total) td.value-label { color: #212529 !important; background-color: #fff !important; }
 
         /* Main action buttons (Add Row / Submit / Reset), matches wo_bill_entry.php pattern */
-        .action-btn { font-size: 14px !important; padding: 8px 18px !important; border: none !important; border-radius: 5px !important; cursor: pointer !important; display: inline-flex !important; align-items: center !important; gap: 8px !important; }
+        .action-btn { font-size: 15px !important; padding: 8px 18px !important; border: none !important; border-radius: 5px !important; cursor: pointer !important; display: inline-flex !important; align-items: center !important; gap: 8px !important; }
 
         /* ---------- Item table + summary table: one shared column grid ---------- */
         /* Both tables use a fixed layout with the same column widths, and every number input in the
@@ -341,6 +341,7 @@ if ($edit_mode && isset($_POST['submit'])) {
         #dynamicRows td input.unit_rate,
         #dynamicRows td input.quantity,
         #dynamicRows td input.value,
+        #dynamicRows td input.value-show,
         #dynamicRows td input.charge_value,
         .value-summary-table .value-cell input { text-align: right !important; }
         .value-summary-table .value-cell { padding: 3px !important; }
@@ -348,7 +349,7 @@ if ($edit_mode && isset($_POST['submit'])) {
 
         /* GST switch: CGST + SGST  <->  IGST */
         .gst-switch-wrap { display: inline-flex; align-items: center; gap: 10px; }
-        .gst-switch-wrap .gst-opt { font-size: 13px; font-weight: 600; color: #8a8f96; }
+        .gst-switch-wrap .gst-opt { font-size: 14px; font-weight: 600; color: #8a8f96; }
         .gst-switch-wrap .gst-opt.active { color: #507596; font-weight: 700; }
         .gst-switch-wrap .form-switch { padding: 0 !important; margin: 0 !important; min-height: 0; display: inline-flex; }
         .gst-switch-wrap .form-check-input { float: none !important; margin: 0 !important; width: 2.6em; height: 1.3em; cursor: pointer; }
@@ -367,13 +368,13 @@ if ($edit_mode && isset($_POST['submit'])) {
         #challanModal .modal-body { padding: 18px 20px !important; background-color: #fbfcfd !important; }
         #challanModal .modal-footer { padding: 12px 20px !important; background-color: #fbfcfd !important; border-top: 1px solid #e9ecef !important; }
         #challanModal .header-info-table { width: 100%; border: 1px solid #9da0a3 !important; table-layout: fixed; }
-        #challanModal .header-info-table td { border: 1px solid #9da0a3 !important; padding: 5px 8px !important; font-size: 14px !important; }
-        #challanModal .header-info-table td.label-cell { background-color: #f1f3f5 !important; font-weight: 700; font-size: 13px !important; }
+        #challanModal .header-info-table td { border: 1px solid #9da0a3 !important; padding: 5px 8px !important; font-size: 15px !important; }
+        #challanModal .header-info-table td.label-cell { background-color: #f1f3f5 !important; font-weight: 700; font-size: 14px !important; }
         #challanModal .header-info-table td.dc-value { background-color: #ffffff !important; font-weight: 600; }
         #challanModal .dc-hint { font-size: 12px; color: #6c757d; margin: 6px 0 0 0; }
-        #challanModal .dc-section-title { font-size: 13px; font-weight: 700; color: #507596; margin: 14px 0 6px 0; text-transform: uppercase; letter-spacing: .03em; }
+        #challanModal .dc-section-title { font-size: 14px; font-weight: 700; color: #507596; margin: 14px 0 6px 0; text-transform: uppercase; letter-spacing: .03em; }
         #challanDetailsTable { width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; border: 1px solid #9da0a3 !important; }
-        #challanDetailsTable th, #challanDetailsTable td { border: 1px solid #9da0a3 !important; padding: 6px 8px !important; font-size: 13px !important; vertical-align: middle; overflow-wrap: anywhere; }
+        #challanDetailsTable th, #challanDetailsTable td { border: 1px solid #9da0a3 !important; padding: 6px 8px !important; font-size: 14px !important; vertical-align: middle; overflow-wrap: anywhere; }
         #challanDetailsTable thead th { background-color: #507596 !important; color: #ffffff !important; text-align: center; }
         #challanDetailsTable th.text-end, #challanDetailsTable td.text-end { text-align: right !important; }
         #challanDetailsTable th.text-start, #challanDetailsTable td.text-start { text-align: left !important; }
@@ -384,12 +385,12 @@ if ($edit_mode && isset($_POST['submit'])) {
         #challanDetailsTable .btn-remove { border: none !important; background: transparent !important; color: #dc3545 !important; cursor: pointer !important; }
         #challanDetailsTable .empty-row td { text-align: center !important; color: #6c757d; font-style: italic; padding: 18px 8px !important; }
         #challanDetailsTable tfoot td { background-color: #507596 !important; color: #ffffff !important; }
-        #challanDetailsTable tfoot td.value-label { text-align: right !important; font-size: 14px !important; font-weight: 700; }
+        #challanDetailsTable tfoot td.value-label { text-align: right !important; font-size: 15px !important; font-weight: 700; }
         #challanDetailsTable tfoot td input { background-color: #ffffff !important; color: #000 !important; padding: 4px 8px !important; border: 1px solid #9da0a3 !important; border-radius: 3px !important; text-align: right !important; font-weight: 700 !important; width: 100% !important; box-sizing: border-box; }
 
         /* Connected challans card (direct_bill_details.php) */
         #connectedChallansTable { width: 100%; table-layout: fixed; border-collapse: collapse; border: 1px solid #9da0a3; }
-        #connectedChallansTable th, #connectedChallansTable td { border: 1px solid #9da0a3 !important; padding: 6px 8px !important; font-size: 14px !important; overflow-wrap: anywhere; }
+        #connectedChallansTable th, #connectedChallansTable td { border: 1px solid #9da0a3 !important; padding: 6px 8px !important; font-size: 15px !important; overflow-wrap: anywhere; }
         #connectedChallansTable thead th { background-color: #507596 !important; color: #fff !important; text-align: center; }
         #connectedChallansTable tfoot td { background-color: #507596 !important; color: #fff !important; font-weight: 700; }
 
@@ -403,6 +404,10 @@ if ($edit_mode && isset($_POST['submit'])) {
         body.wo-full-screen .app-header {
             margin-left: 0 !important;
         }
+        /* This Challan (Sets): row numbers and the Total share one right edge (8px cell + 1px border + 8px padding) */
+        #connectedChallansTable td.text-end, #connectedChallansTable tfoot td:last-child { padding-right: 17px !important; }
+        #challanDetailsTable input.this_challan { padding: 0 9px 0 0 !important; }
+        #dynamicRows td input.value-show { background-color: #fff !important; color: #212529 !important; }
     </style>
     <script src="./includes/common.js"></script>
 </head>
@@ -429,7 +434,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                                             <tbody>
                                                 <tr>
                                                     <td class="label-cell" style="width:9%;">Bill No <span class="text-danger">*</span></td>
-                                                    <td style="width:16%;"><input style="font-size: 14px !important;" type="text" class="form-control form-control-sm" id="bill_no" name="bill_no" value="<?php echo htmlspecialchars($auto_bill_no); ?>" autocomplete="off" <?php echo $view_mode ? 'readonly' : 'required'; ?>></td>
+                                                    <td style="width:16%;"><input style="font-size: 15px !important;" type="text" class="form-control form-control-sm" id="bill_no" name="bill_no" value="<?php echo htmlspecialchars($auto_bill_no); ?>" autocomplete="off" <?php echo $view_mode ? 'readonly' : 'required'; ?>></td>
                                                     <td class="label-cell" style="width:9%;">Client <span class="text-danger">*</span></td>
                                                     <td style="width:22%;">
                                                         <select class="form-select form-select-sm" id="client_id" name="client_id" <?php echo $view_mode ? 'disabled' : 'required'; ?>>
@@ -465,7 +470,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Bill Date <span class="text-danger">*</span></td>
-                                                    <td><input style="font-size: 14px !important;" type="date" class="form-control form-control-sm text-start" id="bill_date" name="bill_date" value="<?php echo htmlspecialchars($bill_entry_data['bill_date'] ?? ''); ?>" <?php echo $view_mode ? 'readonly' : 'required'; ?>></td>
+                                                    <td><input style="font-size: 15px !important;" type="date" class="form-control form-control-sm text-start" id="bill_date" name="bill_date" value="<?php echo htmlspecialchars($bill_entry_data['bill_date'] ?? ''); ?>" <?php echo $view_mode ? 'readonly' : 'required'; ?>></td>
                                                     <td class="label-cell">Site <span class="text-danger">*</span></td>
                                                     <td>
                                                         <select class="form-select form-select-sm" id="site_id" name="site_id" <?php echo $view_mode ? 'disabled' : 'required'; ?>>
@@ -488,9 +493,9 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Bill Through <span class="text-danger">*</span></td>
-                                                    <td><input style="font-size: 14px !important;" type="text" class="form-control form-control-sm" id="bill_through" name="bill_through" value="DIRECT" readonly></td>
+                                                    <td><input style="font-size: 15px !important;" type="text" class="form-control form-control-sm" id="bill_through" name="bill_through" value="DIRECT" readonly></td>
                                                     <td class="label-cell">Direct Order No. <span class="text-danger">*</span></td>
-                                                    <td><input style="font-size: 14px !important;" type="text" class="form-control form-control-sm" id="direct_order_no" name="direct_order_no" value="<?php echo htmlspecialchars($bill_entry_data['direct_order_no'] ?? ''); ?>" autocomplete="off" <?php echo $view_mode ? 'readonly' : 'required'; ?>></td>
+                                                    <td><input style="font-size: 15px !important;" type="text" class="form-control form-control-sm" id="direct_order_no" name="direct_order_no" value="<?php echo htmlspecialchars($bill_entry_data['direct_order_no'] ?? ''); ?>" autocomplete="off" <?php echo $view_mode ? 'readonly' : 'required'; ?>></td>
                                                     <td colspan="2">
                                                         <button type="button" id="direct_challan_btn" class="btn btn-primary action-btn w-100 justify-content-center"><i class="fa-solid fa-truck"></i> DIRECT CHALLAN <span class="badge bg-light text-dark" id="dc_count"><?php echo count($challan_data); ?></span></button>
                                                     </td>
@@ -539,16 +544,16 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                                 <input type="hidden" class="width" name="width[]" value="0">
                                                                 <input type="hidden" class="height" name="height[]" value="0">
                                                             </td>
-                                                            <td><textarea style="width: 100% !important; font-size:14px !important;" class="description charge_description" name="description[]" rows="1" placeholder="<?php echo $is_discount ? 'Enter discount description' : 'Enter charge description'; ?>" <?php echo $view_mode ? 'readonly' : 'required'; ?>><?php echo htmlspecialchars($detail['description']); ?></textarea></td>
+                                                            <td><textarea style="width: 100% !important; font-size:15px !important;" class="description charge_description" name="description[]" rows="1" placeholder="<?php echo $is_discount ? 'Enter discount description' : 'Enter charge description'; ?>" <?php echo $view_mode ? 'readonly' : 'required'; ?>><?php echo htmlspecialchars($detail['description']); ?></textarea></td>
                                                             <td colspan="2" class="ac-merged-cell">n/a
                                                                 <input type="hidden" class="unit_rate" name="unit_rate[]" value="0">
                                                                 <input type="hidden" class="quantity" name="quantity[]" value="1">
                                                             </td>
                                                             <?php if ($is_discount): ?>
-                                                                <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" step="0.01" class="charge_value" placeholder="Amount" value="<?php echo number_format(abs($row_value), 2, '.', ''); ?>" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>>
+                                                                <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" step="0.01" class="charge_value" placeholder="Amount" value="<?php echo $view_mode ? number_format(round(abs($row_value)), 0, '.', '') : number_format(abs($row_value), 2, '.', ''); ?>" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>>
                                                                     <input type="hidden" class="value" name="value[]" value="<?php echo number_format(-abs($row_value), 2, '.', ''); ?>"></td>
                                                             <?php else: ?>
-                                                                <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" step="0.01" class="value" name="value[]" placeholder="Amount" value="<?php echo number_format(abs($row_value), 2, '.', ''); ?>" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>></td>
+                                                                <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" step="0.01" class="value" name="value[]" placeholder="Amount" value="<?php echo $view_mode ? number_format(round(abs($row_value)), 0, '.', '') : number_format(abs($row_value), 2, '.', ''); ?>" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>></td>
                                                             <?php endif; ?>
                                                             <td class="text-center">
                                                                 <input type="hidden" class="row_type" name="row_type[]" value="<?php echo $row_type; ?>">
@@ -558,13 +563,13 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                         <?php else: ?>
                                                         <tr class="dynamic-row item-row">
                                                             <td class="row-number text-center"><?php echo $index + 1; ?></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important;" class="width" name="width[]" value="<?php echo htmlspecialchars(((string)$detail['width'] === '0') ? '' : $detail['width']); ?>" maxlength="20" autocomplete="off" <?php echo $view_mode ? 'readonly' : ''; ?>></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important;" class="width" name="width[]" value="<?php echo htmlspecialchars(((string)$detail['width'] === '0') ? '' : $detail['width']); ?>" maxlength="20" autocomplete="off" <?php echo $view_mode ? 'readonly' : ''; ?>></td>
                                                             <td class="text-center">X</td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important;" class="height" name="height[]" value="<?php echo htmlspecialchars(((string)$detail['height'] === '0') ? '' : $detail['height']); ?>" maxlength="20" autocomplete="off" <?php echo $view_mode ? 'readonly' : ''; ?>></td>
-                                                            <td><textarea style="width: 100% !important; font-size:14px !important;" class="description" name="description[]" rows="1" <?php echo $view_mode ? 'readonly' : ''; ?>><?php echo htmlspecialchars($detail['description']); ?></textarea></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" step="0.01" class="unit_rate" name="unit_rate[]" value="<?php echo htmlspecialchars($detail['unit_rate']); ?>" maxlength="10" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" class="quantity" name="quantity[]" value="<?php echo htmlspecialchars($detail['quantity']); ?>" maxlength="10" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" step="0.01" class="value" name="value[]" value="<?php echo htmlspecialchars($detail['value']); ?>" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important;" class="height" name="height[]" value="<?php echo htmlspecialchars(((string)$detail['height'] === '0') ? '' : $detail['height']); ?>" maxlength="20" autocomplete="off" <?php echo $view_mode ? 'readonly' : ''; ?>></td>
+                                                            <td><textarea style="width: 100% !important; font-size:15px !important;" class="description" name="description[]" rows="1" <?php echo $view_mode ? 'readonly' : ''; ?>><?php echo htmlspecialchars($detail['description']); ?></textarea></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" step="0.01" class="unit_rate" name="unit_rate[]" value="<?php echo htmlspecialchars($detail['unit_rate']); ?>" maxlength="10" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="quantity" name="quantity[]" value="<?php echo htmlspecialchars($detail['quantity']); ?>" maxlength="10" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo number_format(round((float)$detail['value']), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo htmlspecialchars($detail['value']); ?>"></td>
                                                             <td class="text-center">
                                                                 <input type="hidden" class="row_type" name="row_type[]" value="ITEM">
                                                                 <?php if ($edit_mode): ?><button type="button" class="btn-remove" title="Remove row"><i class="fa-regular fa-trash-can"></i></button><?php endif; ?>
@@ -590,7 +595,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                                             <tbody>
                                                 <tr class="grand-total">
                                                     <td colspan="7" class="value-label">Taxable Value for GST</td>
-                                                    <td class="value-cell"><input type="text" id="taxable_value_for_gst" name="taxable_value_for_gst" value="<?php echo number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0), 2, '.', ''); ?>" readonly></td>
+                                                    <td class="value-cell"><input type="text" id="taxable_value_for_gst_show" value="<?php echo number_format(round((float)(number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0), 2, '.', ''))), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="taxable_value_for_gst" name="taxable_value_for_gst" value="<?php echo number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0), 2, '.', ''); ?>"></td>
                                                     <td></td>
                                                 </tr>
                                                 <?php
@@ -623,29 +628,29 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                 </tr>
                                                 <tr id="cgst_row" style="display: <?php echo $cgst ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="7" class="value-label"><?php echo htmlspecialchars($cgst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="cgst_value" name="cgst_value" value="<?php echo number_format((float)($bill_entry_data['cgst_value'] ?? 0), 2, '.', ''); ?>" readonly></td>
+                                                    <td class="value-cell"><input type="text" id="cgst_value_show" value="<?php echo number_format(round((float)(number_format((float)($bill_entry_data['cgst_value'] ?? 0), 2, '.', ''))), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="cgst_value" name="cgst_value" value="<?php echo number_format((float)($bill_entry_data['cgst_value'] ?? 0), 2, '.', ''); ?>"></td>
                                                     <td></td>
                                                 </tr>
                                                 <tr id="sgst_row" style="display: <?php echo $sgst ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="7" class="value-label"><?php echo htmlspecialchars($sgst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="sgst_value" name="sgst_value" value="<?php echo number_format((float)($bill_entry_data['sgst_value'] ?? 0), 2, '.', ''); ?>" readonly></td>
+                                                    <td class="value-cell"><input type="text" id="sgst_value_show" value="<?php echo number_format(round((float)(number_format((float)($bill_entry_data['sgst_value'] ?? 0), 2, '.', ''))), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="sgst_value" name="sgst_value" value="<?php echo number_format((float)($bill_entry_data['sgst_value'] ?? 0), 2, '.', ''); ?>"></td>
                                                     <td></td>
                                                 </tr>
                                                 <tr id="igst_row" style="display: <?php echo $igst ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="7" class="value-label"><?php echo htmlspecialchars($igst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="igst_value" name="igst_value" value="<?php echo number_format((float)($bill_entry_data['igst_value'] ?? 0), 2, '.', ''); ?>" readonly></td>
+                                                    <td class="value-cell"><input type="text" id="igst_value_show" value="<?php echo number_format(round((float)(number_format((float)($bill_entry_data['igst_value'] ?? 0), 2, '.', ''))), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="igst_value" name="igst_value" value="<?php echo number_format((float)($bill_entry_data['igst_value'] ?? 0), 2, '.', ''); ?>"></td>
                                                     <td></td>
                                                 </tr>
                                                 <tr id="utgst_row" style="display: <?php echo $utgst ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="7" class="value-label"><?php echo htmlspecialchars($utgst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="utgst_value" name="utgst_value" value="<?php echo number_format((float)($bill_entry_data['utgst_value'] ?? 0), 2, '.', ''); ?>" readonly></td>
+                                                    <td class="value-cell"><input type="text" id="utgst_value_show" value="<?php echo number_format(round((float)(number_format((float)($bill_entry_data['utgst_value'] ?? 0), 2, '.', ''))), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="utgst_value" name="utgst_value" value="<?php echo number_format((float)($bill_entry_data['utgst_value'] ?? 0), 2, '.', ''); ?>"></td>
                                                     <td></td>
                                                 </tr>
                                             </tbody>
                                             <tfoot>
                                                 <tr class="grand-total">
                                                     <td colspan="7" class="value-label">This Bill Value</td>
-                                                    <td class="value-cell"><input type="text" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0) + ($gst_inter_initial ? (float)($bill_entry_data['igst_value'] ?? 0) : (float)($bill_entry_data['cgst_value'] ?? 0) + (float)($bill_entry_data['sgst_value'] ?? 0) + (float)($bill_entry_data['utgst_value'] ?? 0)), 2, '.', ''); ?>" readonly></td>
+                                                    <td class="value-cell"><input type="text" id="this_bill_value_show" value="<?php echo number_format(round((float)(number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0) + ($gst_inter_initial ? (float)($bill_entry_data['igst_value'] ?? 0) : (float)($bill_entry_data['cgst_value'] ?? 0) + (float)($bill_entry_data['sgst_value'] ?? 0) + (float)($bill_entry_data['utgst_value'] ?? 0)), 2, '.', ''))), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0) + ($gst_inter_initial ? (float)($bill_entry_data['igst_value'] ?? 0) : (float)($bill_entry_data['cgst_value'] ?? 0) + (float)($bill_entry_data['sgst_value'] ?? 0) + (float)($bill_entry_data['utgst_value'] ?? 0)), 2, '.', ''); ?>"></td>
                                                     <td></td>
                                                 </tr>
                                             </tfoot>
@@ -1079,9 +1084,9 @@ if ($edit_mode && isset($_POST['submit'])) {
                     var label = isDiscount ? 'DISCOUNT' : 'ADDITIONAL CHARGE';
                     var placeholder = isDiscount ? 'Enter discount description' : 'Enter charge description';
                     var valueCell = isDiscount
-                        ? '<td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" step="0.01" class="charge_value" placeholder="Amount" oninput="check_decimal(this);" required>' +
+                        ? '<td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" step="0.01" class="charge_value" placeholder="Amount" oninput="check_decimal(this);" required>' +
                             '<input type="hidden" class="value" name="value[]" value="0"></td>'
-                        : '<td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" step="0.01" class="value" name="value[]" placeholder="Amount" oninput="check_decimal(this);" required></td>';
+                        : '<td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" step="0.01" class="value" name="value[]" placeholder="Amount" oninput="check_decimal(this);" required></td>';
                     return '' +
                         '<tr class="dynamic-row ' + rowClass + '">' +
                             '<td class="row-number text-center"></td>' +
@@ -1089,7 +1094,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                                 '<input type="hidden" class="width" name="width[]" value="0">' +
                                 '<input type="hidden" class="height" name="height[]" value="0">' +
                             '</td>' +
-                            '<td><textarea style="width: 100% !important; font-size:14px !important;" class="description charge_description" name="description[]" rows="1" placeholder="' + placeholder + '" required></textarea></td>' +
+                            '<td><textarea style="width: 100% !important; font-size:15px !important;" class="description charge_description" name="description[]" rows="1" placeholder="' + placeholder + '" required></textarea></td>' +
                             '<td colspan="2" class="ac-merged-cell">n/a' +
                                 '<input type="hidden" class="unit_rate" name="unit_rate[]" value="0">' +
                                 '<input type="hidden" class="quantity" name="quantity[]" value="1">' +
@@ -1185,7 +1190,19 @@ if ($edit_mode && isset($_POST['submit'])) {
                 });
             }
 
+            // Totals show whole rupees; the exact amounts stay in the hidden fields that are saved.
+            function syncTotalDisplays() {
+                ['taxable_value_for_gst', 'cgst_value', 'sgst_value', 'igst_value', 'utgst_value', 'this_bill_value'].forEach(function(id) {
+                    var v = parseFloat($('#' + id).val()) || 0;
+                    $('#' + id + '_show').val(String(Math.sign(v) * Math.round(Math.abs(v))));
+                });
+            }
+
             function updateTotals() {
+                $('.dynamic-row.item-row').each(function() {
+                    var v = parseFloat($(this).find('input.value').val()) || 0;
+                    $(this).find('input.value-show').val($(this).find('input.value').val() === '' ? '' : String(Math.sign(v) * Math.round(Math.abs(v))));
+                });
                 var taxable_value = 0;
                 $('.dynamic-row').each(function() {
                     var value = parseFloat($(this).find('.value').val()) || 0;
@@ -1213,6 +1230,7 @@ if ($edit_mode && isset($_POST['submit'])) {
 
                 var this_bill_value = taxable_value + cgst_value + sgst_value + igst_value + utgst_value;
                 $('#this_bill_value').val(this_bill_value.toFixed(2));
+                syncTotalDisplays();
             }
 
             function updateChallanTotal() {

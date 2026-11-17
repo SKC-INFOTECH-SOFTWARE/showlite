@@ -591,7 +591,15 @@ if (isset($_POST['submit'])) {
         /* charge / discount descriptions are plain text: they open nothing */
         #dynamicRows tr.additional-charge-row td textarea.description,
         #dynamicRows tr.discount-row td textarea.description { color: #212529 !important; cursor: default !important; font-weight: 400 !important; }
-        #dynamicRows td input.value-show, #dynamicRows td input.quantity { border: none !important; background: transparent !important; }
+        #dynamicRows td input.quantity { border: none !important; background: transparent !important; }
+        /* VALUE column: the rows and the totals below share one box (3px cell padding + 1px border + 8px padding),
+           so every number ends at the same distance from the right edge. */
+        #workDetailsTable td:last-child { padding: 3px !important; }
+        #dynamicRows td input.value-show, .value-summary-table .value-cell input {
+            box-sizing: border-box !important; width: 100% !important; text-align: right !important;
+            padding: 4px 8px !important; border: 1px solid #9da0a3 !important;
+        }
+        #dynamicRows td input.value-show { border-color: transparent !important; background: transparent !important; }
 
         /* Description column textarea in the summary rows table: kill the default UA
            textarea padding/border/margin so it sits flush inside its td, matching the
@@ -1237,7 +1245,7 @@ if (isset($_POST['submit'])) {
                                             <tbody>
                                                 <tr class="grand-total">
                                                     <td colspan="3" class="value-label">Taxable Value for GST</td>
-                                                    <td class="value-cell"><input type="text" id="taxable_value_for_gst" name="taxable_value_for_gst" value="<?php echo $bill_entry['taxable_value_for_gst'] ?? 0; ?>" readonly></td>
+                                                    <td class="value-cell"><input type="text" id="taxable_value_for_gst_show" value="<?php echo number_format(round((float)($bill_entry['taxable_value_for_gst'] ?? 0)), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="taxable_value_for_gst" name="taxable_value_for_gst" value="<?php echo $bill_entry['taxable_value_for_gst'] ?? 0; ?>"></td>
                                                 </tr>
                                                 <?php
                                                 $sql_bill_tax = "SELECT bill_header_tax_id, cgst, cgst_desc, sgst, sgst_desc, igst, igst_desc, utgst, utgst_desc FROM bill_header_tax_master WHERE is_active=1";
@@ -1258,21 +1266,21 @@ if (isset($_POST['submit'])) {
                                                 ?>
                                                 <tr id="cgst_row" style="display: <?php echo ($cgst !== null && $is_intra) ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="3" class="value-label"><?php echo htmlspecialchars($cgst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="cgst_value" name="cgst_value" value="<?php echo $bill_entry['cgst_value'] ?? 0; ?>" readonly></td>
+                                                    <td class="value-cell"><input type="text" id="cgst_value_show" value="<?php echo number_format(round((float)($bill_entry['cgst_value'] ?? 0)), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="cgst_value" name="cgst_value" value="<?php echo $bill_entry['cgst_value'] ?? 0; ?>"></td>
                                                 </tr>
                                                 <tr id="sgst_row" style="display: <?php echo ($sgst !== null && $is_intra) ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="3" class="value-label"><?php echo htmlspecialchars($sgst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="sgst_value" name="sgst_value" value="<?php echo $bill_entry['sgst_value'] ?? 0; ?>" readonly></td>
+                                                    <td class="value-cell"><input type="text" id="sgst_value_show" value="<?php echo number_format(round((float)($bill_entry['sgst_value'] ?? 0)), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="sgst_value" name="sgst_value" value="<?php echo $bill_entry['sgst_value'] ?? 0; ?>"></td>
                                                 </tr>
                                                 <tr id="igst_row" style="display: <?php echo !$is_intra ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="3" class="value-label"><?php echo htmlspecialchars($igst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="igst_value" name="igst_value" value="<?php echo $bill_entry['igst_value'] ?? 0; ?>" readonly></td>
+                                                    <td class="value-cell"><input type="text" id="igst_value_show" value="<?php echo number_format(round((float)($bill_entry['igst_value'] ?? 0)), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="igst_value" name="igst_value" value="<?php echo $bill_entry['igst_value'] ?? 0; ?>"></td>
                                                 </tr>
                                             </tbody>
                                             <tfoot>
                                                 <tr class="grand-total">
                                                     <td colspan="3" class="value-label">This Bill Value</td>
-                                                    <td class="value-cell"><input type="text" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0)), 2, '.', ''); ?>" readonly></td>
+                                                    <td class="value-cell"><input type="text" id="this_bill_value_show" value="<?php echo number_format(round((float)(number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0)), 2, '.', ''))), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0)), 2, '.', ''); ?>"></td>
                                                 </tr>
                                                 <tr class="advance-row">
                                                     <td colspan="3" class="value-label"><input type="text" id="advance_description" name="advance_description" maxlength="255" placeholder="Advance description" autocomplete="off" value="<?php echo htmlspecialchars($bill_entry['advance_description'] ?? ''); ?>" ></td>
@@ -1716,6 +1724,13 @@ if (isset($_POST['submit'])) {
             });
 
             // VALUE (Rs.) column shows whole rupees; the exact amount stays in the hidden .value field.
+            function syncTotalDisplays() {
+                ['taxable_value_for_gst', 'cgst_value', 'sgst_value', 'igst_value', 'this_bill_value'].forEach(function(id) {
+                    var v = parseFloat($('#' + id).val()) || 0;
+                    $('#' + id + '_show').val(String(Math.sign(v) * Math.round(Math.abs(v))));
+                });
+            }
+
             function syncValueDisplays() {
                 $('.dynamic-row').each(function() {
                     var v = parseFloat($(this).find('input.value').val()) || 0;
@@ -1752,6 +1767,7 @@ if (isset($_POST['submit'])) {
 
                 var this_bill_value = taxable_value + cgst_value + sgst_value + igst_value;
                 $('#this_bill_value').val(this_bill_value.toFixed(2));
+                syncTotalDisplays();
 
                 toggleSubmitButton();
             }
