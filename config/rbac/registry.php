@@ -365,6 +365,9 @@ $modules = [
     'master_bill_footer' => ['label' => 'Billing Top/Footer', 'group' => 'masters', 'section' => 'Billing Master', 'actions' => ['view', 'add', 'edit'], 'pages' => [
         'bill_footer_master.php' => ['type' => 'master', 'id_field' => 'bill_footer_id'],
     ]],
+    'master_bill_advance' => ['label' => 'Billing Advance Master', 'group' => 'masters', 'section' => 'Billing Master', 'actions' => $CRUD, 'pages' => [
+        'bill_advance_master.php' => ['type' => 'master', 'id_field' => 'bill_advance_id'],
+    ]],
     'master_bill_tax' => ['label' => 'Billing Tax', 'group' => 'masters', 'section' => 'Billing Master', 'actions' => $CRUD, 'pages' => [
         'bill_tax_master.php' => ['type' => 'master', 'id_field' => 'bill_header_tax_id'],
     ]],

@@ -2,6 +2,7 @@
 include "./config/db.php";
 include "./config/session.php";
 include_once "./config/format_helpers.php";
+include_once "./config/bill_advance.php";
 include "./config/globals.php";
 include "./config/bill_draft.php";
 include "./config/bill_chain.php";
@@ -711,6 +712,31 @@ if (isset($_POST['submit'])) {
             text-align: left !important;
             padding: 4px 8px !important;
         }
+        /* Advance description: pick-or-type box (Select2) styled like the other boxes of this row */
+        .value-summary-table tr.advance-row td.value-label .select2-container { width: 100% !important; }
+        .value-summary-table tr.advance-row td.value-label .select2-container .select2-selection--single {
+            height: 32px !important;
+            border: 1px solid #9da0a3 !important;
+            border-radius: 3px !important;
+            background-color: #fff !important;
+        }
+        .value-summary-table tr.advance-row td.value-label .select2-container .select2-selection__rendered {
+            line-height: 30px !important;
+            padding-left: 8px !important;
+            padding-right: 30px !important;
+            font-size: 15px !important;
+            font-weight: 600 !important;
+            text-align: left !important;
+            color: #212529 !important;
+        }
+        .value-summary-table tr.advance-row td.value-label .select2-container .select2-selection__placeholder { color: #6c757d !important; font-weight: 400 !important; }
+        .value-summary-table tr.advance-row td.value-label .select2-container .select2-selection__arrow { height: 30px !important; }
+        .value-summary-table tr.advance-row td.value-label .select2-container .select2-selection__clear { margin-right: 22px !important; }
+        /* the list that opens under it is attached to <body> */
+        .select2-container--open .select2-results__option { font-size: 15px; }
+        .select2-container--open .select2-search--dropdown .select2-search__field {
+            width: 100% !important; border: 1px solid #9da0a3 !important; border-radius: 3px !important; padding: 4px 8px !important; font-size: 15px !important; box-sizing: border-box !important;
+        }
         .value-summary-table .value-cell {
             padding: 3px !important;
         }
@@ -1286,7 +1312,7 @@ if (isset($_POST['submit'])) {
                                                     <td class="value-cell"><input type="text" id="this_bill_value_show" value="<?php echo inr_format((float)(number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0)), 2, '.', '')), 0); ?>" readonly tabindex="-1"><input type="hidden" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0)), 2, '.', ''); ?>"></td>
                                                 </tr>
                                                 <tr class="advance-row">
-                                                    <td colspan="3" class="value-label"><input type="text" id="advance_description" name="advance_description" maxlength="255" placeholder="Advance description" autocomplete="off" value="<?php echo htmlspecialchars($bill_entry['advance_description'] ?? ''); ?>" ></td>
+                                                    <td colspan="3" class="value-label"><?php echo bill_advance_select_html(bill_advance_options($conn), $bill_entry['advance_description'] ?? ''); ?></td>
                                                     <td class="value-cell"><input type="text" id="advance_amount" name="advance_amount" placeholder="Advance amount" inputmode="decimal" autocomplete="off" oninput="check_decimal(this);" value="<?php $adv_amt = $bill_entry['advance_amount'] ?? ''; echo ($adv_amt === '' || (float)$adv_amt == 0) ? '' : htmlspecialchars($adv_amt); ?>" ></td>
                                                 </tr>
                                             </tfoot>
@@ -1540,6 +1566,7 @@ if (isset($_POST['submit'])) {
     </div>
 
     <?php include "./plugins/footer_links.php"; ?>
+    <script src="./includes/bill_advance_select.js"></script>
     <script>
         $(document).ready(function() {
             setTimeout(function() {
@@ -1580,7 +1607,9 @@ if (isset($_POST['submit'])) {
                 }
                 syncDraftHeader('bill_date', $(this).val());
             });
-            $('#advance_description, #advance_amount').on('input', function() { syncDraftHeader(this.id, $(this).val()); });
+            $('#advance_amount').on('input', function() { syncDraftHeader('advance_amount', $(this).val()); });
+            // Advance description: pick a Billing Advance Master wording or type your own; staged in the draft like the other header fields.
+            initAdvanceSelect($('select#advance_description'), function(value) { syncDraftHeader('advance_description', value); });
             $('#note_line_1, #note_line_2, #note_line_3').on('input', function() {
                 syncDraftHeader(this.id, $(this).val());
             });
