@@ -986,6 +986,11 @@ if (isset($_POST['submit'])) {
         .modal-body > .header-info-table.mt-3 {
             width: calc(100% - 1px) !important;
         }
+        /* Billing Description text (and its value cells) sit right-aligned. */
+        .as-billing-summary-row td#as_billing_term_desc {
+            text-align: right !important;
+            padding-right: 8px !important;
+        }
         /* Billing Description row: the "% of W.O. Value" and "Bill For Value (Rs.)" labels sit right-aligned,
            next to their right-aligned values. */
         .as-billing-summary-row td.label-cell:nth-child(3),
@@ -1409,7 +1414,7 @@ if (isset($_POST['submit'])) {
                         <table class="header-info-table mb-2">
                             <tbody>
                                 <tr>
-                                    <td class="label-cell" style="width:8%;">Bill No</td>
+                                    <td class="label-cell" style="width:8%;">Bill No.</td>
                                     <td class="as-readonly-value" style="width:12%;" id="as_ctx_bill_no">—</td>
                                     <td class="label-cell" style="width:8%;">Client</td>
                                     <td class="as-readonly-value" style="width:20%;" id="as_ctx_client">—</td>

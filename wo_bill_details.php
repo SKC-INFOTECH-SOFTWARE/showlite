@@ -1035,6 +1035,12 @@ if ($edit_mode && isset($_POST['submit'])) {
         .modal-body > .header-info-table.mt-3 {
             width: calc(100% - 1px) !important;
         }
+        /* Billing Description text (and its value cells) sit right-aligned. */
+        .as-billing-summary-row td#modal_billing_term_desc,
+        .as-billing-summary-row td#as_billing_term_desc {
+            text-align: right !important;
+            padding-right: 8px !important;
+        }
         /* Billing Description row: the "% of W.O. Value" and "Bill For Value (Rs.)" labels sit right-aligned,
            next to their right-aligned values. */
         .as-billing-summary-row td.label-cell:nth-child(3),
@@ -1430,7 +1436,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                         <table class="header-info-table mb-2">
                             <tbody>
                                 <tr>
-                                    <td class="label-cell" style="width:8%;">Bill No</td>
+                                    <td class="label-cell" style="width:8%;">Bill No.</td>
                                     <td class="as-readonly-value" style="width:12%;" id="modal_bill_no">—</td>
                                     <td class="label-cell" style="width:8%;">Client</td>
                                     <td class="as-readonly-value" style="width:20%;" id="modal_ctx_client">—</td>
@@ -1513,7 +1519,8 @@ if ($edit_mode && isset($_POST['submit'])) {
                         </table>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary action-btn" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-danger action-btn me-auto js-hidden" id="remove_summary_btn"><i class="fa-regular fa-trash-can"></i> Remove</button>
+                        <button type="button" class="btn btn-secondary action-btn" id="cancel_summary_btn" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i> <span>Close</span></button>
                         <button type="button" class="btn btn-primary action-btn" id="save_summary_btn"><i class="fa-solid fa-floppy-disk"></i> Save</button>
                     </div>
                 </div>
@@ -1536,7 +1543,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                         <table class="header-info-table mb-2">
                             <tbody>
                                 <tr>
-                                    <td class="label-cell" style="width:8%;">Bill No</td>
+                                    <td class="label-cell" style="width:8%;">Bill No.</td>
                                     <td class="as-readonly-value" style="width:12%;" id="as_ctx_bill_no">—</td>
                                     <td class="label-cell" style="width:8%;">Client</td>
                                     <td class="as-readonly-value" style="width:20%;" id="as_ctx_client">—</td>
@@ -1813,18 +1820,99 @@ if ($edit_mode && isset($_POST['submit'])) {
                 $('#modal_narration').prop('readonly', !isPageEditMode);
                 // THIS BILL is never typed: it is worked out from the chosen challans.
                 $('#modal_details_table .this-challan').prop('readonly', true).attr('tabindex', '-1');
-                $('#save_summary_btn').toggleClass('js-hidden', !isPageEditMode);
+                $('#save_summary_btn, #remove_summary_btn').toggleClass('js-hidden', !isPageEditMode);
+                $('#cancel_summary_btn span').text(isPageEditMode ? 'Cancel' : 'Close');
                 $('#modal_billing_term, #modal_challan_no').toggleClass('d-none', isPageEditMode);
                 $('#modal_billing_terms_id, #modal_challan_list').toggleClass('d-none', !isPageEditMode);
             }
 
-            function summaryShowMessage(msg) {
-                $('#modal_sheet_msg').text(msg || '').toggleClass('d-none', !msg);
-                $('#save_summary_btn').prop('disabled', !!msg);
+            // What the sheet looked like when the modal opened; Save is only possible once something differs.
+            var summaryInitial = null;
+            var summaryForceClose = false;
+
+            function summaryIsDirty() {
+                if (!summaryInitial) return false;
+                return String($('#modal_billing_terms_id').val() || '') !== summaryInitial.term
+                    || JSON.stringify(summarySelectedChallans().map(String).sort()) !== JSON.stringify(summaryInitial.ids)
+                    || String($('#modal_narration').val() || '') !== summaryInitial.narration;
             }
 
-            // quantities show with 3 decimals, rates and amounts with 2 (as the saved sheet always did)
-            function sq(n) { return (parseFloat(n) || 0).toFixed(3); }
+            function summaryRefreshSave() {
+                var hasMsg = !$('#modal_sheet_msg').hasClass('d-none');
+                $('#save_summary_btn').prop('disabled', hasMsg || !summaryIsDirty());
+            }
+
+            function summaryShowMessage(msg) {
+                $('#modal_sheet_msg').text(msg || '').toggleClass('d-none', !msg);
+                summaryRefreshSave();
+            }
+
+            $(document).on('input', '#modal_narration', summaryRefreshSave);
+
+            // Cancel / X / backdrop / Esc: ask first when there are unsaved changes.
+            $('#summaryModal').on('hide.bs.modal', function(e) {
+                if (!isPageEditMode || summaryForceClose || !summaryIsDirty()) return;
+                e.preventDefault();
+                Swal.fire({
+                    title: 'Discard changes?',
+                    text: 'This summary sheet has changes that are not saved.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    reverseButtons: true,
+                    confirmButtonText: 'Yes, discard',
+                    confirmButtonColor: '#dc3545',
+                    cancelButtonText: 'Keep editing'
+                }).then(function(result) {
+                    if (result.isConfirmed) {
+                        summaryForceClose = true;
+                        $('#summaryModal').modal('hide');
+                    }
+                });
+            });
+
+            // Remove: takes this whole sheet off the saved bill.
+            $(document).on('click', '#remove_summary_btn', function() {
+                var sheetId = summarySheetId;
+                var label = $('#modal_billing_term_desc').text().trim();
+                Swal.fire({
+                    title: 'Remove this summary sheet?',
+                    html: '<b>' + $('<div>').text(label).html() + '</b><br>It will be removed from this bill and Previous will be recalculated on the work order\'s bills.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    reverseButtons: true,
+                    confirmButtonText: 'Yes, remove',
+                    confirmButtonColor: '#dc3545',
+                    cancelButtonText: 'Cancel'
+                }).then(function(result) {
+                    if (!result.isConfirmed) return;
+                    $.ajax({
+                        url: 'remove_summary_sheet.php',
+                        type: 'POST',
+                        data: JSON.stringify({ bill_summary_id: sheetId }),
+                        contentType: 'application/json',
+                        dataType: 'json',
+                        success: function(response) {
+                            if (!response.success) {
+                                Swal.fire({ icon: 'error', title: 'Could not remove the sheet', text: response.message });
+                                return;
+                            }
+                            summaryForceClose = true;
+                            $('#summaryModal').modal('hide');
+                            $('.dynamic-row[data-bill-summary-id="' + sheetId + '"]').remove();
+                            $('#dynamicRows .dynamic-row').each(function(i) { $(this).find('.row-number').text(i + 1); });
+                            updateTotals();
+                            Swal.fire({ icon: 'success', title: 'Summary sheet removed', timer: 1500, showConfirmButton: false });
+                        },
+                        error: function(xhr, status, error) {
+                            console.log('AJAX Error:', xhr.status, status, error, xhr.responseText);
+                            Swal.fire({ icon: 'error', title: 'Could not remove the sheet', text: 'Please try again.' });
+                        }
+                    });
+                });
+            });
+
+            // quantities, rates and amounts all show with 2 decimals (0.00)
+            function sq(n) { return (parseFloat(n) || 0).toFixed(2); }
             function sm(n) { return (parseFloat(n) || 0).toFixed(2); }
 
             function summaryRenderRows(details) {
@@ -1947,16 +2035,16 @@ if ($edit_mode && isset($_POST['submit'])) {
                         $('#modal_billing_term').text(response.summary.billing_term_description || 'N/A');
                         $('#modal_billing_term_desc').text(response.summary.billing_term_description || 'N/A');
                         $('#modal_narration').val(response.summary.narration || '');
-                        $('#modal_total_ordered').val(response.summary.total_ordered || 0);
-                        $('#modal_total_previous').val(response.summary.total_previous || 0);
-                        $('#modal_total_this_bill').val(response.summary.total_this_bill || 0);
-                        $('#modal_total_qty_all').val(response.summary.total_qty_all || 0);
-                        $('#modal_total_amount_all').val(response.summary.total_amount_all || 0);
-                        $('#modal_wo_value_percentage').text(response.summary.wo_value_percentage || 0);
-                        $('#modal_bill_for_parcentage_value').text(response.summary.bill_for_parcentage_value || 0);
+                        summarySetTotals(response.summary);
 
                         // Populate details table
                         summarySheetId = parseInt(billSummaryId, 10) || 0;
+                        summaryForceClose = false;
+                        summaryInitial = {
+                            term: String(response.summary.billing_terms_id || ''),
+                            ids: (response.summary.challan_ids || []).map(String).sort(),
+                            narration: String(response.summary.narration || '')
+                        };
                         summaryRenderRows(response.details || []);
                         asApplySummaryModalMode();
                         summaryShowMessage('');
@@ -2000,6 +2088,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                             Swal.fire({ icon: 'error', title: 'Failed to update summary', text: response.message });
                             return;
                         }
+                        summaryForceClose = true;
                         $('#summaryModal').modal('hide');
                         // Show the saved sheet (and any Frame & Shutter partner sheet that followed) in the main table.
                         var row = $('.dynamic-row[data-bill-summary-id="' + summarySheetId + '"]');

@@ -201,6 +201,7 @@ $modules = [
         'reset_bill_draft.php'          => ['type' => 'endpoint', 'any' => $bill_draft],
         'sync_bill_draft_header.php'    => ['type' => 'endpoint', 'any' => $bill_draft],
         'update_summary_details.php'    => ['type' => 'endpoint', 'any' => $bill_draft],
+        'remove_summary_sheet.php'      => ['type' => 'endpoint', 'any' => $bill_draft],
         'get_available_billing_terms_for_draft.php' => 'endpoint',
         'get_available_challans_for_draft.php'      => 'endpoint',
         'get_draft_summary.php'                     => 'endpoint',
