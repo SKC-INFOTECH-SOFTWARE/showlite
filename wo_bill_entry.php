@@ -430,14 +430,14 @@ if (isset($_POST['submit'])) {
         td {
             border: 1px solid #9da0a3 !important;
             text-align: left;
-            font-size: 14px !important;
+            font-size: 15px !important;
             vertical-align: middle;
         }
 
         th {
             border: 1px solid #9da0a3 !important;
             text-align: center;
-            font-size: 14px !important;
+            font-size: 15px !important;
             background-color: #507596 !important;
             color: white !important;
         }
@@ -457,7 +457,7 @@ if (isset($_POST['submit'])) {
         }
 
         button:not(.swal2-styled):not(.action-btn):not(.btn-close) {
-            font-size: 14px !important;
+            font-size: 15px !important;
             padding: 1px 3px !important;
             margin: 0 !important;
             border: none !important;
@@ -496,7 +496,7 @@ if (isset($_POST['submit'])) {
 
         .form-control,
         .form-select {
-            font-size: 14px !important;
+            font-size: 15px !important;
             padding: 5px !important;
         }
 
@@ -509,7 +509,7 @@ if (isset($_POST['submit'])) {
         }
 
         .form-label {
-            font-size: 14px !important;
+            font-size: 15px !important;
             margin-bottom: 1px !important;
             font-weight: 700 !important;
         }
@@ -573,11 +573,25 @@ if (isset($_POST['submit'])) {
             box-shadow: 0 0 0 2px rgba(80, 117, 150, 0.25) !important;
         }
 
+        /* read-only fields look like normal fields: white, full-contrast text */
         input[readonly],
         textarea[readonly] {
-            background-color: #eef1f4 !important;
-            color: #6c757d !important;
+            background-color: #fff !important;
+            color: #212529 !important;
+            opacity: 1 !important;
         }
+        /* description text that opens the summary modal reads as a link */
+        #dynamicRows td textarea.description {
+            color: #0d6efd !important;
+            text-decoration: none !important;
+            cursor: pointer !important;
+            font-weight: 500 !important;
+        }
+        #dynamicRows td textarea.description:hover { color: #0a58ca !important; }
+        /* charge / discount descriptions are plain text: they open nothing */
+        #dynamicRows tr.additional-charge-row td textarea.description,
+        #dynamicRows tr.discount-row td textarea.description { color: #212529 !important; cursor: default !important; font-weight: 400 !important; }
+        #dynamicRows td input.value-show, #dynamicRows td input.quantity { border: none !important; background: transparent !important; }
 
         /* Description column textarea in the summary rows table: kill the default UA
            textarea padding/border/margin so it sits flush inside its td, matching the
@@ -658,13 +672,13 @@ if (isset($_POST['submit'])) {
         .header-info-table .label-cell {
             background-color: #f1f3f5 !important;
             font-weight: 700;
-            font-size: 13px !important;
+            font-size: 14px !important;
             white-space: nowrap;
         }
 
         /* Taxable Value/GST/This Bill Value summary table */
         .value-summary-table .value-label {
-            font-size: 14px !important;
+            font-size: 15px !important;
             font-weight: 600 !important;
             text-align: right !important;
             padding: 5px 10px !important;
@@ -683,7 +697,7 @@ if (isset($_POST['submit'])) {
         }
         .value-summary-table tr.advance-row td.value-label input {
             width: 100% !important;
-            font-size: 14px !important;
+            font-size: 15px !important;
             font-weight: 600 !important;
             text-align: left !important;
             padding: 4px 8px !important;
@@ -693,7 +707,7 @@ if (isset($_POST['submit'])) {
         }
         .value-summary-table .value-cell input {
             width: 100% !important;
-            font-size: 14px !important;
+            font-size: 15px !important;
             font-weight: 700 !important;
             text-align: right !important;
             padding: 4px 8px !important;
@@ -716,7 +730,7 @@ if (isset($_POST['submit'])) {
 
         /* Main action buttons (Add Summary / Submit), matches work_order_entry.php pattern */
         .action-btn {
-            font-size: 14px !important;
+            font-size: 15px !important;
             padding: 8px 18px !important;
             border: none !important;
             border-radius: 5px !important;
@@ -889,7 +903,7 @@ if (isset($_POST['submit'])) {
             border-radius: 4px;
             background: #fff;
             padding: 4px 8px;
-            font-size: 14px;
+            font-size: 15px;
         }
         #addSummaryModal .as-challan-list label {
             display: flex;
@@ -1076,8 +1090,8 @@ if (isset($_POST['submit'])) {
                                         <table class="header-info-table mb-2">
                                             <tbody>
                                                 <tr>
-                                                    <td class="label-cell" style="width:9%;">Bill No <span class="text-danger">*</span></td>
-                                                    <td style="width:24%;"><input style="font-size: 14px !important;" type="text" class="form-control form-control-sm" id="bill_no" name="bill_no" value="<?php echo htmlspecialchars($auto_bill_no); ?>" autocomplete="off" required></td>
+                                                    <td class="label-cell" style="width:9%;">Bill No. <span class="text-danger">*</span></td>
+                                                    <td style="width:24%;"><input style="font-size: 15px !important;" type="text" class="form-control form-control-sm" id="bill_no" name="bill_no" value="<?php echo htmlspecialchars($auto_bill_no); ?>" autocomplete="off" required></td>
                                                     <td class="label-cell" style="width:9%;">Client <span class="text-danger">*</span></td>
                                                     <td style="width:24%;">
                                                         <select class="form-select form-select-sm" id="client_id" name="client_id" required>
@@ -1097,7 +1111,7 @@ if (isset($_POST['submit'])) {
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Bill Date <span class="text-danger">*</span></td>
-                                                    <td><input style="font-size: 14px !important;" type="date" class="form-control form-control-sm text-start" id="bill_date" name="bill_date" value="<?php echo htmlspecialchars($bill_entry['bill_date'] ?? date('Y-m-d')); ?>" max="<?php echo date('Y-m-d'); ?>" required></td>
+                                                    <td><input style="font-size: 15px !important;" type="date" class="form-control form-control-sm text-start" id="bill_date" name="bill_date" value="<?php echo htmlspecialchars($bill_entry['bill_date'] ?? date('Y-m-d')); ?>" max="<?php echo date('Y-m-d'); ?>" required></td>
                                                     <td class="label-cell">Site <span class="text-danger">*</span></td>
                                                     <td>
                                                         <select class="form-select form-select-sm" id="site_id" name="site_id" required>
@@ -1113,7 +1127,7 @@ if (isset($_POST['submit'])) {
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Bill Through <span class="text-danger">*</span></td>
-                                                    <td><input style="font-size: 14px !important;" type="text" class="form-control form-control-sm" id="bill_through" name="bill_through" value="<?php echo htmlspecialchars($bill_entry['bill_through'] ?? 'WORK ORDER'); ?>" readonly></td>
+                                                    <td><input style="font-size: 15px !important;" type="text" class="form-control form-control-sm" id="bill_through" name="bill_through" value="<?php echo htmlspecialchars($bill_entry['bill_through'] ?? 'WORK ORDER'); ?>" readonly></td>
                                                     <td class="label-cell">Work Order No. <span class="text-danger">*</span></td>
                                                     <td>
                                                         <select class="form-select form-select-sm" id="work_order_id" name="work_order_id" required>
@@ -1127,7 +1141,7 @@ if (isset($_POST['submit'])) {
                                                     </td>
                                                     <td class="label-cell">Work Order Date</td>
                                                     <td>
-                                                        <input type="text" class="form-control form-control-sm text-center" id="work_order_date" value="<?php echo htmlspecialchars(!empty($bill_entry['work_order_id']) ? ($work_orders[array_search($bill_entry['work_order_id'], array_column($work_orders, 'work_order_id'))]['work_order_date'] ?? '') : ''); ?>" readonly>
+                                                        <input type="text" class="form-control form-control-sm text-center" id="work_order_date" value="<?php $wod_raw = (!empty($bill_entry['work_order_id']) ? ($work_orders[array_search($bill_entry['work_order_id'], array_column($work_orders, 'work_order_id'))]['work_order_date'] ?? '') : ''); echo $wod_raw ? htmlspecialchars(date('d/m/Y', strtotime($wod_raw))) : ''; ?>" readonly>
                                                     </td>
                                                 </tr>
                                             </tbody>
@@ -1144,7 +1158,7 @@ if (isset($_POST['submit'])) {
                                                     <tr>
                                                         <th style="width:5%;">#</th>
                                                         <th style="width:55%; text-align:left; padding-left:8px;">DESCRIPTION</th>
-                                                        <th style="width:20%; text-align:right; padding-right:8px;">QTY (Sets)</th>
+                                                        <th style="width:20%; text-align:center;">QTY (Sets)</th>
                                                         <th style="width:20%; text-align:right; padding-right:8px;">VALUE (Rs.)</th>
                                                     </tr>
                                                 </thead>
@@ -1157,9 +1171,9 @@ if (isset($_POST['submit'])) {
                                                     ?>
                                                         <tr class="dynamic-row" data-bill-entry-id="<?php echo htmlspecialchars($summary['bill_entry_id']); ?>" data-billing-terms-id="<?php echo htmlspecialchars($summary['billing_terms_id']); ?>" data-bill-summary-id="<?php echo htmlspecialchars($summary['bill_summary_id']); ?>">
                                                             <td class="row-number text-center"><?php echo $row_number; ?></td>
-                                                            <td><textarea style="width: 100% !important; font-size:14px !important;" class="description cursor-pointer" name="description[]" rows="1" readonly><?php echo htmlspecialchars($summary['billing_term_description']); ?></textarea></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" class="quantity" name="quantity[]" value="<?php echo $summary['total_this_bill']; ?>" readonly></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" class="value" name="value[]" value="<?php echo $summary['bill_for_parcentage_value']; ?>" readonly>
+                                                            <td><textarea style="width: 100% !important; font-size:15px !important;" class="description cursor-pointer" name="description[]" rows="1" readonly><?php echo htmlspecialchars($summary['billing_term_description']); ?></textarea></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:center !important;" class="quantity" name="quantity[]" value="<?php echo number_format((float)($summary['total_this_bill']), 2, '.', ''); ?>" readonly></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo number_format(round((float)($summary['bill_for_parcentage_value'])), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo $summary['bill_for_parcentage_value']; ?>">
                                                                 <input type="hidden" name="row_type[]" value="ITEM"></td>
                                                         </tr>
                                                     <?php
@@ -1170,9 +1184,9 @@ if (isset($_POST['submit'])) {
                                                     ?>
                                                         <tr class="dynamic-row <?php echo $charge['row_type'] === 'DISCOUNT' ? 'discount-row' : 'additional-charge-row'; ?>" data-bill-entry-details-id="<?php echo htmlspecialchars($charge['bill_entry_details_id']); ?>">
                                                             <td class="row-number text-center"><?php echo $row_number; ?></td>
-                                                            <td><textarea style="width: 100% !important; font-size:14px !important;" class="description cursor-pointer" name="description[]" rows="1" readonly><?php echo htmlspecialchars($charge['description']); ?></textarea></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" class="quantity" name="quantity[]" value="<?php echo $charge['quantity']; ?>" readonly></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" class="value" name="value[]" value="<?php echo $charge['value']; ?>" readonly>
+                                                            <td><textarea style="width: 100% !important; font-size:15px !important;" class="description cursor-pointer" name="description[]" rows="1" readonly><?php echo htmlspecialchars($charge['description']); ?></textarea></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:center !important;" class="quantity" name="quantity[]" value="<?php echo number_format((float)($charge['quantity']), 2, '.', ''); ?>" readonly></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo number_format(round((float)($charge['value'])), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo $charge['value']; ?>">
                                                                 <input type="hidden" name="row_type[]" value="<?php echo htmlspecialchars($charge['row_type']); ?>"></td>
                                                         </tr>
                                                     <?php
@@ -1186,9 +1200,9 @@ if (isset($_POST['submit'])) {
                                                     ?>
                                                         <tr class="dynamic-row" data-temp-id="<?php echo htmlspecialchars($temp_id); ?>" data-billing-terms-id="<?php echo htmlspecialchars($summary['billing_terms_id']); ?>">
                                                             <td class="row-number text-center"><?php echo $row_number; ?></td>
-                                                            <td><textarea style="width: 100% !important; font-size:14px !important;" class="description cursor-pointer" name="description[]" rows="1" readonly><?php echo htmlspecialchars($summary['billing_term_description']); ?></textarea></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" class="quantity" name="quantity[]" value="<?php echo $summary['total_this_bill']; ?>" readonly></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" class="value" name="value[]" value="<?php echo $summary['bill_for_parcentage_value']; ?>" readonly></td>
+                                                            <td><textarea style="width: 100% !important; font-size:15px !important;" class="description cursor-pointer" name="description[]" rows="1" readonly><?php echo htmlspecialchars($summary['billing_term_description']); ?></textarea></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:center !important;" class="quantity" name="quantity[]" value="<?php echo number_format((float)($summary['total_this_bill']), 2, '.', ''); ?>" readonly></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo number_format(round((float)($summary['bill_for_parcentage_value'])), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo $summary['bill_for_parcentage_value']; ?>"></td>
                                                         </tr>
                                                     <?php
                                                             $row_number++;
@@ -1201,9 +1215,9 @@ if (isset($_POST['submit'])) {
                                                     ?>
                                                         <tr class="dynamic-row <?php echo $charge['row_type'] === 'DISCOUNT' ? 'discount-row' : 'additional-charge-row'; ?>" data-charge-temp-id="<?php echo htmlspecialchars($temp_id); ?>">
                                                             <td class="row-number text-center"><?php echo $row_number; ?></td>
-                                                            <td><textarea style="width: 100% !important; font-size:14px !important;" class="description cursor-pointer" name="description[]" rows="1" readonly><?php echo htmlspecialchars($charge['description']); ?></textarea></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" class="quantity" name="quantity[]" value="1" readonly></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:14px !important; text-align:right !important;" class="value" name="value[]" value="<?php echo $charge['amount']; ?>" readonly></td>
+                                                            <td><textarea style="width: 100% !important; font-size:15px !important;" class="description cursor-pointer" name="description[]" rows="1" readonly><?php echo htmlspecialchars($charge['description']); ?></textarea></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:center !important;" class="quantity" name="quantity[]" value="<?php echo number_format((float)(1), 2, '.', ''); ?>" readonly></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo number_format(round((float)($charge['amount'])), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo $charge['amount']; ?>"></td>
                                                         </tr>
                                                     <?php
                                                             $row_number++;
@@ -1504,8 +1518,8 @@ if (isset($_POST['submit'])) {
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-danger action-btn js-hidden" id="as_remove_btn"><i class="fa-regular fa-trash-can"></i> Remove from Bill</button>
-                        <button type="button" class="btn btn-secondary action-btn" data-bs-dismiss="modal">Close</button>
-                        <button type="button" class="btn btn-success action-btn" id="as_save_btn"><i class="fa-solid fa-floppy-disk"></i> Add to Bill</button>
+                        <button type="button" class="btn btn-secondary action-btn" id="as_cancel_btn" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i> <span>Close</span></button>
+                        <button type="button" class="btn btn-success action-btn" id="as_save_btn"><i class="fa-solid fa-floppy-disk"></i> <span>Add to Bill</span></button>
                     </div>
                 </div>
             </div>
@@ -1657,7 +1671,7 @@ if (isset($_POST['submit'])) {
 
             $('#work_order_id').change(function() {
                 var selectedDate = $(this).find('option:selected').data('date') || '';
-                $('#work_order_date').val(selectedDate);
+                $('#work_order_date').val(selectedDate ? selectedDate.split('-').reverse().join('/') : '');
                 applyBillDateLimits();
                 var work_order_id = $(this).val();
 
@@ -1701,7 +1715,16 @@ if (isset($_POST['submit'])) {
                 });
             });
 
+            // VALUE (Rs.) column shows whole rupees; the exact amount stays in the hidden .value field.
+            function syncValueDisplays() {
+                $('.dynamic-row').each(function() {
+                    var v = parseFloat($(this).find('input.value').val()) || 0;
+                    $(this).find('input.value-show').val(String(Math.sign(v) * Math.round(Math.abs(v))));
+                });
+            }
+
             function updateTotals() {
+                syncValueDisplays();
                 var taxable_value = 0;
                 $('.dynamic-row').each(function() {
                     var value = parseFloat($(this).find('.value').val()) || 0;
@@ -1736,6 +1759,8 @@ if (isset($_POST['submit'])) {
             $(document).on('change', '#client_id', function() { updateTotals(); });
             // Handle description click to open modal
             $(document).on('click', '.description', function() {
+                // Additional Charge / Discount lines have no sheet to open.
+                if ($(this).closest('.dynamic-row').is('.additional-charge-row, .discount-row')) return;
                 var row = $(this).closest('.dynamic-row');
                 var tempId = row.data('temp-id');
 
@@ -1863,7 +1888,7 @@ if (isset($_POST['submit'])) {
                             $('#summaryModal').modal('hide');
                             // Update the main table row using the server-computed totals
                             var row = $(`.dynamic-row[data-bill-summary-id="${billSummaryId}"]`);
-                            row.find('.quantity').val(response.total_this_bill);
+                            row.find('.quantity').val((parseFloat(response.total_this_bill) || 0).toFixed(2));
                             row.find('.value').val(response.bill_for_parcentage_value);
                             updateTotals();
                             Swal.fire({ icon: 'success', title: 'Summary updated', timer: 1500, showConfirmButton: false });
@@ -1916,9 +1941,51 @@ if (isset($_POST['submit'])) {
                 asRecalcTotals();
                 // New (not-yet-staged) row: no Remove action, "Add to Bill" is the only save path.
                 $('#as_remove_btn').addClass('js-hidden');
-                $('#as_save_btn').removeClass('js-hidden');
+                $('#as_save_btn').removeClass('js-hidden').prop('disabled', false).find('span').text('Add to Bill');
+                $('#as_cancel_btn span').text('Close');
+                asInitial = null;
+                asForceClose = false;
                 $('#addSummaryModalLabel').text('Add Order Summary Sheet');
             }
+
+            // Re-opened (already staged) sheet: what it looked like on opening. Save stays off until something
+            // differs; Cancel / X / Esc ask before throwing changes away.
+            var asInitial = null;
+            var asForceClose = false;
+
+            function asIsDirty() {
+                if (!asInitial) return false;
+                return String($('#as_billing_terms_id').val() || '') !== asInitial.term
+                    || JSON.stringify(asSelectedChallanIds().sort()) !== JSON.stringify(asInitial.ids)
+                    || String($('#as_narration').val() || '') !== asInitial.narration;
+            }
+
+            function asRefreshSave() {
+                if (asInitial) $('#as_save_btn').prop('disabled', !asIsDirty());
+            }
+
+            $(document).on('change', '#as_billing_terms_id, .as-challan-cb', asRefreshSave);
+            $(document).on('input', '#as_narration', asRefreshSave);
+
+            $('#addSummaryModal').on('hide.bs.modal', function(e) {
+                if (!asInitial || asForceClose || !asIsDirty()) return;
+                e.preventDefault();
+                Swal.fire({
+                    title: 'Discard changes?',
+                    text: 'This summary sheet has changes that are not saved.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    reverseButtons: true,
+                    confirmButtonText: 'Yes, discard',
+                    confirmButtonColor: '#dc3545',
+                    cancelButtonText: 'Keep editing'
+                }).then(function(result) {
+                    if (result.isConfirmed) {
+                        asForceClose = true;
+                        $('#addSummaryModal').modal('hide');
+                    }
+                });
+            });
 
             function asFillContextBar() {
                 $('#as_ctx_bill_no').text($('#bill_no').val().trim() || '—');
@@ -2232,9 +2299,10 @@ if (isset($_POST['submit'])) {
                         $('#as_narration').val(summary.narration || '');
                         asFillContextBar();
 
-                        // Already staged in the draft: only Remove is offered here, not
-                        // re-adding/updating in place.
-                        $('#as_save_btn').addClass('js-hidden');
+                        // Already staged in the draft: Bill For, challans and narration can be changed and saved
+                        // (Save), thrown away (Cancel) or the whole sheet taken off the bill (Remove).
+                        $('#as_save_btn').removeClass('js-hidden').prop('disabled', true).find('span').text('Save');
+                        $('#as_cancel_btn span').text('Cancel');
                         $('#as_remove_btn').removeClass('js-hidden');
                         $('#addSummaryModalLabel').text('Edit Order Summary Sheet');
 
@@ -2256,6 +2324,12 @@ if (isset($_POST['submit'])) {
                                 $('#as_challan_list .as-challan-cb').each(function() {
                                     $(this).prop('checked', stagedChallanIds.indexOf(String($(this).val())) !== -1);
                                 });
+                                asInitial = {
+                                    term: String(summary.billing_terms_id || ''),
+                                    ids: stagedChallanIds.slice().sort(),
+                                    narration: String(summary.narration || '')
+                                };
+                                asRefreshSave();
                             });
                         });
 
@@ -2294,6 +2368,7 @@ if (isset($_POST['submit'])) {
                                 Swal.fire({ icon: 'error', title: 'Failed to remove', text: response.message || 'Row not found in draft.' });
                                 return;
                             }
+                            asForceClose = true;
                             $('#addSummaryModal').modal('hide');
                             location.reload();
                         },
@@ -2336,6 +2411,7 @@ if (isset($_POST['submit'])) {
                             Swal.fire({ icon: 'error', title: 'Failed to add summary', text: response.message || 'Failed to add summary.' });
                             return;
                         }
+                        asForceClose = true;
                         $('#addSummaryModal').modal('hide');
                         location.reload();
                     },
