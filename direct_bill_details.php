@@ -1,6 +1,7 @@
 <?php
 include "./config/db.php";
 include "./config/session.php";
+include_once "./config/format_helpers.php";
 include "./config/globals.php";
 include "./config/direct_bill_helpers.php";
 
@@ -550,10 +551,10 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                                 <input type="hidden" class="quantity" name="quantity[]" value="1">
                                                             </td>
                                                             <?php if ($is_discount): ?>
-                                                                <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" step="0.01" class="charge_value" placeholder="Amount" value="<?php echo $view_mode ? number_format(round(abs($row_value)), 0, '.', '') : number_format(abs($row_value), 2, '.', ''); ?>" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>>
+                                                                <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" step="0.01" class="charge_value" placeholder="Amount" value="<?php echo $view_mode ? inr_format(abs($row_value), 0) : number_format(abs($row_value), 2, '.', ''); ?>" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>>
                                                                     <input type="hidden" class="value" name="value[]" value="<?php echo number_format(-abs($row_value), 2, '.', ''); ?>"></td>
                                                             <?php else: ?>
-                                                                <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" step="0.01" class="value" name="value[]" placeholder="Amount" value="<?php echo $view_mode ? number_format(round(abs($row_value)), 0, '.', '') : number_format(abs($row_value), 2, '.', ''); ?>" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>></td>
+                                                                <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" step="0.01" class="value" name="value[]" placeholder="Amount" value="<?php echo $view_mode ? inr_format(abs($row_value), 0) : number_format(abs($row_value), 2, '.', ''); ?>" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>></td>
                                                             <?php endif; ?>
                                                             <td class="text-center">
                                                                 <input type="hidden" class="row_type" name="row_type[]" value="<?php echo $row_type; ?>">
@@ -569,7 +570,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                             <td><textarea style="width: 100% !important; font-size:15px !important;" class="description" name="description[]" rows="1" <?php echo $view_mode ? 'readonly' : ''; ?>><?php echo htmlspecialchars($detail['description']); ?></textarea></td>
                                                             <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" step="0.01" class="unit_rate" name="unit_rate[]" value="<?php echo htmlspecialchars($detail['unit_rate']); ?>" maxlength="10" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>></td>
                                                             <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="quantity" name="quantity[]" value="<?php echo htmlspecialchars($detail['quantity']); ?>" maxlength="10" <?php echo $view_mode ? 'readonly' : 'oninput="check_decimal(this);" required'; ?>></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo number_format(round((float)$detail['value']), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo htmlspecialchars($detail['value']); ?>"></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo inr_format((float)$detail['value'], 0); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo htmlspecialchars($detail['value']); ?>"></td>
                                                             <td class="text-center">
                                                                 <input type="hidden" class="row_type" name="row_type[]" value="ITEM">
                                                                 <?php if ($edit_mode): ?><button type="button" class="btn-remove" title="Remove row"><i class="fa-regular fa-trash-can"></i></button><?php endif; ?>
@@ -595,7 +596,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                                             <tbody>
                                                 <tr class="grand-total">
                                                     <td colspan="7" class="value-label">Taxable Value for GST</td>
-                                                    <td class="value-cell"><input type="text" id="taxable_value_for_gst_show" value="<?php echo number_format(round((float)(number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0), 2, '.', ''))), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="taxable_value_for_gst" name="taxable_value_for_gst" value="<?php echo number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0), 2, '.', ''); ?>"></td>
+                                                    <td class="value-cell"><input type="text" id="taxable_value_for_gst_show" value="<?php echo inr_format((float)(number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0), 2, '.', '')), 0); ?>" readonly tabindex="-1"><input type="hidden" id="taxable_value_for_gst" name="taxable_value_for_gst" value="<?php echo number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0), 2, '.', ''); ?>"></td>
                                                     <td></td>
                                                 </tr>
                                                 <?php
@@ -628,29 +629,29 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                 </tr>
                                                 <tr id="cgst_row" style="display: <?php echo $cgst ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="7" class="value-label"><?php echo htmlspecialchars($cgst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="cgst_value_show" value="<?php echo number_format(round((float)(number_format((float)($bill_entry_data['cgst_value'] ?? 0), 2, '.', ''))), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="cgst_value" name="cgst_value" value="<?php echo number_format((float)($bill_entry_data['cgst_value'] ?? 0), 2, '.', ''); ?>"></td>
+                                                    <td class="value-cell"><input type="text" id="cgst_value_show" value="<?php echo inr_format((float)(number_format((float)($bill_entry_data['cgst_value'] ?? 0), 2, '.', '')), 0); ?>" readonly tabindex="-1"><input type="hidden" id="cgst_value" name="cgst_value" value="<?php echo number_format((float)($bill_entry_data['cgst_value'] ?? 0), 2, '.', ''); ?>"></td>
                                                     <td></td>
                                                 </tr>
                                                 <tr id="sgst_row" style="display: <?php echo $sgst ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="7" class="value-label"><?php echo htmlspecialchars($sgst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="sgst_value_show" value="<?php echo number_format(round((float)(number_format((float)($bill_entry_data['sgst_value'] ?? 0), 2, '.', ''))), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="sgst_value" name="sgst_value" value="<?php echo number_format((float)($bill_entry_data['sgst_value'] ?? 0), 2, '.', ''); ?>"></td>
+                                                    <td class="value-cell"><input type="text" id="sgst_value_show" value="<?php echo inr_format((float)(number_format((float)($bill_entry_data['sgst_value'] ?? 0), 2, '.', '')), 0); ?>" readonly tabindex="-1"><input type="hidden" id="sgst_value" name="sgst_value" value="<?php echo number_format((float)($bill_entry_data['sgst_value'] ?? 0), 2, '.', ''); ?>"></td>
                                                     <td></td>
                                                 </tr>
                                                 <tr id="igst_row" style="display: <?php echo $igst ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="7" class="value-label"><?php echo htmlspecialchars($igst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="igst_value_show" value="<?php echo number_format(round((float)(number_format((float)($bill_entry_data['igst_value'] ?? 0), 2, '.', ''))), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="igst_value" name="igst_value" value="<?php echo number_format((float)($bill_entry_data['igst_value'] ?? 0), 2, '.', ''); ?>"></td>
+                                                    <td class="value-cell"><input type="text" id="igst_value_show" value="<?php echo inr_format((float)(number_format((float)($bill_entry_data['igst_value'] ?? 0), 2, '.', '')), 0); ?>" readonly tabindex="-1"><input type="hidden" id="igst_value" name="igst_value" value="<?php echo number_format((float)($bill_entry_data['igst_value'] ?? 0), 2, '.', ''); ?>"></td>
                                                     <td></td>
                                                 </tr>
                                                 <tr id="utgst_row" style="display: <?php echo $utgst ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="7" class="value-label"><?php echo htmlspecialchars($utgst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="utgst_value_show" value="<?php echo number_format(round((float)(number_format((float)($bill_entry_data['utgst_value'] ?? 0), 2, '.', ''))), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="utgst_value" name="utgst_value" value="<?php echo number_format((float)($bill_entry_data['utgst_value'] ?? 0), 2, '.', ''); ?>"></td>
+                                                    <td class="value-cell"><input type="text" id="utgst_value_show" value="<?php echo inr_format((float)(number_format((float)($bill_entry_data['utgst_value'] ?? 0), 2, '.', '')), 0); ?>" readonly tabindex="-1"><input type="hidden" id="utgst_value" name="utgst_value" value="<?php echo number_format((float)($bill_entry_data['utgst_value'] ?? 0), 2, '.', ''); ?>"></td>
                                                     <td></td>
                                                 </tr>
                                             </tbody>
                                             <tfoot>
                                                 <tr class="grand-total">
                                                     <td colspan="7" class="value-label">This Bill Value</td>
-                                                    <td class="value-cell"><input type="text" id="this_bill_value_show" value="<?php echo number_format(round((float)(number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0) + ($gst_inter_initial ? (float)($bill_entry_data['igst_value'] ?? 0) : (float)($bill_entry_data['cgst_value'] ?? 0) + (float)($bill_entry_data['sgst_value'] ?? 0) + (float)($bill_entry_data['utgst_value'] ?? 0)), 2, '.', ''))), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0) + ($gst_inter_initial ? (float)($bill_entry_data['igst_value'] ?? 0) : (float)($bill_entry_data['cgst_value'] ?? 0) + (float)($bill_entry_data['sgst_value'] ?? 0) + (float)($bill_entry_data['utgst_value'] ?? 0)), 2, '.', ''); ?>"></td>
+                                                    <td class="value-cell"><input type="text" id="this_bill_value_show" value="<?php echo inr_format((float)(number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0) + ($gst_inter_initial ? (float)($bill_entry_data['igst_value'] ?? 0) : (float)($bill_entry_data['cgst_value'] ?? 0) + (float)($bill_entry_data['sgst_value'] ?? 0) + (float)($bill_entry_data['utgst_value'] ?? 0)), 2, '.', '')), 0); ?>" readonly tabindex="-1"><input type="hidden" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0) + ($gst_inter_initial ? (float)($bill_entry_data['igst_value'] ?? 0) : (float)($bill_entry_data['cgst_value'] ?? 0) + (float)($bill_entry_data['sgst_value'] ?? 0) + (float)($bill_entry_data['utgst_value'] ?? 0)), 2, '.', ''); ?>"></td>
                                                     <td></td>
                                                 </tr>
                                             </tfoot>
@@ -1191,17 +1192,20 @@ if ($edit_mode && isset($_POST['submit'])) {
             }
 
             // Totals show whole rupees; the exact amounts stay in the hidden fields that are saved.
+            // Indian comma grouping (12,34,567), display only; the exact figure stays in the hidden field.
+            function inrFmt(v) { var r = Math.round(Math.abs(v)); return (v < 0 && r > 0 ? -r : r).toLocaleString('en-IN'); }
+
             function syncTotalDisplays() {
                 ['taxable_value_for_gst', 'cgst_value', 'sgst_value', 'igst_value', 'utgst_value', 'this_bill_value'].forEach(function(id) {
                     var v = parseFloat($('#' + id).val()) || 0;
-                    $('#' + id + '_show').val(String(Math.sign(v) * Math.round(Math.abs(v))));
+                    $('#' + id + '_show').val(inrFmt(v));
                 });
             }
 
             function updateTotals() {
                 $('.dynamic-row.item-row').each(function() {
                     var v = parseFloat($(this).find('input.value').val()) || 0;
-                    $(this).find('input.value-show').val($(this).find('input.value').val() === '' ? '' : String(Math.sign(v) * Math.round(Math.abs(v))));
+                    $(this).find('input.value-show').val($(this).find('input.value').val() === '' ? '' : inrFmt(v));
                 });
                 var taxable_value = 0;
                 $('.dynamic-row').each(function() {

@@ -1,6 +1,7 @@
 <?php
 include "./config/db.php";
 include "./config/session.php";
+include_once "./config/format_helpers.php";
 include "./config/globals.php";
 include "./config/direct_bill_helpers.php";
 
@@ -1128,17 +1129,20 @@ if (isset($_POST['submit'])) {
             }
 
             // Totals show whole rupees; the exact amounts stay in the hidden fields that are saved.
+            // Indian comma grouping (12,34,567), display only; the exact figure stays in the hidden field.
+            function inrFmt(v) { var r = Math.round(Math.abs(v)); return (v < 0 && r > 0 ? -r : r).toLocaleString('en-IN'); }
+
             function syncTotalDisplays() {
                 ['taxable_value_for_gst', 'cgst_value', 'sgst_value', 'igst_value', 'utgst_value', 'this_bill_value'].forEach(function(id) {
                     var v = parseFloat($('#' + id).val()) || 0;
-                    $('#' + id + '_show').val(String(Math.sign(v) * Math.round(Math.abs(v))));
+                    $('#' + id + '_show').val(inrFmt(v));
                 });
             }
 
             function updateTotals() {
                 $('.dynamic-row.item-row').each(function() {
                     var v = parseFloat($(this).find('input.value').val()) || 0;
-                    $(this).find('input.value-show').val($(this).find('input.value').val() === '' ? '' : String(Math.sign(v) * Math.round(Math.abs(v))));
+                    $(this).find('input.value-show').val($(this).find('input.value').val() === '' ? '' : inrFmt(v));
                 });
                 var taxable_value = 0;
                 $('.dynamic-row').each(function() {

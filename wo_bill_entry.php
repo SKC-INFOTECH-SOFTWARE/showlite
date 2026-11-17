@@ -1,6 +1,7 @@
 <?php
 include "./config/db.php";
 include "./config/session.php";
+include_once "./config/format_helpers.php";
 include "./config/globals.php";
 include "./config/bill_draft.php";
 include "./config/bill_chain.php";
@@ -1008,6 +1009,8 @@ if (isset($_POST['submit'])) {
         .modal-body > .header-info-table.mt-3 {
             width: calc(100% - 1px) !important;
         }
+        /* Billing Description label and its value both sit right-aligned. */
+        .as-billing-summary-row td.label-cell:nth-child(1) { text-align: right !important; padding-right: 8px !important; }
         /* Billing Description text (and its value cells) sit right-aligned. */
         .as-billing-summary-row td#as_billing_term_desc {
             text-align: right !important;
@@ -1181,7 +1184,7 @@ if (isset($_POST['submit'])) {
                                                             <td class="row-number text-center"><?php echo $row_number; ?></td>
                                                             <td><textarea style="width: 100% !important; font-size:15px !important;" class="description cursor-pointer" name="description[]" rows="1" readonly><?php echo htmlspecialchars($summary['billing_term_description']); ?></textarea></td>
                                                             <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:center !important;" class="quantity" name="quantity[]" value="<?php echo number_format((float)($summary['total_this_bill']), 2, '.', ''); ?>" readonly></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo number_format(round((float)($summary['bill_for_parcentage_value'])), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo $summary['bill_for_parcentage_value']; ?>">
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo inr_format((float)($summary['bill_for_parcentage_value']), 0); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo $summary['bill_for_parcentage_value']; ?>">
                                                                 <input type="hidden" name="row_type[]" value="ITEM"></td>
                                                         </tr>
                                                     <?php
@@ -1194,7 +1197,7 @@ if (isset($_POST['submit'])) {
                                                             <td class="row-number text-center"><?php echo $row_number; ?></td>
                                                             <td><textarea style="width: 100% !important; font-size:15px !important;" class="description cursor-pointer" name="description[]" rows="1" readonly><?php echo htmlspecialchars($charge['description']); ?></textarea></td>
                                                             <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:center !important;" class="quantity" name="quantity[]" value="<?php echo number_format((float)($charge['quantity']), 2, '.', ''); ?>" readonly></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo number_format(round((float)($charge['value'])), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo $charge['value']; ?>">
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo inr_format((float)($charge['value']), 0); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo $charge['value']; ?>">
                                                                 <input type="hidden" name="row_type[]" value="<?php echo htmlspecialchars($charge['row_type']); ?>"></td>
                                                         </tr>
                                                     <?php
@@ -1210,7 +1213,7 @@ if (isset($_POST['submit'])) {
                                                             <td class="row-number text-center"><?php echo $row_number; ?></td>
                                                             <td><textarea style="width: 100% !important; font-size:15px !important;" class="description cursor-pointer" name="description[]" rows="1" readonly><?php echo htmlspecialchars($summary['billing_term_description']); ?></textarea></td>
                                                             <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:center !important;" class="quantity" name="quantity[]" value="<?php echo number_format((float)($summary['total_this_bill']), 2, '.', ''); ?>" readonly></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo number_format(round((float)($summary['bill_for_parcentage_value'])), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo $summary['bill_for_parcentage_value']; ?>"></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo inr_format((float)($summary['bill_for_parcentage_value']), 0); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo $summary['bill_for_parcentage_value']; ?>"></td>
                                                         </tr>
                                                     <?php
                                                             $row_number++;
@@ -1225,7 +1228,7 @@ if (isset($_POST['submit'])) {
                                                             <td class="row-number text-center"><?php echo $row_number; ?></td>
                                                             <td><textarea style="width: 100% !important; font-size:15px !important;" class="description cursor-pointer" name="description[]" rows="1" readonly><?php echo htmlspecialchars($charge['description']); ?></textarea></td>
                                                             <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:center !important;" class="quantity" name="quantity[]" value="<?php echo number_format((float)(1), 2, '.', ''); ?>" readonly></td>
-                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo number_format(round((float)($charge['amount'])), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo $charge['amount']; ?>"></td>
+                                                            <td><input type="text" style="width: 100% !important; font-size:15px !important; text-align:right !important;" class="value-show" value="<?php echo inr_format((float)($charge['amount']), 0); ?>" readonly tabindex="-1"><input type="hidden" class="value" name="value[]" value="<?php echo $charge['amount']; ?>"></td>
                                                         </tr>
                                                     <?php
                                                             $row_number++;
@@ -1245,7 +1248,7 @@ if (isset($_POST['submit'])) {
                                             <tbody>
                                                 <tr class="grand-total">
                                                     <td colspan="3" class="value-label">Taxable Value for GST</td>
-                                                    <td class="value-cell"><input type="text" id="taxable_value_for_gst_show" value="<?php echo number_format(round((float)($bill_entry['taxable_value_for_gst'] ?? 0)), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="taxable_value_for_gst" name="taxable_value_for_gst" value="<?php echo $bill_entry['taxable_value_for_gst'] ?? 0; ?>"></td>
+                                                    <td class="value-cell"><input type="text" id="taxable_value_for_gst_show" value="<?php echo inr_format((float)($bill_entry['taxable_value_for_gst'] ?? 0), 0); ?>" readonly tabindex="-1"><input type="hidden" id="taxable_value_for_gst" name="taxable_value_for_gst" value="<?php echo $bill_entry['taxable_value_for_gst'] ?? 0; ?>"></td>
                                                 </tr>
                                                 <?php
                                                 $sql_bill_tax = "SELECT bill_header_tax_id, cgst, cgst_desc, sgst, sgst_desc, igst, igst_desc, utgst, utgst_desc FROM bill_header_tax_master WHERE is_active=1";
@@ -1266,21 +1269,21 @@ if (isset($_POST['submit'])) {
                                                 ?>
                                                 <tr id="cgst_row" style="display: <?php echo ($cgst !== null && $is_intra) ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="3" class="value-label"><?php echo htmlspecialchars($cgst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="cgst_value_show" value="<?php echo number_format(round((float)($bill_entry['cgst_value'] ?? 0)), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="cgst_value" name="cgst_value" value="<?php echo $bill_entry['cgst_value'] ?? 0; ?>"></td>
+                                                    <td class="value-cell"><input type="text" id="cgst_value_show" value="<?php echo inr_format((float)($bill_entry['cgst_value'] ?? 0), 0); ?>" readonly tabindex="-1"><input type="hidden" id="cgst_value" name="cgst_value" value="<?php echo $bill_entry['cgst_value'] ?? 0; ?>"></td>
                                                 </tr>
                                                 <tr id="sgst_row" style="display: <?php echo ($sgst !== null && $is_intra) ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="3" class="value-label"><?php echo htmlspecialchars($sgst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="sgst_value_show" value="<?php echo number_format(round((float)($bill_entry['sgst_value'] ?? 0)), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="sgst_value" name="sgst_value" value="<?php echo $bill_entry['sgst_value'] ?? 0; ?>"></td>
+                                                    <td class="value-cell"><input type="text" id="sgst_value_show" value="<?php echo inr_format((float)($bill_entry['sgst_value'] ?? 0), 0); ?>" readonly tabindex="-1"><input type="hidden" id="sgst_value" name="sgst_value" value="<?php echo $bill_entry['sgst_value'] ?? 0; ?>"></td>
                                                 </tr>
                                                 <tr id="igst_row" style="display: <?php echo !$is_intra ? 'table-row' : 'none'; ?>;">
                                                     <td colspan="3" class="value-label"><?php echo htmlspecialchars($igst_desc); ?></td>
-                                                    <td class="value-cell"><input type="text" id="igst_value_show" value="<?php echo number_format(round((float)($bill_entry['igst_value'] ?? 0)), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="igst_value" name="igst_value" value="<?php echo $bill_entry['igst_value'] ?? 0; ?>"></td>
+                                                    <td class="value-cell"><input type="text" id="igst_value_show" value="<?php echo inr_format((float)($bill_entry['igst_value'] ?? 0), 0); ?>" readonly tabindex="-1"><input type="hidden" id="igst_value" name="igst_value" value="<?php echo $bill_entry['igst_value'] ?? 0; ?>"></td>
                                                 </tr>
                                             </tbody>
                                             <tfoot>
                                                 <tr class="grand-total">
                                                     <td colspan="3" class="value-label">This Bill Value</td>
-                                                    <td class="value-cell"><input type="text" id="this_bill_value_show" value="<?php echo number_format(round((float)(number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0)), 2, '.', ''))), 0, '.', ''); ?>" readonly tabindex="-1"><input type="hidden" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0)), 2, '.', ''); ?>"></td>
+                                                    <td class="value-cell"><input type="text" id="this_bill_value_show" value="<?php echo inr_format((float)(number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0)), 2, '.', '')), 0); ?>" readonly tabindex="-1"><input type="hidden" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0)), 2, '.', ''); ?>"></td>
                                                 </tr>
                                                 <tr class="advance-row">
                                                     <td colspan="3" class="value-label"><input type="text" id="advance_description" name="advance_description" maxlength="255" placeholder="Advance description" autocomplete="off" value="<?php echo htmlspecialchars($bill_entry['advance_description'] ?? ''); ?>" ></td>
@@ -1515,7 +1518,7 @@ if (isset($_POST['submit'])) {
                                     <td class="label-cell" style="width:12%;">% of W.O. Value</td>
                                     <td class="as-readonly-value text-end" style="width:10%;" id="as_wo_value_percentage">0.00</td>
                                     <td class="label-cell" style="width:12%;">Bill For Value (Rs.)</td>
-                                    <td class="as-readonly-value text-end" style="width:10%;" id="as_bill_for_parcentage_value">0.00</td>
+                                    <td class="as-readonly-value text-end" style="width:10%;" id="as_bill_for_parcentage_value">0</td>
                                 </tr>
                                 <tr>
                                     <td class="label-cell">Narration</td>
@@ -1724,17 +1727,21 @@ if (isset($_POST['submit'])) {
             });
 
             // VALUE (Rs.) column shows whole rupees; the exact amount stays in the hidden .value field.
+            // Indian comma grouping (12,34,567), display only; the exact figure stays in the hidden field.
+            function inrFmt2(v) { return (parseFloat(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+            function inrFmt(v) { var r = Math.round(Math.abs(v)); return (v < 0 && r > 0 ? -r : r).toLocaleString('en-IN'); }
+
             function syncTotalDisplays() {
                 ['taxable_value_for_gst', 'cgst_value', 'sgst_value', 'igst_value', 'this_bill_value'].forEach(function(id) {
                     var v = parseFloat($('#' + id).val()) || 0;
-                    $('#' + id + '_show').val(String(Math.sign(v) * Math.round(Math.abs(v))));
+                    $('#' + id + '_show').val(inrFmt(v));
                 });
             }
 
             function syncValueDisplays() {
                 $('.dynamic-row').each(function() {
                     var v = parseFloat($(this).find('input.value').val()) || 0;
-                    $(this).find('input.value-show').val(String(Math.sign(v) * Math.round(Math.abs(v))));
+                    $(this).find('input.value-show').val(inrFmt(v));
                 });
             }
 
@@ -1811,9 +1818,9 @@ if (isset($_POST['submit'])) {
                         $('#modal_total_previous').text(response.summary.total_previous || 0);
                         $('#modal_total_this_bill').text(response.summary.total_this_bill || 0);
                         $('#modal_total_qty_all').text(response.summary.total_qty_all || 0);
-                        $('#modal_total_amount_all').text(response.summary.total_amount_all || 0);
+                        $('#modal_total_amount_all').text(inrFmt(response.summary.total_amount_all));
                         $('#modal_wo_value_percentage').text(response.summary.wo_value_percentage || 0);
-                        $('#modal_bill_for_parcentage_value').text(response.summary.bill_for_parcentage_value || 0);
+                        $('#modal_bill_for_parcentage_value').text(inrFmt(response.summary.bill_for_parcentage_value));
 
                         // Populate details table
                         $('#modal_details_table').empty();
@@ -1831,7 +1838,7 @@ if (isset($_POST['submit'])) {
                                     <td><input type="number" class="form-control this-challan" name="this_challan[]" value="${detail.this_bill_qty || 0}" data-max="${detail.order_qty - detail.previous_qty}" data-rate="${detail.rate || 0}"></td>
                                     <td>${detail.total_qty || 0}</td>
                                     <td>${detail.rate || 0}</td>
-                                    <td>${detail.total_amount || 0}</td>
+                                    <td>${inrFmt2(detail.total_amount)}</td>
                                 </tr>`;
                             $('#modal_details_table').append(row);
                         });
@@ -1941,8 +1948,8 @@ if (isset($_POST['submit'])) {
 
                 $('#modal_total_this_bill').text(totalThisBill.toFixed(2));
                 $('#modal_total_qty_all').text(totalQtyAll.toFixed(2));
-                $('#modal_total_amount_all').text(totalAmountAll.toFixed(2));
-                $('#modal_bill_for_parcentage_value').text(totalAmountAll.toFixed(2)); // Adjust based on your logic
+                $('#modal_total_amount_all').text(inrFmt(totalAmountAll));
+                $('#modal_bill_for_parcentage_value').text(inrFmt(totalAmountAll)); // Adjust based on your logic
             });
 
             // ---------- Add Order Summary modal (new bills only) ----------
@@ -2150,7 +2157,7 @@ if (isset($_POST['submit'])) {
                     var totalAmount = thisChallan * rate;
 
                     $(this).find('.as-total-qty').text(totalQty.toFixed(2));
-                    $(this).find('.as-total-amount').text(totalAmount.toFixed(2));
+                    $(this).find('.as-total-amount').text(inrFmt2(totalAmount));
 
                     // A window counts once in Ordered, even when the sheet holds two versions of it.
                     if ($(this).attr('data-count-ordered') !== '0') totalOrdered += orderQty;
@@ -2164,10 +2171,10 @@ if (isset($_POST['submit'])) {
                 $('#as_total_previous').val(totalPrevious.toFixed(2));
                 $('#as_total_this_bill').val(totalThisBill.toFixed(2));
                 $('#as_total_qty_all').val(totalQtyAll.toFixed(2));
-                $('#as_total_amount_all').val(totalAmountAll.toFixed(2));
+                $('#as_total_amount_all').val(inrFmt(totalAmountAll));
 
                 var woPct = parseFloat($('#as_wo_value_percentage').data('pct')) || 0;
-                $('#as_bill_for_parcentage_value').text((totalAmountAll * woPct / 100).toFixed(2));
+                $('#as_bill_for_parcentage_value').text(inrFmt(totalAmountAll * woPct / 100));
             }
 
             $('#as_billing_terms_id').change(function() {
