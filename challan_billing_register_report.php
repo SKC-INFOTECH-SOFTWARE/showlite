@@ -16,8 +16,6 @@ if (isset($_SESSION['alert_message'])) {
 // Filters: cleaned and shared with the print/Excel and the AJAX endpoint (config/challan_register_filters.php).
 require_once "./config/challan_register_filters.php";
 $request = $_GET;
-if (!isset($request['from_date'])) $request['from_date'] = date('Y-m-01');
-if (!isset($request['to_date'])) $request['to_date'] = date('Y-m-d');
 $filters = challan_register_filters_from_request($request);
 $from_date       = $filters['from_date'];
 $to_date         = $filters['to_date'];
@@ -240,7 +238,7 @@ $order_ref = $sel['work_order_id'] === 'direct' ? 'direct'
                                                         <input type="hidden" name="work_order_id" id="work_order_id" value="<?php echo htmlspecialchars($sel['work_order_id']); ?>">
                                                         <input type="hidden" name="direct_order_no" id="direct_order_no" value="<?php echo htmlspecialchars($sel['direct_order_no']); ?>">
                                                     </td>
-                                                    <td class="label-cell">Date/Period</td>
+                                                    <td class="label-cell">Challan Date/Period</td>
                                                     <td class="input-cell">
                                                         <div class="date-range-cell">
                                                             <input type="date" class="form-control" name="from_date" id="from_date" value="<?php echo htmlspecialchars($from_date); ?>">
