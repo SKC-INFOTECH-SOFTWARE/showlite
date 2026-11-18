@@ -17,6 +17,7 @@ $master_pages = [
   'bill_tax_master.php',
   'bill_advance_master.php',
   'company_details_master.php',
+  'bank_master.php',
   'challan_notes_master.php'
 ];
 
@@ -670,6 +671,12 @@ $receipt_invoice_report_pages = [
               <a href="company_details_master.php" class="nav-link <?= $current_page == 'company_details_master.php' ? 'active' : '' ?>">
                 <i class="nav-icon bi bi-building"></i>
                 <p>Company Details</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="bank_master.php" class="nav-link <?= $current_page == 'bank_master.php' ? 'active' : '' ?>">
+                <i class="nav-icon bi bi-bank"></i>
+                <p>Bank Master</p>
               </a>
             </li>
             <li class="nav-item">

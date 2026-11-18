@@ -71,6 +71,7 @@
   "security_audit.php": "Security & Access ❯ Audit Log",
   "coming_soon.php": "Security & Access ❯ Access Permission / Coming Soon",
   "company_details_master.php": "Master ❯ Company Details",
+  "bank_master.php": "Master ❯ Bank",
   "client_master.php": "Master ❯ Client",
   "site_master.php": "Master ❯ Site",
   "vehicle_type_master.php": "Master ❯ Vehicle Type",

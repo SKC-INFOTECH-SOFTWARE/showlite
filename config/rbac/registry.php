@@ -330,6 +330,9 @@ $modules = [
     'master_company' => ['label' => 'Company Details', 'group' => 'masters', 'actions' => $VIEW_EDIT, 'pages' => [
         'company_details_master.php' => ['type' => 'master', 'map' => ['submit' => 'edit']],
     ]],
+    'master_bank' => ['label' => 'Bank Master', 'group' => 'masters', 'actions' => $CRUD, 'pages' => [
+        'bank_master.php' => ['type' => 'master', 'id_field' => 'bank_master_id'],
+    ]],
     'master_client' => ['label' => 'Client', 'group' => 'masters', 'actions' => $CRUD, 'pages' => [
         'client_master.php' => ['type' => 'master', 'id_field' => 'client_id'],
     ]],
