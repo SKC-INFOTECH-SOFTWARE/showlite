@@ -175,3 +175,121 @@ function scrap_bill_validate_challans($conn, $client_id, array $challan_ids, $sc
     }
     return $rows;
 }
+
+/**
+ * Reads and checks what the scrap bill form posted (entry and details/edit use the same rules).
+ * Returns the cleaned values: bill_date, client_id, site_db (null when none), bank_db (null when none),
+ * description, hsn_code, quantity, unit_rate, way_db, veh_db (null when blank), challan_ids.
+ * Customer, Ship-To (must belong to the customer) and bank are looked up here. Throws Exception with a
+ * message for the user. $unit is the unit text used in the quantity message (e.g. "KG").
+ */
+function scrap_bill_read_form($conn, array $post, $unit = 'KG') {
+    $bill_date = trim((string)($post['bill_date'] ?? ''));
+    $client_id = (int)($post['client_id'] ?? 0);
+    $site_id = (int)($post['site_id'] ?? 0);
+    $bank_id = (int)($post['bank_master_id'] ?? 0);
+    $description = trim(preg_replace('/\s+/', ' ', (string)($post['description'] ?? '')));
+    $hsn_code = preg_replace('/\s+/', '', (string)($post['hsn_code'] ?? ''));
+    $quantity = round((float)($post['quantity'] ?? 0), 3);
+    $unit_rate = round((float)($post['unit_rate'] ?? 0), 2);
+    $way_bill_no = trim(preg_replace('/\s+/', ' ', (string)($post['way_bill_no'] ?? '')));
+    $vehicle_text = trim(preg_replace('/\s+/', ' ', (string)($post['vehicle_text'] ?? '')));
+    $challan_ids = array_map('intval', (array)($post['challan_ids'] ?? []));
+
+    $d = DateTime::createFromFormat('Y-m-d', $bill_date);
+    if (!$d || $d->format('Y-m-d') !== $bill_date) throw new Exception("Enter a valid bill date.");
+    if ($client_id <= 0) throw new Exception("Select the customer.");
+    if ($description === '') throw new Exception("Enter the item description.");
+    if (mb_strlen($description) > 200) throw new Exception("Description is too long (200 characters at most).");
+    if (strpbrk($description, '<>') !== false) throw new Exception("Description cannot contain the characters < or >.");
+    if (!preg_match('/^[0-9]{4,8}$/', $hsn_code)) throw new Exception("HSN code must be 4 to 8 digits.");
+    if ($quantity <= 0 || $quantity > 999999999.999) throw new Exception("Enter the quantity in " . $unit . " (more than 0).");
+    if ($unit_rate <= 0 || $unit_rate > 9999999999.99) throw new Exception("Enter the unit rate (more than 0).");
+    foreach ([$way_bill_no, $vehicle_text] as $t) {
+        if (strpbrk($t, '<>') !== false) throw new Exception("Way bill and vehicle cannot contain the characters < or >.");
+    }
+    if (mb_strlen($way_bill_no) > 50) throw new Exception("Way bill number is too long (50 characters at most).");
+    if (mb_strlen($vehicle_text) > 100) throw new Exception("Vehicle is too long (100 characters at most).");
+
+    $stmt = $conn->prepare("SELECT client_id FROM client_master WHERE client_id = ?");
+    $stmt->bind_param("i", $client_id);
+    $stmt->execute();
+    if (!$stmt->get_result()->fetch_assoc()) throw new Exception("The selected customer was not found.");
+    $stmt->close();
+
+    $site_db = null;
+    if ($site_id > 0) {
+        $stmt = $conn->prepare("SELECT site_id FROM site_master WHERE site_id = ? AND client_id = ?");
+        $stmt->bind_param("ii", $site_id, $client_id);
+        $stmt->execute();
+        if (!$stmt->get_result()->fetch_assoc()) throw new Exception("The selected Ship-To does not belong to this customer.");
+        $stmt->close();
+        $site_db = $site_id;
+    }
+    $bank_db = null;
+    if ($bank_id > 0) {
+        $stmt = $conn->prepare("SELECT bank_master_id FROM bank_master WHERE bank_master_id = ?");
+        $stmt->bind_param("i", $bank_id);
+        $stmt->execute();
+        if (!$stmt->get_result()->fetch_assoc()) throw new Exception("The selected bank was not found.");
+        $stmt->close();
+        $bank_db = $bank_id;
+    }
+
+    return [
+        'bill_date' => $bill_date, 'client_id' => $client_id, 'site_db' => $site_db, 'bank_db' => $bank_db,
+        'description' => $description, 'hsn_code' => $hsn_code, 'quantity' => $quantity, 'unit_rate' => $unit_rate,
+        'way_db' => $way_bill_no === '' ? null : $way_bill_no,
+        'veh_db' => $vehicle_text === '' ? null : $vehicle_text,
+        'challan_ids' => $challan_ids,
+    ];
+}
+
+/** Writes the challan rows of a bill (rows come from scrap_bill_validate_challans). */
+function scrap_bill_save_challan_links($conn, $scrap_bill_id, array $rows) {
+    $stmt = $conn->prepare("INSERT INTO scrap_bill_challans (scrap_bill_id, challan_id, challan_no, challan_date, challan_kg) VALUES (?, ?, ?, ?, ?)");
+    foreach ($rows as $row) {
+        $stmt->bind_param("iissd", $scrap_bill_id, $row['challan_id'], $row['challan_no'], $row['challan_date'], $row['kg']);
+        $stmt->execute();
+    }
+    $stmt->close();
+}
+
+/**
+ * Only the latest bill of a number series can be deleted (so the series has no gaps). Returns the bill
+ * no. of a LATER bill in the same series, or null when this bill is the latest.
+ */
+function scrap_bill_latest_blocker($conn, $scrap_bill_id) {
+    $stmt = $conn->prepare("SELECT bill_no FROM scrap_bills WHERE scrap_bill_id = ?");
+    $stmt->bind_param("i", $scrap_bill_id);
+    $stmt->execute();
+    $me = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if (!$me) return null;
+    $parts = explode('/', $me['bill_no']);
+    $my_seq = (int)end($parts);
+    $prefix = substr($me['bill_no'], 0, strlen($me['bill_no']) - strlen((string)end($parts)));
+    $like = $prefix . '%';
+    $stmt = $conn->prepare("SELECT bill_no FROM scrap_bills WHERE bill_no LIKE ? AND scrap_bill_id <> ?");
+    $stmt->bind_param("si", $like, $scrap_bill_id);
+    $stmt->execute();
+    $later = null;
+    $later_seq = $my_seq;
+    foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+        $p = explode('/', $r['bill_no']);
+        $seq = (int)end($p);
+        if ($seq > $later_seq) { $later_seq = $seq; $later = $r['bill_no']; }
+    }
+    $stmt->close();
+    return $later;
+}
+
+/** Wording of the tax rows from the active tax master: ['cgst'=>'CGST @ 9%', 'sgst'=>..., 'igst'=>...]. */
+function scrap_bill_tax_labels($conn) {
+    $lab = ['cgst' => 'CGST', 'sgst' => 'SGST', 'igst' => 'IGST'];
+    $res = mysqli_query($conn, "SELECT cgst_desc, sgst_desc, igst_desc FROM bill_header_tax_master WHERE is_active=1 LIMIT 1");
+    if ($res && ($t = mysqli_fetch_assoc($res))) {
+        $lab = ['cgst' => $t['cgst_desc'] ?: 'CGST', 'sgst' => $t['sgst_desc'] ?: 'SGST', 'igst' => $t['igst_desc'] ?: 'IGST'];
+    }
+    return $lab;
+}
