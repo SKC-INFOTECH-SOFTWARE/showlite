@@ -88,11 +88,10 @@ foreach (['cgst', 'sgst', 'igst'] as $k) {
 // First three (blank) cells of every summary row: they carry on the Sl. No. / HSN / Description column lines.
 $sum_blank = '<td></td><td></td><td></td>';
 
-// "Our Challan No.": every challan on the bill with its Kg and date.
+// "Our Challan No.": just the challan number and its date, as on the sheet.
 $challan_parts = [];
 foreach ($challans as $c) {
-    $challan_parts[] = '<b>' . sbp($c['challan_no']) . '</b> (' . number_format((float)$c['challan_kg'], 3, '.', '') . ' Kg)'
-        . ($c['challan_date'] ? ' Dated: ' . date('d/m/Y', strtotime($c['challan_date'])) : '');
+    $challan_parts[] = ['no' => $c['challan_no'], 'date' => $c['challan_date'] ? date('d/m/Y', strtotime($c['challan_date'])) : ''];
 }
 ?>
 <!DOCTYPE html>
@@ -116,9 +115,9 @@ foreach ($challans as $c) {
         .print_page {
             width: 21cm; min-height: 29.7cm;
             position: absolute; left: 50%; transform: translate(-50%, 0);
-            /* Preview = the printed A4 sheet: 21 x 29.7 cm; the content box is 28.1 cm high, the same as in print. */
-            padding: 0.6cm 1.2cm 1cm; background-color: white;
-            display: flex; flex-direction: column;
+            /* Preview = the printed A4 sheet: 21 x 29.7 cm; the content box is 28.4 cm high, the same as in print, so the top and bottom margins match. Content starts 0.6 cm below the page margin (top margin 1.2 cm in all); the rest of the spare height is left at the bottom. */
+            padding: 1.2cm 1.2cm 0.7cm; background-color: white;
+            display: flex; flex-direction: column; justify-content: flex-start;
         }
         .print-btn {
             position: fixed; top: 20px; left: 20px; z-index: 1000;
@@ -130,21 +129,33 @@ foreach ($challans as $c) {
         .row { display: flex; }
         .lbl { flex: 0 0 auto; white-space: nowrap; }
         .serif { font-family: 'Times New Roman', Times, serif; }
-        .copies { font-size: 9.5px; text-align: right; white-space: nowrap; }
-        .copies span { margin-left: 10px; white-space: nowrap; }
-        .box { display: inline-block; width: 9px; height: 9px; border: 1px solid #333; vertical-align: -1px; margin-right: 3px; }
-        .party p { font-size: 12px; line-height: 1.55; }
-        .party .nm { font-size: 15.5px; font-weight: 700; font-family: 'Times New Roman', Times, serif; margin: 3px 0 4px; }
-        .party .big { font-size: 13.5px; font-weight: 700; font-family: 'Times New Roman', Times, serif; margin-top: 5px; }
+        .copies { font-size: 10.8px; text-align: right; white-space: nowrap; }
+        /* Customer / Ship To block, as on the paper sheet: Times type; the customer side has a small
+           Name: / Address: / State: label column, the ship-to side does not. */
+        .party, .party p, .party div { font-family: 'Times New Roman', Times, serif; }
+        .party p { font-size: 12px; line-height: 1.45; }
+        .party .head { font-size: 13.5px; font-weight: 700; }
+        .party .rw { display: flex; align-items: baseline; margin-top: 8px; }
+        .party .lb { flex: 0 0 68px; font-size: 11.5px; color: #000; }
+        .party .lb.st { flex: 0 0 82px; font-size: 11.5px; font-weight: 700; color: #000; }
+        .party .nm { font-size: 15.5px; font-weight: 700; }
+        .party .ad { font-size: 11.5px; line-height: 1.4; }
+        .party .sv { font-size: 11.5px; font-weight: 700; }
+        .party .big { font-size: 14px; font-weight: 700; margin-top: 9px; }
         /* Item table, as on the paper sheet: outer box, header with no inner lines, only the Sl. No. | HSN | Description
            column lines run down the body, a rule above the amounts, double underline under TOTAL AMOUNT. */
+        /* From the item table to the end the sheet is inset from the left (about 0.9 cm), the right edge stays. */
+        .indent { margin-left: 0.9cm; }
+        .items-wrap { flex: 0 0 auto; }
         table.items { width: 100%; border-collapse: collapse; border: 1px solid #333; table-layout: fixed; }
         table.items th { border-bottom: 1px solid #333; padding: 14px 6px 12px; font-size: 12.5px; font-weight: 600; text-align: center; font-family: Tahoma, Verdana, sans-serif; line-height: 1.5; }
+        /* the Sl. No. | HSN | Description lines run through the header too */
+        table.items th:nth-child(1), table.items th:nth-child(2) { border-right: 1px solid #333; }
         table.items td { padding: 3px 8px; font-size: 12.5px; vertical-align: top; }
         table.items td.l1, table.items td.l2 { border-right: 1px solid #333; }
         table.items td.ctr { text-align: center; }
         table.items td.amt { text-align: right; }
-        table.items tr.item td { padding-top: 22px; height: 110px; }
+        table.items tr.item td { padding-top: 20px; height: 105px; }
         table.items tr.sum td { padding-top: 3px; padding-bottom: 3px; }
         table.items tr.sum td.k { text-align: right; padding-right: 10px; }
         table.items tr.sum.bold td.k { font-weight: 700; font-family: Tahoma, Verdana, sans-serif; }
@@ -152,12 +163,12 @@ foreach ($challans as $c) {
         table.items tr.first td.amt { border-top: 1px solid #333; }
         table.items tr.grand td.amt { border-top: 1px solid #333; border-bottom: 3px double #333; font-weight: 700; font-family: Tahoma, Verdana, sans-serif; }
         table.items tr.words td { padding-top: 12px; padding-bottom: 4px; }
-        table.items tr.tail td { height: 34px; }
+        table.items tr.tail td { height: 20px; }
         .foot p { font-size: 12.5px; margin-top: 8px; }
         @media print {
             body { background-color: #fff; }
             /* A4 height less the @page top/bottom margins: the page is filled, with the signature / bank block at the foot. */
-            .print_page { position: static; width: auto; min-height: 28.1cm; transform: none; left: auto; padding: 0; }
+            .print_page { position: static; width: auto; min-height: 28.4cm; transform: none; left: auto; padding: 0.6cm 0 0; }
             .no-print { display: none !important; }
         }
     </style>
@@ -166,13 +177,11 @@ foreach ($challans as $c) {
 <button type="button" class="print-btn no-print" onclick="window.print()">🖨 Print</button>
 
 <section class="print_page">
-    <!-- copy line + title -->
-    <div class="row" style="align-items:flex-start;">
-        <div style="width:25%;"><img src="./dist/assets/img/logo.jpg" width="62px" alt="logo"></div>
-        <div style="width:30%; text-align:center;"><p class="serif" style="font-size:15.5px; font-weight:700; margin-top:8px;">TAX INVOICE</p></div>
-        <div style="width:45%;" class="copies">
-            <span><i class="box"></i>Customer's Copy</span><span><i class="box"></i>File Copy</span><span><i class="box"></i>Extra Copy</span>
-        </div>
+    <!-- logo | TAX INVOICE (centre of the page) | copy line -->
+    <div style="display:grid; grid-template-columns:1fr auto 1fr; align-items:start;">
+        <div><img src="./dist/assets/img/logo.jpg" width="62px" alt="logo"></div>
+        <div style="text-align:center;"><p class="serif" style="font-size:15.5px; font-weight:700; margin-top:8px;">TAX INVOICE</p></div>
+        <div class="copies">Customer's Copy / File Copy / Extra Copy</div>
     </div>
 
     <!-- company block | invoice no / date / contact -->
@@ -196,28 +205,29 @@ foreach ($challans as $c) {
     </div>
     <hr style="border:0; border-top:1px solid #333; margin:14px 0 18px;">
 
-    <!-- customer | ship to -->
+    <!-- customer | ship to (as on the paper sheet) -->
     <div class="row party">
         <div style="width:50%; padding-right:14px;">
-            <p><b>Customer's Name:</b></p>
-            <p class="nm" style="margin-top:12px;"><?php echo challan_print_text($bill['client_name']); ?></p>
-            <p><?php echo sbp_lines($bill['client_address']); ?></p>
-            <p style="margin-top:6px;">State: &nbsp;<b><?php echo strtoupper(challan_print_text($bill['client_state'])); ?></b> &nbsp;<b>State Code:</b> <?php echo challan_print_text($bill['client_state_code']); ?></p>
+            <p class="head">Customer's Name:</p>
+            <div class="rw" style="margin-top:12px;"><span class="lb">Name:</span><span class="nm"><?php echo challan_print_text($bill['client_name']); ?></span></div>
+            <div class="rw"><span class="lb">Address:</span><span class="ad"><?php echo sbp_lines($bill['client_address']); ?></span></div>
+            <div class="rw"><span class="lb">State:</span><span class="sv"><?php echo strtoupper(challan_print_text($bill['client_state'])); ?> &nbsp;State Code: <?php echo challan_print_text($bill['client_state_code']); ?></span></div>
             <p class="big">GSTIN: <?php echo challan_print_text($bill['client_gstin']); ?></p>
-            <p class="big">INCOME TAX PAN: <?php echo challan_print_text($bill['client_pan']); ?></p>
+            <p class="big">INCOME TAX PAN: &nbsp;<?php echo challan_print_text($bill['client_pan']); ?></p>
         </div>
         <div style="width:50%;">
-            <p><b>Ship To :</b></p>
+            <p class="head">Ship To :</p>
             <p class="nm" style="margin-top:12px;"><?php echo challan_print_text($ship_name); ?></p>
-            <p><?php echo sbp_lines($ship_address); ?></p>
-            <p style="margin-top:6px;">State: &nbsp;<b><?php echo strtoupper(challan_print_text($ship_state)); ?></b> &nbsp;<b>State Code:</b> <?php echo challan_print_text($ship_state_code); ?></p>
+            <p class="ad" style="margin-top:8px;"><?php echo sbp_lines($ship_address); ?></p>
+            <div class="rw"><span class="lb st">State:</span><span class="sv"><?php echo strtoupper(challan_print_text($ship_state)); ?> &nbsp;State Code: <?php echo challan_print_text($ship_state_code); ?></span></div>
             <p class="big">GSTIN: <?php echo challan_print_text($bill['client_gstin']); ?></p>
-            <p class="big">INCOME TAX PAN: <?php echo challan_print_text($bill['client_pan']); ?></p>
+            <p class="big">INCOME TAX PAN: &nbsp;<?php echo challan_print_text($bill['client_pan']); ?></p>
         </div>
     </div>
 
     <!-- item table -->
-    <table class="items" style="margin-top:26px;">
+    <div class="items-wrap indent" style="margin-top:20px;">
+    <table class="items">
         <colgroup>
             <col style="width:8%"><col style="width:10%"><col style="width:38%"><col style="width:13%"><col style="width:13%"><col style="width:18%">
         </colgroup>
@@ -276,31 +286,46 @@ foreach ($challans as $c) {
         <tr class="tail"><td class="l1"></td><td class="l2"></td><td colspan="4"></td></tr>
         </tbody>
     </table>
+    </div>
 
     <!-- notes under the table -->
-    <div class="foot" style="margin-top:22px;">
-        <p style="margin-top:0;">Whether The Amount Is Chargeable To RCM: <b>No.</b></p>
-        <p style="margin-top:16px;">Our Challan No.: <?php echo implode(', ', $challan_parts); ?><?php if (count($challan_parts) > 1) echo ' &nbsp;( Total ' . count($challan_parts) . ' Challan Nos )'; ?></p>
-        <p style="margin-top:16px;">Our Way Bill No.: <?php echo trim((string)$bill['way_bill_no']) !== '' ? '<b>' . sbp($bill['way_bill_no']) . '</b>' : '<span style="display:inline-block; width:260px; border-bottom:1px solid #333;">&nbsp;</span>'; ?></p>
-        <p style="margin-top:16px;">Vehicle No.: <b><?php echo sbp($bill['vehicle_text'] ?? ''); ?></b></p>
+    <div class="foot indent" style="margin-top:14px;">
+        <div class="row">
+            <div style="width:56%; padding-right:10px;">
+                <p style="margin-top:0;">Whether The Amount Is Chargeable To RCM: <b>No.</b></p>
+            </div>
+            <!-- fixed wording as on the sheet, starting where the Qty column starts (56%) and running to the right edge over Qty / Rate / Amount; the space below it is left free for a hand-written note -->
+            <div style="width:44%;">
+                <p style="font-size:14px; font-weight:700; font-family:Tahoma, Verdana, sans-serif; margin-top:0; text-align:right;">INCOME TAX FORM NO. 27C - DUE</p>
+            </div>
+        </div>
+        <div style="margin-top:10px; display:flex; align-items:flex-start;">
+            <span style="flex:0 0 auto; font-weight:700; font-family:Tahoma, Verdana, sans-serif; margin-right:22px;">Our Challan No.:</span>
+            <div style="<?php echo count($challan_parts) > 3 ? 'display:grid; grid-template-columns:auto auto; column-gap:40px;' : ''; ?>">
+                <?php foreach ($challan_parts as $cp): ?>
+                    <div style="font-weight:700; font-family:Tahoma, Verdana, sans-serif; line-height:1.6; white-space:nowrap;"><?php echo sbp($cp['no']); ?><?php if ($cp['date'] !== ''): ?> &nbsp;&nbsp; Dated: <?php echo sbp($cp['date']); ?><?php endif; ?></div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <p style="margin-top:10px;">Our Way Bill No.: <?php echo trim((string)$bill['way_bill_no']) !== '' ? '<b>' . sbp($bill['way_bill_no']) . '</b>' : '<span style="display:inline-block; width:260px; border-bottom:1px solid #333;">&nbsp;</span>'; ?></p>
+        <p style="margin-top:10px;">Vehicle No.: <b><?php echo sbp($bill['vehicle_text'] ?? ''); ?></b></p>
     </div>
 
     <!-- bank | signature: pinned to the foot of the page -->
-    <div class="row foot" style="margin-top:auto; padding-top:30px; align-items:flex-end;">
-        <div style="width:58%; padding-right:16px; line-height:1.55;">
+    <div class="row foot indent" style="margin-top:26px; align-items:baseline;">
+        <div style="width:52%; padding-right:16px; line-height:1.55;">
             <?php if (!empty($bill['bank_name'])): ?>
                 <p style="font-size:13.5px; margin-top:0;"><b>Our Bank A/c Details :</b></p>
                 <p style="font-size:13.5px; margin-top:3px;"><b><?php echo challan_print_text($bill['bank_name']); ?>,</b></p>
                 <p style="font-size:13.5px; margin-top:0;"><b>C/A No. : <?php echo challan_print_text($bill['account_no']); ?></b></p>
                 <p style="font-size:13.5px; margin-top:0;"><b>IFSC : <?php echo challan_print_text($bill['ifsc_code']); ?></b></p>
-                <p style="font-size:12.5px; margin-top:8px;"><?php echo challan_print_text($bill['branch_name']); ?> Branch,</p>
+                <p style="font-size:12.5px; margin-top:8px;"><?php $br = trim(challan_print_text($bill['branch_name'])); echo $br . (preg_match('/branch$/i', $br) ? '' : ' Branch') . ','; ?></p>
                 <p style="font-size:12.5px; margin-top:0;"><?php echo sbp_lines($bill['bank_address']); ?></p>
             <?php endif; ?>
         </div>
-        <div style="width:42%; text-align:left;">
-            <p style="font-size:11.5px; margin-top:0; white-space:nowrap;">For <?php echo challan_print_text($company['company_name'] ?? ''); ?></p>
+        <div style="width:48%; text-align:right;">
+            <p style="font-size:12.5px; margin-top:0; white-space:nowrap; text-align:right;">For <?php echo challan_print_text($company['company_name'] ?? ''); ?></p>
             <div style="height:84px;"></div>
-            <p style="font-size:11px; margin-top:0;">Authorised Signatory</p>
         </div>
     </div>
 </section>
