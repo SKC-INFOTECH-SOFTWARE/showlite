@@ -66,6 +66,15 @@ if ($billed_on) {
     exit;
 }
 
+// A scrap challan merged into a scrap bill is locked the same way.
+require_once "./config/scrap_bill_helpers.php";
+$scrap_billed_on = scrap_bill_for_challan($conn, $challan_id);
+if ($scrap_billed_on) {
+    $response['message'] = 'This challan cannot be deleted because it is included in scrap bill ' . $scrap_billed_on['bill_no'] . '. Delete or adjust that bill first.';
+    echo json_encode($response);
+    exit;
+}
+
 // LIFO check: only the most recently created challan of this TYPE for this work order can be deleted.
 // Each challan type tracks its own LIFO sequence (matching the edit restriction on the detail pages).
 $stmt = $conn->prepare("

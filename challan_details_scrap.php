@@ -98,6 +98,18 @@ if ($challan_data && !empty($challan_data['challan_id'])) {
     }
 }
 
+// A challan merged into a scrap bill is locked: no edit, no delete (its Kg are part of that bill).
+require_once "./config/scrap_bill_helpers.php";
+$scrap_billed_on = $challan_data ? scrap_bill_for_challan($conn, $challan_id) : null;
+if ($scrap_billed_on) {
+    $is_latest_challan = false;
+    if ($edit_mode) {
+        $edit_mode = false;
+        $alert_message = "This challan cannot be edited because it is included in scrap bill " . htmlspecialchars($scrap_billed_on['bill_no']) . ". Delete or adjust that bill first.";
+        $alert_type = "warning";
+    }
+}
+
 // Block edit if not the latest challan
 if ($edit_mode && !$is_latest_challan) {
     $edit_mode = false;
@@ -547,6 +559,9 @@ if (isset($_POST['submit']) && $edit_mode) {
                                     <?php echo $alert_message; ?>
                                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                                 </div>
+                            <?php endif; ?>
+                            <?php if ($scrap_billed_on): ?>
+                                <div class="alert alert-info py-2">This challan is billed on scrap bill <strong><?php echo htmlspecialchars($scrap_billed_on['bill_no']); ?></strong>, so it cannot be edited or deleted.</div>
                             <?php endif; ?>
                             <?php if (!$challan_data): ?>
                                 <div class="alert alert-danger">Challan not found or invalid type.</div>
