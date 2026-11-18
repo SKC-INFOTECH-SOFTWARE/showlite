@@ -227,6 +227,7 @@ $modules = [
     'scrap_bill' => ['label' => 'Scrap Billing Entry', 'group' => 'billing', 'section' => 'Billing Entry', 'actions' => $ALL, 'pages' => [
         'scrap_bill_entry.php'   => 'entry',
         'scrap_bill_details.php' => 'details',
+        'scrap_bill_print.php'   => 'print',
         'get_scrap_challans.php' => 'endpoint',
         'delete_scrap_bill.php'  => ['type' => 'endpoint', 'post' => 'delete'],
     ]],

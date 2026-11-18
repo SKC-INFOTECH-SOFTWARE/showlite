@@ -43,7 +43,9 @@ $ro = $is_view ? 'readonly' : '';
         .btn-success:disabled { background-color: #9ec9ab !important; box-shadow: none !important; cursor: not-allowed !important; }
         .btn-danger { background-color: rgb(243, 3, 27) !important; color: #fff !important; box-shadow: 0 2px 4px rgba(0,0,0,.5) !important; }
         .btn-warning { background-color: #ffc107 !important; color: #000 !important; box-shadow: 0 2px 4px rgba(0,0,0,.5) !important; }
-        .btn-primary { background-color: #507596 !important; color: #fff !important; box-shadow: 0 2px 4px rgba(0,0,0,.5) !important; }
+        /* Print button: the same blue as Print on the W.O. / Direct bill details pages. */
+        .btn-print-final { background-color: #0d6efd !important; border-color: #0d6efd !important; color: #fff !important; box-shadow: 0 2px 4px rgba(0,0,0,.5) !important; }
+        .btn-print-final:hover { background-color: #0b5ed7 !important; border-color: #0a58ca !important; color: #fff !important; }
         .btn-secondary { color: #fff !important; }
         input:focus, select:focus { border-color: #507596 !important; box-shadow: 0 0 0 2px rgba(80,117,150,.25) !important; }
         input[readonly] { background-color: #eef1f4 !important; color: #495057 !important; }
@@ -213,19 +215,19 @@ $ro = $is_view ? 'readonly' : '';
                                     <td><input type="text" class="txt" id="hsn_code" name="hsn_code" maxlength="8" value="<?php echo $fv('hsn_code', '7602'); ?>" <?php echo $is_view ? 'readonly' : 'required'; ?>></td>
                                     <td><input type="text" id="quantity" name="quantity" maxlength="14" value="<?php echo $fv('quantity'); ?>" oninput="check_decimal(this);" <?php echo $is_view ? 'readonly' : 'required'; ?>></td>
                                     <td><input type="text" id="unit_rate" name="unit_rate" maxlength="12" value="<?php echo $fv('unit_rate'); ?>" oninput="check_decimal(this);" <?php echo $is_view ? 'readonly' : 'required'; ?>></td>
-                                    <td><input type="text" id="value_show" value="<?php echo $is_view ? $h(number_format($view_data['taxable'], 0)) : ''; ?>" readonly tabindex="-1"></td>
+                                    <td><input type="text" id="value_show" value="<?php echo $is_view ? $h(inr_format($view_data['taxable'], 0)) : ''; ?>" readonly tabindex="-1"></td>
                                 </tr>
                                 </tbody>
                                 <tfoot>
                                 <?php $v_inter = $is_view && (float)$view_data['igst'] > 0; ?>
                                 <tr class="grand">
                                     <td colspan="4" class="lbl"><span class="gst-chip" title="Decided by the customer's state">GST : <b id="gst_type_text"><?php echo $v_inter ? 'IGST' : 'CGST + SGST'; ?></b></span><span>Taxable Value</span></td>
-                                    <td class="amt"><input type="text" id="taxable_show" value="<?php echo $is_view ? $h(number_format($view_data['taxable'], 0)) : ''; ?>" readonly tabindex="-1"></td>
+                                    <td class="amt"><input type="text" id="taxable_show" value="<?php echo $is_view ? $h(inr_format($view_data['taxable'], 0)) : ''; ?>" readonly tabindex="-1"></td>
                                 </tr>
-                                <tr id="cgst_row" <?php echo $v_inter ? 'style="display:none;"' : ''; ?>><td colspan="4" class="lbl" id="cgst_label"><?php echo $is_view ? $h($tax_labels['cgst']) : ''; ?></td><td class="amt"><input type="text" id="cgst_show" value="<?php echo $is_view ? $h(number_format($view_data['cgst'], 0)) : ''; ?>" readonly tabindex="-1"></td></tr>
-                                <tr id="sgst_row" <?php echo $v_inter ? 'style="display:none;"' : ''; ?>><td colspan="4" class="lbl" id="sgst_label"><?php echo $is_view ? $h($tax_labels['sgst']) : ''; ?></td><td class="amt"><input type="text" id="sgst_show" value="<?php echo $is_view ? $h(number_format($view_data['sgst'], 0)) : ''; ?>" readonly tabindex="-1"></td></tr>
-                                <tr id="igst_row" <?php echo ($is_view && !$v_inter) ? 'style="display:none;"' : ''; ?>><td colspan="4" class="lbl" id="igst_label"><?php echo $is_view ? $h($tax_labels['igst']) : ''; ?></td><td class="amt"><input type="text" id="igst_show" value="<?php echo $is_view ? $h(number_format($view_data['igst'], 0)) : ''; ?>" readonly tabindex="-1"></td></tr>
-                                <tr class="grand"><td colspan="4" class="lbl"><span></span><span>This Bill Value</span></td><td class="amt"><input type="text" id="total_show" value="<?php echo $is_view ? $h(number_format($view_data['taxable'] + $view_data['cgst'] + $view_data['sgst'] + $view_data['igst'], 0)) : ''; ?>" readonly tabindex="-1"></td></tr>
+                                <tr id="cgst_row" <?php echo $v_inter ? 'style="display:none;"' : ''; ?>><td colspan="4" class="lbl" id="cgst_label"><?php echo $is_view ? $h($tax_labels['cgst']) : ''; ?></td><td class="amt"><input type="text" id="cgst_show" value="<?php echo $is_view ? $h(inr_format($view_data['cgst'], 0)) : ''; ?>" readonly tabindex="-1"></td></tr>
+                                <tr id="sgst_row" <?php echo $v_inter ? 'style="display:none;"' : ''; ?>><td colspan="4" class="lbl" id="sgst_label"><?php echo $is_view ? $h($tax_labels['sgst']) : ''; ?></td><td class="amt"><input type="text" id="sgst_show" value="<?php echo $is_view ? $h(inr_format($view_data['sgst'], 0)) : ''; ?>" readonly tabindex="-1"></td></tr>
+                                <tr id="igst_row" <?php echo ($is_view && !$v_inter) ? 'style="display:none;"' : ''; ?>><td colspan="4" class="lbl" id="igst_label"><?php echo $is_view ? $h($tax_labels['igst']) : ''; ?></td><td class="amt"><input type="text" id="igst_show" value="<?php echo $is_view ? $h(inr_format($view_data['igst'], 0)) : ''; ?>" readonly tabindex="-1"></td></tr>
+                                <tr class="grand"><td colspan="4" class="lbl"><span></span><span>This Bill Value</span></td><td class="amt"><input type="text" id="total_show" value="<?php echo $is_view ? $h(inr_format($view_data['taxable'] + $view_data['cgst'] + $view_data['sgst'] + $view_data['igst'], 0)) : ''; ?>" readonly tabindex="-1"></td></tr>
                                 </tfoot>
                             </table>
                         </div>
@@ -240,7 +242,7 @@ $ro = $is_view ? 'readonly' : '';
                             <button type="button" id="submit_btn" class="btn btn-success action-btn"><i class="fa-solid fa-check"></i> Update Bill</button>
                         <?php else: ?>
                             <?php if (!empty($can_print)): ?>
-                                <a href="scrap_bill_print.php?scrap_bill_id=<?php echo (int)$scrap_bill_id; ?>" class="btn btn-primary action-btn" target="_blank" rel="noopener"><i class="fa-solid fa-print"></i> Print</a>
+                                <a href="scrap_bill_print.php?scrap_bill_id=<?php echo (int)$scrap_bill_id; ?>" class="btn btn-print-final action-btn" target="_blank" rel="noopener"><i class="fa-solid fa-print"></i> Print</a>
                             <?php endif; ?>
                             <button type="button" id="delete_bill_btn" class="btn btn-danger action-btn" data-bill-no="<?php echo $h($bill_no); ?>"><i class="fa-regular fa-trash-can"></i> Delete</button>
                             <a href="scrap_bill_details.php?id=<?php echo (int)$scrap_bill_id; ?>&edit=true" class="btn btn-warning action-btn"><i class="fa-solid fa-pen"></i> Edit</a>

@@ -293,3 +293,32 @@ function scrap_bill_tax_labels($conn) {
     }
     return $lab;
 }
+
+/**
+ * Whole rupees in Indian words for the bill: 1250000 => "Twelve Lakh Fifty Thousand". (Written here
+ * because number_to_words_inr.php does not group lakh/crore correctly above 99,999.)
+ */
+function scrap_bill_amount_words($amount) {
+    $n = (int)round((float)$amount);
+    if ($n === 0) return 'Zero';
+    $ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve',
+             'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    $tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    $two = function ($x) use ($ones, $tens) {
+        return $x < 20 ? $ones[$x] : trim($tens[intdiv($x, 10)] . ' ' . $ones[$x % 10]);
+    };
+    $three = function ($x) use ($ones, $two) {
+        $out = '';
+        if ($x >= 100) { $out = $ones[intdiv($x, 100)] . ' Hundred'; $x %= 100; }
+        return trim($out . ' ' . ($x ? $two($x) : ''));
+    };
+    $words = [];
+    $crore = intdiv($n, 10000000); $n %= 10000000;
+    $lakh = intdiv($n, 100000); $n %= 100000;
+    $thousand = intdiv($n, 1000); $n %= 1000;
+    if ($crore) $words[] = ($crore > 99 ? $three($crore) : $two($crore)) . ' Crore';
+    if ($lakh) $words[] = $two($lakh) . ' Lakh';
+    if ($thousand) $words[] = $two($thousand) . ' Thousand';
+    if ($n) $words[] = $three($n);
+    return implode(' ', $words);
+}
