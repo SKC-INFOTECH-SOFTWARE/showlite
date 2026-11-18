@@ -5,7 +5,21 @@
  *
  * The filters form a chain: Client -> Site -> Work Order No / Direct Order No -> Bill No. Bill Type and the
  * date range narrow every step. Each list only offers what really has bills under the choices before it.
+ *
+ * The register covers work order bills, direct bills AND scrap bills: every query runs on bill_register_source_sql(),
+ * a table of all of them with the bill_entries column names (alias `be`), so one filter set serves all three.
  */
+
+/** All bills in one table: bill_entries plus scrap_bills (as bill_through = 'SCRAP'). Use as: FROM <this> be */
+function bill_register_source_sql() {
+    return "(SELECT bill_entry_id, bill_no, bill_date, client_id, site_id, work_order_id, bill_through, direct_order_no,
+                    taxable_value_for_gst, cgst_value, sgst_value, igst_value, utgst_value, NULL AS scrap_bill_id
+             FROM bill_entries
+             UNION ALL
+             SELECT NULL, bill_no, bill_date, client_id, site_id, NULL, 'SCRAP', NULL,
+                    taxable_value, cgst_value, sgst_value, igst_value, 0, scrap_bill_id
+             FROM scrap_bills)";
+}
 
 /** Cleans the request into the filter set used everywhere below. */
 function bill_register_filters_from_request(array $src) {
@@ -17,7 +31,7 @@ function bill_register_filters_from_request(array $src) {
     $wo = trim((string)($src['work_order_id'] ?? ''));
     if ($wo !== 'direct' && !ctype_digit($wo)) $wo = '';
     $through = trim((string)($src['bill_through'] ?? ''));
-    if (!in_array($through, ['WORK ORDER', 'DIRECT'], true)) $through = '';
+    if (!in_array($through, ['WORK ORDER', 'DIRECT', 'SCRAP'], true)) $through = '';
     $d_from = $date($src['from_date'] ?? '');
     $d_to = $date($src['to_date'] ?? '');
     if ($d_from !== '' && $d_to !== '' && $d_from > $d_to) {
@@ -57,7 +71,7 @@ function bill_register_where(array $f, array $skip = []) {
     if ($use('client_id') && $f['client_id'] > 0) $add('be.client_id = ?', 'i', $f['client_id']);
     if ($use('site_id') && $f['site_id'] > 0) $add('be.site_id = ?', 'i', $f['site_id']);
     if ($use('work_order_id') && $f['work_order_id'] !== '') {
-        if ($f['work_order_id'] === 'direct') $add('be.work_order_id IS NULL');
+        if ($f['work_order_id'] === 'direct') $add("be.work_order_id IS NULL AND be.bill_through <> 'SCRAP'");
         else $add('be.work_order_id = ?', 'i', (int)$f['work_order_id']);
     }
     if ($use('direct_order_no') && $f['direct_order_no'] !== '') {
@@ -84,16 +98,17 @@ function bill_register_rows($conn, $sql, $types, array $params) {
  * Returns ['clients','sites','work_orders','direct_orders','bills','resolved'].
  */
 function bill_register_resolve($conn, array $f) {
+    $src = bill_register_source_sql();
     // ---- clients (narrowed only by bill type and dates) ----
     [$w, $t, $p] = bill_register_where($f, ['client_id', 'site_id', 'work_order_id', 'direct_order_no', 'bill_no']);
     $clients = bill_register_rows($conn,
-        "SELECT DISTINCT cm.client_id AS id, cm.name FROM bill_entries be JOIN client_master cm ON cm.client_id = be.client_id WHERE 1=1 $w ORDER BY cm.name", $t, $p);
+        "SELECT DISTINCT cm.client_id AS id, cm.name FROM $src be JOIN client_master cm ON cm.client_id = be.client_id WHERE 1=1 $w ORDER BY cm.name", $t, $p);
     if (!in_array($f['client_id'], array_map('intval', array_column($clients, 'id')), true)) $f['client_id'] = 0;
 
     // ---- sites of the client ----
     [$w, $t, $p] = bill_register_where($f, ['site_id', 'work_order_id', 'direct_order_no', 'bill_no']);
     $sites = bill_register_rows($conn,
-        "SELECT DISTINCT sm.site_id AS id, sm.site_name AS name FROM bill_entries be JOIN site_master sm ON sm.site_id = be.site_id WHERE 1=1 $w ORDER BY sm.site_name", $t, $p);
+        "SELECT DISTINCT sm.site_id AS id, sm.site_name AS name FROM $src be JOIN site_master sm ON sm.site_id = be.site_id WHERE 1=1 $w ORDER BY sm.site_name", $t, $p);
     if (!in_array($f['site_id'], array_map('intval', array_column($sites, 'id')), true)) $f['site_id'] = 0;
 
     // ---- work orders and direct order numbers of the client + site ----
@@ -102,14 +117,14 @@ function bill_register_resolve($conn, array $f) {
     if ($f['bill_through'] !== 'DIRECT') {
         $work_orders = bill_register_rows($conn,
             "SELECT w.work_order_id AS id, w.work_order_no AS no, MAX(be.bill_date) AS last_bill
-             FROM bill_entries be JOIN work_orders w ON w.work_order_id = be.work_order_id
+             FROM $src be JOIN work_orders w ON w.work_order_id = be.work_order_id
              WHERE 1=1 $w GROUP BY w.work_order_id, w.work_order_no ORDER BY last_bill DESC, w.work_order_id DESC", $t, $p);
     }
     $direct_orders = [];
     if ($f['bill_through'] !== 'WORK ORDER') {
         $direct_orders = array_column(bill_register_rows($conn,
             "SELECT be.direct_order_no AS no, MAX(be.bill_date) AS last_bill
-             FROM bill_entries be
+             FROM $src be
              WHERE be.bill_through = 'DIRECT' AND be.direct_order_no IS NOT NULL AND be.direct_order_no <> '' $w
              GROUP BY be.direct_order_no ORDER BY last_bill DESC, be.direct_order_no", $t, $p), 'no');
     }
@@ -124,12 +139,13 @@ function bill_register_resolve($conn, array $f) {
     [$w, $t, $p] = bill_register_where($f, ['bill_no']);
     $bill_rows = bill_register_rows($conn,
         "SELECT be.bill_no, be.bill_date, be.bill_through, be.direct_order_no, be.work_order_id, w.work_order_no
-         FROM bill_entries be LEFT JOIN work_orders w ON w.work_order_id = be.work_order_id
-         WHERE be.bill_no IS NOT NULL AND be.bill_no <> '' $w ORDER BY be.bill_date DESC, be.bill_entry_id DESC", $t, $p);
+         FROM $src be LEFT JOIN work_orders w ON w.work_order_id = be.work_order_id
+         WHERE be.bill_no IS NOT NULL AND be.bill_no <> '' $w ORDER BY be.bill_date DESC, be.bill_entry_id DESC, be.bill_no DESC", $t, $p);
     $bills = [];
     foreach ($bill_rows as $b) {
         $date = $b['bill_date'] ? date('d/m/Y', strtotime($b['bill_date'])) : 'N/A';
         if ($b['work_order_id']) $ref = 'W.O. ' . $b['work_order_no'];
+        elseif ($b['bill_through'] === 'SCRAP') $ref = 'Scrap bill';
         elseif ($b['direct_order_no'] !== null && $b['direct_order_no'] !== '') $ref = 'Direct Order ' . $b['direct_order_no'];
         else $ref = 'Direct';
         $bills[] = ['bill_no' => $b['bill_no'], 'label' => $b['bill_no'] . ' — ' . $date . ' — ' . $ref];

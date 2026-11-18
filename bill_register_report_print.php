@@ -64,7 +64,7 @@ $sql = "SELECT
             w.work_order_no,
             cm.name AS client_name,
             sm.site_name
-        FROM bill_entries be
+        FROM " . bill_register_source_sql() . " be
         LEFT JOIN work_orders w ON be.work_order_id = w.work_order_id
         LEFT JOIN client_master cm ON be.client_id = cm.client_id
         LEFT JOIN site_master sm ON be.site_id = sm.site_id
@@ -78,7 +78,7 @@ $sql .= $where_sql;
 $types .= $where_types;
 $params = array_merge($params, $where_params);
 
-$sql .= " ORDER BY be.bill_date DESC, be.bill_entry_id DESC";
+$sql .= " ORDER BY be.bill_date DESC, be.bill_entry_id DESC, be.bill_no DESC";
 
 $stmt = $conn->prepare($sql);
 
@@ -370,7 +370,7 @@ $total_bill_value = 0.0;
                     $is_direct = $row['bill_through'] === 'DIRECT';
                     $bill_no_display = $row['bill_no'];
                     // A direct bill has no work order: this column shows its Direct Order No. instead.
-                    $wo_no_display = $row['work_order_id'] ? $row['work_order_no'] : ($row['direct_order_no'] ?: 'DIRECT');
+                    $wo_no_display = $row['work_order_id'] ? $row['work_order_no'] : ($row['bill_through'] === 'SCRAP' ? 'SCRAP' : ($row['direct_order_no'] ?: 'DIRECT'));
             ?>
                 <tr>
                     <td class="text-center"><?php echo $i++; ?></td>

@@ -44,6 +44,7 @@ $result = null;
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
     $sql = "SELECT
                 be.bill_entry_id,
+                be.scrap_bill_id,
                 be.bill_no,
                 be.bill_date,
                 be.bill_through,
@@ -57,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
                 w.work_order_no,
                 cm.name AS client_name,
                 sm.site_name
-            FROM bill_entries be
+            FROM " . bill_register_source_sql() . " be
             LEFT JOIN work_orders w ON be.work_order_id = w.work_order_id
             LEFT JOIN client_master cm ON be.client_id = cm.client_id
             LEFT JOIN site_master sm ON be.site_id = sm.site_id
@@ -65,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
 
     [$where_sql, $types, $params] = bill_register_where($filters);
     $sql .= $where_sql;
-    $sql .= " ORDER BY be.bill_date {$sort_dir}, be.bill_entry_id {$sort_dir}";
+    $sql .= " ORDER BY be.bill_date {$sort_dir}, be.bill_entry_id {$sort_dir}, be.bill_no {$sort_dir}";
 
     $stmt = $conn->prepare($sql);
     if (!$stmt) {
@@ -247,6 +248,7 @@ $sel = $filter_opts['resolved'];
                                                             <option value="">All</option>
                                                             <option value="WORK ORDER" <?php echo $bill_through === 'WORK ORDER' ? 'selected' : ''; ?>>Work Order</option>
                                                             <option value="DIRECT" <?php echo $bill_through === 'DIRECT' ? 'selected' : ''; ?>>Direct</option>
+                                                            <option value="SCRAP" <?php echo $bill_through === 'SCRAP' ? 'selected' : ''; ?>>Scrap</option>
                                                         </select>
                                                     </td>
                                                 </tr>
@@ -340,17 +342,22 @@ $sel = $filter_opts['resolved'];
                                                 $total_bill_value += $bill_value;
 
                                                 $is_direct = $row['bill_through'] === 'DIRECT';
+                                                $is_scrap = $row['bill_through'] === 'SCRAP';
                                                 $back_suffix = "&back=" . urlencode($report_query_string);
-                                                $bill_link = $is_direct
-                                                    ? "direct_bill_details.php?id={$row['bill_entry_id']}{$back_suffix}"
-                                                    : "wo_bill_details.php?id={$row['bill_entry_id']}{$back_suffix}";
+                                                if ($is_scrap) {
+                                                    $bill_link = "scrap_bill_details.php?id=" . (int)$row['scrap_bill_id'];
+                                                } else {
+                                                    $bill_link = $is_direct
+                                                        ? "direct_bill_details.php?id={$row['bill_entry_id']}{$back_suffix}"
+                                                        : "wo_bill_details.php?id={$row['bill_entry_id']}{$back_suffix}";
+                                                }
                                                 $bill_no_display = $row['bill_no'];
 
                                                 $wo_link = $row['work_order_id']
                                                     ? "<a href='work_order_details.php?id={$row['work_order_id']}' class='text-decoration-none text-primary'>" . htmlspecialchars($row['work_order_no']) . "</a>"
-                                                    : htmlspecialchars($row['direct_order_no'] ?: 'DIRECT');
+                                                    : htmlspecialchars($is_scrap ? 'SCRAP' : ($row['direct_order_no'] ?: 'DIRECT'));
 
-                                                $bill_through_badge = $is_direct ? 'DIRECT' : 'WORK ORDER';
+                                                $bill_through_badge = $is_scrap ? 'SCRAP' : ($is_direct ? 'DIRECT' : 'WORK ORDER');
 
                                                 echo "<tr>
                                                     <td>{$i}</td>
