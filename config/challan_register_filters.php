@@ -38,7 +38,7 @@ function challan_register_filters_from_request(array $src) {
     ];
 }
 
-/** The challan -> bill join every query below runs on (a challan is billed through a work order bill or a direct bill). */
+/** The challan -> bill join every query below runs on (a challan is billed through a work order bill, a direct bill or, for SCRAP challans, a scrap bill). */
 function challan_register_from_sql() {
     return "FROM challans c
             LEFT JOIN client_master cm ON c.client_id = cm.client_id
@@ -48,7 +48,9 @@ function challan_register_from_sql() {
             LEFT JOIN bill_summary_challan bsc ON c.challan_id = bsc.challan_id
             LEFT JOIN bill_summary bswoc ON bswoc.bill_summary_id = bsc.bill_summary_id
             LEFT JOIN bill_entry_direct_challan bedc ON c.challan_no = bedc.challan_no
-            LEFT JOIN bill_entries be ON (bswoc.bill_entry_id = be.bill_entry_id OR bedc.bill_entry_id = be.bill_entry_id)";
+            LEFT JOIN bill_entries be ON (bswoc.bill_entry_id = be.bill_entry_id OR bedc.bill_entry_id = be.bill_entry_id)
+            LEFT JOIN scrap_bill_challans sbl ON sbl.challan_id = c.challan_id
+            LEFT JOIN scrap_bills sb ON sb.scrap_bill_id = sbl.scrap_bill_id";
 }
 
 /**
@@ -82,10 +84,15 @@ function challan_register_where(array $f, array $skip = []) {
     }
     if ($use('challan_for_id') && $f['challan_for_id'] > 0) $add('c.challan_for_id = ?', 'i', $f['challan_for_id']);
     if ($use('challan_no') && $f['challan_no'] !== '') $add('c.challan_no = ?', 's', $f['challan_no']);
-    if ($use('bill_no') && $f['bill_no'] !== '') $add('be.bill_no = ?', 's', $f['bill_no']);
+    if ($use('bill_no') && $f['bill_no'] !== '') {
+        $sql .= " AND (be.bill_no = ? OR sb.bill_no = ?)";
+        $types .= 'ss';
+        $params[] = $f['bill_no'];
+        $params[] = $f['bill_no'];
+    }
     if ($use('status')) {
-        if ($f['status'] === 'done') $add('be.bill_entry_id IS NOT NULL');
-        elseif ($f['status'] === 'pending') $add('be.bill_entry_id IS NULL AND bedc.challan_no IS NULL');
+        if ($f['status'] === 'done') $add('(be.bill_entry_id IS NOT NULL OR sb.scrap_bill_id IS NOT NULL)');
+        elseif ($f['status'] === 'pending') $add('be.bill_entry_id IS NULL AND bedc.challan_no IS NULL AND sb.scrap_bill_id IS NULL');
     }
     return [$sql, $types, $params];
 }
@@ -108,11 +115,12 @@ function challan_register_report_query(array $f, $sort_dir = 'DESC') {
                     WHEN cfm.challan_related_to = 'OTHERS' AND cfm.short_form = 'SC' THEN 'OTHERS/SCRAP'
                     ELSE cfm.challan_related_to
                 END AS type,
-                be.bill_through,
+                COALESCE(be.bill_through, CASE WHEN sb.scrap_bill_id IS NOT NULL THEN 'SCRAP' END) AS bill_through,
                 be.bill_entry_id,
-                be.bill_no,
+                sb.scrap_bill_id,
+                COALESCE(be.bill_no, sb.bill_no) AS bill_no,
                 be.direct_order_no,
-                be.bill_date,
+                COALESCE(be.bill_date, sb.bill_date) AS bill_date,
                 COALESCE(w.work_order_no, 'Direct') AS work_order_no,
                 cm.name AS client_name,
                 sm.site_name,
@@ -120,13 +128,13 @@ function challan_register_report_query(array $f, $sort_dir = 'DESC') {
                 bedc.challan_no AS direct_challan_no
             " . challan_register_from_sql() . "
             WHERE 1=1 $w
-            ORDER BY c.challan_date $sort_dir, c.challan_no $sort_dir, be.bill_entry_id";
+            ORDER BY c.challan_date $sort_dir, c.challan_no $sort_dir, be.bill_entry_id, sb.scrap_bill_id";
     return [$sql, $t, $p];
 }
 
 /** Has this row a bill? */
 function challan_register_has_bill(array $row) {
-    return !empty($row['bill_entry_id']);
+    return !empty($row['bill_entry_id']) || !empty($row['scrap_bill_id']);
 }
 
 /**
@@ -223,7 +231,7 @@ function challan_register_resolve($conn, array $f, $keep = '') {
         [$w, $t, $p] = challan_register_where($f, ['challan_no']);
         $rows = challan_register_rows($conn,
             "SELECT c.challan_id, c.challan_no, c.challan_date, cfm.short_form, w.work_order_no, c.work_order_id,
-                    GROUP_CONCAT(DISTINCT be.bill_no ORDER BY be.bill_no SEPARATOR ', ') AS bills
+                    GROUP_CONCAT(DISTINCT COALESCE(be.bill_no, sb.bill_no) ORDER BY COALESCE(be.bill_no, sb.bill_no) SEPARATOR ', ') AS bills
              $from WHERE c.challan_no IS NOT NULL $w
              GROUP BY c.challan_id, c.challan_no, c.challan_date, cfm.short_form, w.work_order_no, c.work_order_id
              ORDER BY c.challan_date DESC, c.challan_id DESC", $t, $p);
@@ -248,10 +256,25 @@ function challan_register_resolve($conn, array $f, $keep = '') {
             if ($r['work_order_id']) $ref = 'W.O. ' . $r['work_order_no'];
             elseif ($r['direct_order_no'] !== null && $r['direct_order_no'] !== '') $ref = 'Direct Order ' . $r['direct_order_no'];
             else $ref = 'Direct';
-            $bills[] = ['bill_no' => $r['bill_no'],
+            $bills[] = ['bill_no' => $r['bill_no'], 'sort' => (string)$r['bill_date'],
                 'label' => $r['bill_no'] . ' — ' . challan_register_date($r['bill_date']) . ' — ' . $ref
                          . ' — ' . (int)$r['n'] . ' challan' . ((int)$r['n'] === 1 ? '' : 's')];
         }
+        // scrap bills are offered too, newest first together with the others
+        $scrap_rows = challan_register_rows($conn,
+            "SELECT sb.bill_no, sb.bill_date, COUNT(DISTINCT c.challan_id) AS n
+             $from
+             WHERE sb.bill_no IS NOT NULL AND sb.bill_no <> '' $w
+             GROUP BY sb.scrap_bill_id, sb.bill_no, sb.bill_date
+             ORDER BY sb.bill_date DESC, sb.scrap_bill_id DESC", $t, $p);
+        foreach ($scrap_rows as $r) {
+            $bills[] = ['bill_no' => $r['bill_no'], 'sort' => (string)$r['bill_date'],
+                'label' => $r['bill_no'] . ' — ' . challan_register_date($r['bill_date']) . ' — Scrap bill'
+                         . ' — ' . (int)$r['n'] . ' challan' . ((int)$r['n'] === 1 ? '' : 's')];
+        }
+        usort($bills, fn($a, $b) => strcmp($b['sort'], $a['sort']));
+        foreach ($bills as &$bl) unset($bl['sort']);
+        unset($bl);
 
         // drop a choice that the others have made impossible, then look again (the others may widen once it is gone)
         $invalid = [];

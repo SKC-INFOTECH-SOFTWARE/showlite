@@ -302,6 +302,7 @@ $order_ref = $sel['work_order_id'] === 'direct' ? 'direct'
                                                 $has_bill = challan_register_has_bill($row);
                                                 $is_pending = !$has_bill;
                                                 $is_direct = $row['bill_through'] === 'DIRECT';
+                                                $is_scrap_bill = !empty($row['scrap_bill_id']);
 
                                                 $row_class = $is_pending ? " class='pending-row'" : "";
 
@@ -309,7 +310,9 @@ $order_ref = $sel['work_order_id'] === 'direct' ? 'direct'
 
                                                 // Bill No is always the bill number; a direct bill opens its own details page.
                                                 $back_suffix = "&from=challan_register&back=" . urlencode($report_query_string);
-                                                if ($has_bill) {
+                                                if ($is_scrap_bill) {
+                                                    $bill_link = "scrap_bill_details.php?id=" . (int)$row['scrap_bill_id'];
+                                                } elseif ($has_bill) {
                                                     $bill_link = ($is_direct ? "direct_bill_details.php" : "wo_bill_details.php") . "?id={$row['bill_entry_id']}{$back_suffix}";
                                                 } else {
                                                     $bill_link = '';
@@ -317,7 +320,7 @@ $order_ref = $sel['work_order_id'] === 'direct' ? 'direct'
                                                 $bill_no_display = htmlspecialchars(challan_register_bill_text($row));
 
                                                 $bill_through_badge = $row['bill_through']
-                                                    ? ($is_direct ? 'DIRECT' : 'WORK ORDER')
+                                                    ? ($is_scrap_bill ? 'SCRAP' : ($is_direct ? 'DIRECT' : 'WORK ORDER'))
                                                     : 'N/A';
 
                                                 $wo_link = $row['work_order_id']
