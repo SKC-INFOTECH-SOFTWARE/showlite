@@ -84,6 +84,7 @@ $bill_entry_pages = [
     'bill_entry.php',
     'direct_bill_entry.php',
     'direct_bill_details.php',
+    'scrap_bill_entry.php',
     'wo_bill_entry.php',
     'wo_bill_details.php',
     'add_order_summary_bill.php',
@@ -501,6 +502,12 @@ $receipt_invoice_report_pages = [
               <a href="direct_bill_entry.php" class="nav-link <?= in_array($current_page, ['direct_bill_entry.php', 'direct_bill_details.php']) ? 'active' : '' ?>">
                 <i class="nav-icon bi bi-file-earmark-plus"></i>
                 <p>Direct Billing Entry</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="scrap_bill_entry.php" class="nav-link <?= in_array($current_page, ['scrap_bill_entry.php']) ? 'active' : '' ?>">
+                <i class="nav-icon bi bi-recycle"></i>
+                <p>Scrap Billing Entry</p>
               </a>
             </li>
             <!-- Billing Report -->

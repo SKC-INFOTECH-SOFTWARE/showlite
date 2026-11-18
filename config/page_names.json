@@ -37,6 +37,7 @@
   "add_order_summary_bill.php": "Billing ❯ Bill Summary Sheet",
   "direct_bill_entry.php": "Billing ❯ Direct Billing Entry",
   "direct_bill_details.php": "Billing ❯ Direct Bill Details",
+  "scrap_bill_entry.php": "Billing ❯ Scrap Billing Entry",
   "bill_entry.php": "Billing ❯ Billing Entry",
   "challan_billing_register_report.php": "Billing ❯ Challan Register",
   "challan_billing_register_report_print.php": "Billing ❯ Challan Register Print",

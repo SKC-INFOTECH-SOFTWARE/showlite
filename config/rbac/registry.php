@@ -224,6 +224,10 @@ $modules = [
         'clear_challan_temp.php'  => ['type' => 'endpoint', 'any' => ['direct_bill.add', 'direct_bill.edit']],
         'get_direct_challans.php' => 'endpoint',
     ]],
+    'scrap_bill' => ['label' => 'Scrap Billing Entry', 'group' => 'billing', 'section' => 'Billing Entry', 'actions' => $ALL, 'pages' => [
+        'scrap_bill_entry.php'   => 'entry',
+        'get_scrap_challans.php' => 'endpoint',
+    ]],
     'bill_register' => ['label' => 'Bill Register', 'group' => 'billing', 'section' => 'Billing Report', 'actions' => $REPORT, 'pages' => [
         'bill_register_report.php'       => 'report',
         'bill_register_report_print.php' => 'print',
