@@ -408,7 +408,7 @@ $billing_reports = ['bill_register', 'challan_register', 'bill_done_qty', 'bill_
 $role_templates = [
     'admin' => $all_of(array_values(array_diff(array_keys($modules), $security))),
     'accounts' => array_merge(
-        $all_of(array_merge(['wo_bill', 'direct_bill', 'wo_payment'], $billing_reports, $in_groups(['receipt']))),
+        $all_of(array_merge(['wo_bill', 'direct_bill', 'scrap_bill', 'wo_payment'], $billing_reports, $in_groups(['receipt']))),
         $all_of(array_merge(['dashboard', 'analytics', 'work_order', 'wo_report'], $in_groups(['challan'])), ['view', 'print']),
         $all_of(['master_client', 'master_site', 'master_billing_terms', 'master_bill_header', 'master_bill_footer', 'master_bill_tax'], ['view'])
     ),

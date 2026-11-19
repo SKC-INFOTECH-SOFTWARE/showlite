@@ -92,8 +92,11 @@ foreach (['cgst', 'sgst', 'igst'] as $k) {
 // First three (blank) cells of every summary row: they carry on the Sl. No. / HSN / Description column lines.
 $sum_blank = '<td></td><td></td><td></td>';
 
-// "Our Challan No.": just the challan number and its date, as on the sheet.
+// "Our Challan No.": just the challan number and its date, as on the sheet. Layout by count so the bill keeps to ONE page:
+//   1-3 challans: one per line; 4-8: two columns; 9 or more: a running line of smaller type.
+// More than 6 also shortens the blank area of the item table (compact).
 $challan_parts = [];
+$compact = count($challans) > 6;
 foreach ($challans as $c) {
     $challan_parts[] = ['no' => $c['challan_no'], 'date' => $c['challan_date'] ? date('d/m/Y', strtotime($c['challan_date'])) : ''];
 }
@@ -173,6 +176,7 @@ foreach ($challans as $c) {
         table.items td.ctr { text-align: center; }
         table.items td.amt { text-align: right; }
         table.items tr.item td { padding-top: 20px; height: 105px; }
+        table.items.compact tr.item td { height: 40px; }
         table.items tr.sum td { padding-top: 3px; padding-bottom: 3px; }
         table.items tr.sum td.k { text-align: right; padding-right: 10px; }
         table.items tr.sum.bold td.k { font-weight: 600; font-family: 'Segoe UI', Tahoma, Verdana, sans-serif; }
@@ -250,7 +254,7 @@ foreach ($challans as $c) {
 
     <!-- item table -->
     <div class="items-wrap indent" style="margin-top:20px;">
-    <table class="items">
+    <table class="items<?php echo $compact ? ' compact' : ''; ?>">
         <colgroup>
             <col style="width:6%"><col style="width:10%"><col style="width:40%"><col style="width:13%"><col style="width:13%"><col style="width:18%">
         </colgroup>
@@ -324,11 +328,19 @@ foreach ($challans as $c) {
         </div>
         <div style="margin-top:10px; display:flex; align-items:flex-start;">
             <span class="seg" style="flex:0 0 auto; margin-right:22px;">Our Challan No.:</span>
-            <div style="<?php echo count($challan_parts) > 3 ? 'display:grid; grid-template-columns:auto auto; column-gap:40px;' : ''; ?>">
-                <?php foreach ($challan_parts as $cp): ?>
-                    <div class="seg" style="line-height:1.6; white-space:nowrap;"><?php echo sbp($cp['no']); ?><?php if ($cp['date'] !== ''): ?> &nbsp;&nbsp; Dated: <?php echo sbp($cp['date']); ?><?php endif; ?></div>
+            <?php if (count($challan_parts) > 8): ?>
+            <div class="seg" style="flex:1 1 auto; font-size:11px; line-height:1.55;">
+                <?php foreach ($challan_parts as $i => $cp): ?>
+                    <span style="white-space:nowrap;"><?php echo sbp($cp['no']); ?><?php if ($cp['date'] !== ''): ?> &nbsp;Dated: <?php echo sbp($cp['date']); ?><?php endif; ?></span><?php echo $i < count($challan_parts) - 1 ? ' &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ' : ''; ?>
                 <?php endforeach; ?>
             </div>
+            <?php else: ?>
+            <div style="<?php echo count($challan_parts) > 3 ? 'display:grid; grid-template-columns:auto auto; column-gap:40px;' : ''; ?>">
+                <?php foreach ($challan_parts as $cp): ?>
+                    <div class="seg" style="line-height:<?php echo $compact ? '1.45' : '1.6'; ?>; white-space:nowrap;"><?php echo sbp($cp['no']); ?><?php if ($cp['date'] !== ''): ?> &nbsp;&nbsp; Dated: <?php echo sbp($cp['date']); ?><?php endif; ?></div>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
         </div>
         <p class="seg" style="margin-top:10px;">Our Way Bill No.: <?php echo trim((string)$bill['way_bill_no']) !== '' ? '<b>' . sbp($bill['way_bill_no']) . '</b>' : '<span style="display:inline-block; width:260px; border-bottom:1px solid #333;">&nbsp;</span>'; ?></p>
         <p class="seg" style="margin-top:10px;">Vehicle No.: <b><?php echo sbp($bill['vehicle_text'] ?? ''); ?></b></p>

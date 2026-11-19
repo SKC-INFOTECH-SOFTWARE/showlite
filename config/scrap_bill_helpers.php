@@ -47,6 +47,12 @@ function scrap_bill_next_no($conn, $bill_date) {
  */
 function scrap_bill_amounts($conn, $quantity, $unit_rate, $inter_state) {
     $taxable = round((float)$quantity * (float)$unit_rate, 0, PHP_ROUND_HALF_UP);
+    if ($taxable < 1) {
+        throw new Exception("Quantity x rate comes to less than Rs. 1. Check the quantity and the rate.");
+    }
+    if ($taxable > 9999999999) {   // ten digits: keeps value + tax inside the table's DECIMAL(14,2)
+        throw new Exception("Quantity x rate is too large (more than Rs. 999 crore). Check the quantity and the rate.");
+    }
     $rates = direct_bill_gst_rates($conn, $inter_state);
     $cgst = round($taxable * $rates['cgst'] / 100, 0, PHP_ROUND_HALF_UP);
     $sgst = round($taxable * $rates['sgst'] / 100, 0, PHP_ROUND_HALF_UP);
@@ -190,14 +196,21 @@ function scrap_bill_read_form($conn, array $post, $unit = 'KG') {
     $bank_id = (int)($post['bank_master_id'] ?? 0);
     $description = trim(preg_replace('/\s+/', ' ', (string)($post['description'] ?? '')));
     $hsn_code = preg_replace('/\s+/', '', (string)($post['hsn_code'] ?? ''));
-    $quantity = round((float)($post['quantity'] ?? 0), 3);
-    $unit_rate = round((float)($post['unit_rate'] ?? 0), 2);
+    // Numbers must be plain digits with an optional decimal part: "5,000" would otherwise be read as 5 and "1e3" as 1000.
+    $qty_raw = trim((string)($post['quantity'] ?? ''));
+    $rate_raw = trim((string)($post['unit_rate'] ?? ''));
+    if ($qty_raw !== '' && !preg_match('/^\d+(\.\d+)?$/', $qty_raw)) throw new Exception("Quantity must be a plain number (digits and a decimal point only).");
+    if ($rate_raw !== '' && !preg_match('/^\d+(\.\d+)?$/', $rate_raw)) throw new Exception("Rate must be a plain number (digits and a decimal point only).");
+    $quantity = round((float)$qty_raw, 3);
+    $unit_rate = round((float)$rate_raw, 2);
     $way_bill_no = trim(preg_replace('/\s+/', ' ', (string)($post['way_bill_no'] ?? '')));
     $vehicle_text = trim(preg_replace('/\s+/', ' ', (string)($post['vehicle_text'] ?? '')));
     $challan_ids = array_map('intval', (array)($post['challan_ids'] ?? []));
 
     $d = DateTime::createFromFormat('Y-m-d', $bill_date);
     if (!$d || $d->format('Y-m-d') !== $bill_date) throw new Exception("Enter a valid bill date.");
+    if ($bill_date < '2000-01-01') throw new Exception("Bill date cannot be before 2000.");
+    if ($bill_date > date('Y-m-d')) throw new Exception("Bill date cannot be in the future.");
     if ($client_id <= 0) throw new Exception("Select the customer.");
     if ($description === '') throw new Exception("Enter the item description.");
     if (mb_strlen($description) > 200) throw new Exception("Description is too long (200 characters at most).");

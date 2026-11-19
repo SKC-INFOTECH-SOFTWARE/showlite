@@ -2,6 +2,7 @@
 include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
+include "./config/challan_unit_label.php";
 
 if (!function_exists('challan_print_text')) {
     function challan_print_text($value) {
@@ -588,12 +589,6 @@ if (isset($_GET['challan_id'])) {
                 $total_this_challan = 0;
                 for ($i = 0; $i < count($challan_details); $i++) {
                     $total_this_challan += $challan_details[$i]['this_challan'];
-                    if ($default_unit == 'SET' && $challan_details[$i]['this_challan'] > 1) {
-                    $default_unit = 'SETS';
-                    }
-                    if ($default_unit == 'PC' && $challan_details[$i]['this_challan'] > 1) {
-                    $default_unit = 'PCS';
-                    }
                 ?>
                 <tr>
                     <td style="border-right: 1px solid #000000; text-align: center; vertical-align: top;">
@@ -618,7 +613,7 @@ if (isset($_GET['challan_id'])) {
                     </td>
                     <td style="border-left: 1px solid #000000; text-align: right; padding-right: 5px; white-space: nowrap; vertical-align: top;">
                         <p style="margin-top: 1px;">
-                            <?php echo challan_print_text($challan_details[$i]['this_challan'])." $default_unit"; ?>
+                            <?php echo challan_print_text($challan_details[$i]['this_challan'])." ".challan_print_text(challan_unit_label($default_unit, $challan_details[$i]['this_challan'])); ?>
                         </p>
                     </td>
                 </tr>
@@ -723,26 +718,26 @@ if (isset($_GET['challan_id'])) {
                         </div>
                     </td>
                     <td style="border-top: 1px solid #000000; text-align: right; padding-right: 5px; white-space: nowrap; vertical-align: middle;">
-                        <b><?php echo $total_this_challan." ".$default_unit;?></b>
+                        <b><?php echo round($total_this_challan, 3)." ".challan_print_text(challan_unit_label($default_unit, $total_this_challan));?></b>
                     </td>
                 </tr>
             </table>
             <!-- First Section using index 0 -->
-            <div style="width:100%; margin-top: 4px; font-size: 11.5px;">
+            <div style="width:100%; margin-top: 12px; font-size: 11.5px; line-height: 1.1;">
                 <b>
                     <?php echo challan_print_text($packing_notes[0]['note']); ?><?php if ($show_eway_bill): ?> <?php echo format_eway_inr($eway_bill_value); ?>/-<?php endif; ?>
                 </b>
             </div>
 
             <!-- Middle Section using index 1 to n-2 -->
-            <div style="width:100%; margin-top: 4px; font-size: 11.5px;">
+            <div style="width:100%; margin-top: 4px; font-size: 11.5px; line-height: 1.1;">
                 <?php for ($i = 1; $i < count($packing_notes) - 1; $i++) : ?>
                     <p><?php echo challan_print_text($packing_notes[$i]['note']); ?></p>
                 <?php endfor; ?>
             </div>
 
             <!-- Last Section using last index -->
-            <div style="width:100%; margin-top: 4px; font-size: 11.5px;">
+            <div style="width:100%; margin-top: 4px; font-size: 11.5px; line-height: 1.1;">
                 <b>
                     <?php echo challan_print_text(end($packing_notes)['note']); ?>
                 </b>
