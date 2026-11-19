@@ -59,8 +59,10 @@ if ($_GET['bill_entry_id']) {
                 (be.taxable_value_for_gst + be.cgst_value + be.sgst_value) AS total_taxable_value,
                 be.note_line_1,
                 be.note_line_2,
-                be.note_line_3
-            FROM bill_entries be 
+                be.note_line_3,
+                be.advance_description,
+                be.advance_amount
+            FROM bill_entries be
             LEFT JOIN client_master cm ON be.client_id = cm.client_id
             LEFT JOIN site_master sm ON be.site_id = sm.site_id
             LEFT JOIN work_orders wo ON be.work_order_id = wo.work_order_id
@@ -338,7 +340,8 @@ function tax_invoice_challan_text(array $challans) {
                     <div></div>
                 </div>
                 <div style="width: 64%; display: flex;">
-                    <span style="font-size: 11px;">OFFICE : <?php echo $bill_entry['client_address']; ?></span>
+                    <span style="font-size: 11px; flex: 1 1 auto;">OFFICE : <?php echo $bill_entry['client_address']; ?></span>
+                    <span style="font-size: 11px; flex: 0 0 auto; padding-left: 8px; text-align: right;">Dr.</span>
                 </div>
                 <div style="width: 30%;">
                     <div style="text-align:right;">Email : <?php echo $company_details['email']; ?></div>
@@ -367,7 +370,7 @@ function tax_invoice_challan_text(array $challans) {
                 <div style="width: 20%; font-size: 12px;">
                     <div style="display: flex;">
                         <div style="width: 30%;">No.</div>
-                        <div style="width: 70%; text-align:left;"><b><?php echo $bill_entry['bill_no']; ?></b></div>
+                        <div style="width: 70%; text-align:center; border-bottom: 1px solid #000;"><b><?php echo $bill_entry['bill_no']; ?></b></div>
                     </div>
                 </div>
             </div>
@@ -381,7 +384,7 @@ function tax_invoice_challan_text(array $challans) {
                 <div style="width: 20%; font-size: 12px;">
                     <div style="display: flex;">
                         <div style="width: 30%;">Date</div>
-                        <div style="width: 70%; text-align:left;"><?php echo $bill_entry['bill_date']; ?></div>
+                        <div style="width: 70%; text-align:center; border-bottom: 1px solid #000;"><?php echo $bill_entry['bill_date']; ?></div>
                     </div>
                 </div>
             </div>
@@ -443,18 +446,18 @@ function tax_invoice_challan_text(array $challans) {
                     <div style="width: 7%;  text-align: center; ">
                         <p><b></b></p>
                     </div>
-                    <div style="width: 14%; text-align: center; border-left: 1px solid #cdd1cd; ">
+                    <div style="width: 14%; text-align: center; border-left: 1px solid #333333; ">
                         <p style="font-size: 10.5px; margin-top: 5px;"></p>
                     </div>
-                    <div style="width: 39%; text-align: left; border-left: 1px solid #cdd1cd;">
+                    <div style="width: 39%; text-align: left; border-left: 1px solid #333333;">
                         <p style="font-size: 10.5px; padding-left: 5px; margin-top: 5px;">
                             <?php echo $bill_entry['bill_header_description']; ?>
                         </p>
                     </div>
-                    <div style="width: 12%; text-align: center; border-left: 1px solid #cdd1cd;">
+                    <div style="width: 12%; text-align: center; border-left: 1px solid #333333;">
                         <p style="font-size: 10.5px;  margin-top: 5px;"></p>
                     </div>
-                    <div style="width: 12%; text-align: center; border-left: 1px solid #cdd1cd;border-right: 1px solid #cdd1cd;">
+                    <div style="width: 12%; text-align: center; border-left: 1px solid #333333;border-right: 1px solid #333333;">
                         <p style="font-size: 10.5px;  margin-top: 5px;"></p>
                     </div>
                     <div style="width: 16%; text-align: center;">
@@ -466,20 +469,20 @@ function tax_invoice_challan_text(array $challans) {
                     <div style="width: 7%;  text-align: center; ">
                         <p><b></b></p>
                     </div>
-                    <div style="width: 14%; text-align: center; border-left: 1px solid #cdd1cd; ">
+                    <div style="width: 14%; text-align: center; border-left: 1px solid #333333; ">
                         <p style="font-size: 10.5px; margin-top: 5px;"></p>
                     </div>
-                    <div style="width: 39%; text-align: center; border-left: 1px solid #cdd1cd;">
+                    <div style="width: 39%; text-align: center; border-left: 1px solid #333333;">
                         <p style="font-size: 12px; padding-left: 5px; margin-top: 15px;">
                             <b>(AS PER DETAILS ATTACHED)</b>
                         </p>
                     </div>
-                    <div style="width: 12%; text-align: center; border-left: 1px solid #cdd1cd;">
+                    <div style="width: 12%; text-align: center; border-left: 1px solid #333333;">
                         <p style="font-size: 10.5px;  margin-top: 5px;">
 
                         </p>
                     </div>
-                    <div style="width: 12%; text-align: center; border-left: 1px solid #cdd1cd;border-right: 1px solid #cdd1cd;">
+                    <div style="width: 12%; text-align: center; border-left: 1px solid #333333;border-right: 1px solid #333333;">
                         <p style="font-size: 10.5px;  margin-top: 5px;">
                             QTY. <br> <b><u>SETS</u></b>
                         </p>
@@ -503,22 +506,22 @@ function tax_invoice_challan_text(array $challans) {
                         <div style="width: 7%;  margin-top: 15px; text-align: center; ">
                             <p><?php echo $is_item_row ? $i : ''; ?></p>
                         </div>
-                        <div style="width: 14%; text-align: center; border-left: 1px solid #cdd1cd; ">
+                        <div style="width: 14%; text-align: center; border-left: 1px solid #333333; ">
                             <p style="font-size: 10.5px; margin-top: 15px;">
 
                             </p>
                         </div>
-                        <div style="width: 39%; text-align: left; border-left: 1px solid #cdd1cd;">
+                        <div style="width: 39%; text-align: left; border-left: 1px solid #333333;">
                             <p style="font-size: 10.5px; padding-left: 5px; margin-top: 15px;">
                                 <?php echo $description; ?>
                             </p>
                         </div>
-                        <div style="width: 12%; text-align: center; border-left: 1px solid #cdd1cd;">
+                        <div style="width: 12%; text-align: center; border-left: 1px solid #333333;">
                             <p style="font-size: 10.5px;  margin-top: 15px;">
 
                             </p>
                         </div>
-                        <div style="width: 12%; text-align: center; border-left: 1px solid #cdd1cd;border-right: 1px solid #cdd1cd;">
+                        <div style="width: 12%; text-align: center; border-left: 1px solid #333333;border-right: 1px solid #333333;">
                             <p style="font-size: 10.5px;  margin-top: 15px;">
                                 <?php echo $quantity; ?>
                             </p>
@@ -532,147 +535,66 @@ function tax_invoice_challan_text(array $challans) {
                 <?php
                 }
                 ?>
+                <?php
+                // Tax summary rows and the empty space below them carry the same column lines as the item rows, so every
+                // line runs from the header to the bottom of the grid without a break. The labels ("Taxable Value for GST"
+                // etc.) start in the RATE column and run across the RATE | QTY line, which is drawn through them.
+                $gl = 'border-left: 1px solid #333333;';
+                $tax_rows = [
+                    ['label' => 'Taxable Value for GST', 'value' => $bill_entry['taxable_value_for_gst'], 'lsize' => '12px', 'bold' => true,  'vsize' => '11px',   'under' => false],
+                    // 'in_qty': the CGST / SGST amounts are shown in the QTY column (right aligned), not in VALUE
+                    ['label' => 'Add : SGST @ ' . $tax_details['sgst'] . '%', 'in_qty' => true, 'value' => $bill_entry['sgst_value'], 'lsize' => '10.5px', 'bold' => false, 'vsize' => '10.5px', 'under' => false],
+                    ['label' => 'Add : CGST @ ' . $tax_details['cgst'] . '%', 'in_qty' => true, 'value' => $bill_entry['cgst_value'], 'lsize' => '10.5px', 'bold' => false, 'vsize' => '10.5px', 'under' => false,
+                     'vsum' => round($bill_entry['sgst_value']) + round($bill_entry['cgst_value'])],   // SGST + CGST, in VALUE on this row
+                    ['label' => 'This Bill Value', 'value' => $bill_entry['total_taxable_value'], 'lsize' => '12px', 'bold' => true,  'vsize' => '10.5px', 'under' => false],
+                ];
+                foreach ($tax_rows as $ti => $tr) {
+                    $vcell = 'width: 16%; text-align: right;';
+                    if ($ti === 0) $vcell .= ' border-top: 1px solid #333333;';
+                    $qcell = 'width: 12%; text-align: right; ' . $gl . ' border-right: 1px solid #333333;';
+                    if ($ti === count($tax_rows) - 1) {   // the line above "This Bill Value" runs across QTY and VALUE
+                        $vcell .= ' border-top: 1px solid #333333;';
+                        // No advance on the bill: the total is closed with a double line. With an advance, no line goes below it.
+                        if ((float)($bill_entry['advance_amount'] ?? 0) <= 0) $vcell .= ' border-bottom: 3px double #333333;';
+                        $qcell .= ' border-top: 1px solid #333333;';
+                    }
+                ?>
                 <div style="display: flex;">
-                    <div style="width: 87%;  border-right: 1px solid white; border-left: 1px solid white; border-top: 1px solid white;">
-                        <div></div>
+                    <div style="width: 7%;"></div>
+                    <div style="width: 14%; <?php echo $gl; ?>"></div>
+                    <div style="width: 39%; <?php echo $gl; ?>"></div>
+                    <div style="width: 12%; text-align: left; <?php echo $gl; ?>">
+                        <p style="font-size: <?php echo $tr['lsize']; ?>; padding-left: 6px; padding-bottom: 5px; margin-top: 5px; white-space: nowrap;"><?php echo $tr['bold'] ? '<b>' . $tr['label'] . '</b>' : $tr['label']; ?></p>
                     </div>
-                    <div style="width: 13%;  border-top: 1px solid #cdd1cd;">
-                        <div></div>
+                    <div style="<?php echo $qcell; ?>">
+                        <?php if (!empty($tr['in_qty'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;<?php echo $tr['under'] ? ' border-bottom: 1px solid #333333;' : ''; ?>"><?php echo number_format(round($tr['value'])); ?></p><?php endif; ?>
                     </div>
-                </div>
-                <div style="display: flex; ">
-                    <div style="width: 7%;  margin-top: 5px; text-align: center; ">
-                        <p></p>
-                    </div>
-                    <div style="width: 14%; text-align: center; border-left: 1px solid #00000000; ">
-                        <p style="font-size: 10.5px; margin-top: 5px;">
-
-                        </p>
-                    </div>
-                    <div style="width: 39%; text-align: right; border-left: 1px solid #00000000;">
-                        <p style="font-size: 10.5px; padding-left: 5px; margin-top: 5px;">
-
-                        </p>
-                    </div>
-                    <div style="width: 26%; text-align: left;">
-                        <p style="font-size: 12px; padding-bottom: 5px; margin-top: 5px;">
-                            <b>Taxable Value for GST</b>
-                        </p>
-                    </div>
-                    <div style="width: 1%; text-align: center; ">
-                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px;">
-
-                        </p>
-                    </div>
-                    <div style="width: 13%; text-align: right;">
-                        <p style="font-size: 11px; padding-bottom: 5px; margin-top: 5px; padding-right: 5px; ">
-                            <?php echo number_format(round($bill_entry['taxable_value_for_gst'])); ?>
-                        </p>
+                    <div style="<?php echo $vcell; ?>">
+                        <?php if (empty($tr['in_qty'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;"><?php echo number_format(round($tr['value'])); ?></p>
+                        <?php elseif (isset($tr['vsum'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;"><?php echo number_format($tr['vsum']); ?></p><?php endif; ?>
                     </div>
                 </div>
-                <div style="display: flex; ">
-                    <div style="width: 7%;  margin-top: 5px; text-align: center; ">
-                        <p></p>
+                <?php } ?>
+                <!-- Empty space + NOTE: the column lines are drawn as a layer behind the NOTE, so they run through it down to
+                     the bottom of the box. The NOTE text starts at the WIDTH X HEIGHT column; the lines pass through it. -->
+                <div style="flex: 1 1 auto; position: relative; display: flex; flex-direction: column; justify-content: flex-end;">
+                    <div style="position: absolute; top: 0; bottom: 0; left: 0; right: 0; display: flex;">
+                        <div style="width: 7%;"></div>
+                        <div style="width: 14%; <?php echo $gl; ?>"></div>
+                        <div style="width: 39%; <?php echo $gl; ?>"></div>
+                        <div style="width: 12%; <?php echo $gl; ?>"></div>
+                        <div style="width: 12%; <?php echo $gl; ?> border-right: 1px solid #333333;"></div>
+                        <div style="width: 16%;"></div>
                     </div>
-                    <div style="width: 14%; text-align: center; border-left: 1px solid #00000000; ">
-                        <p style="font-size: 10.5px; margin-top: 5px;">
-
+                    <div style="position: relative; font-size: 10.5px; padding-left: calc(7% + 1px);">
+                        <p><span style="padding: 0 4px 0 6px;"><b><u>NOTE:</u></b></span></p>
+                        <p style="padding-top: 5px;"><span style="padding: 0 4px 0 6px;"><?php echo !empty($bill_entry['note_line_1']) ? $bill_entry['note_line_1'] : '&nbsp;'; ?></span></p>
+                        <p><span style="padding: 0 4px 0 6px;"><?php echo !empty($bill_entry['note_line_2']) ? $bill_entry['note_line_2'] : '&nbsp;'; ?></span></p>
+                        <p><span style="padding: 0 4px 0 6px;"><?php echo !empty($bill_entry['note_line_3']) ? $bill_entry['note_line_3'] : '&nbsp;'; ?></span></p>
+                        <p style="font-size: 12px; padding-bottom: 5px; margin-top: 15px;">
+                            <span style="padding: 0 4px 0 6px;"><b><?php echo $bill_footer[2]['bill_footer_content'];?></b></span>
                         </p>
                     </div>
-                    <div style="width: 39%; text-align: right; border-left: 1px solid #00000000;">
-                        <p style="font-size: 10.5px; padding-left: 5px; margin-top: 5px;">
-
-                        </p>
-                    </div>
-                    <div style="width: 26%; text-align: left;">
-                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px;">
-                            CGST @ <?php echo $tax_details['cgst']; ?>%
-                        </p>
-                    </div>
-                    <div style="width: 1%; text-align: center; ">
-                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px;">
-                        </p>
-                    </div>
-                    <div style="width: 13%; text-align: right;">
-                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px; padding-right: 5px; ">
-                            <?php echo number_format(round($bill_entry['cgst_value'])); ?>
-                        </p>
-                    </div>
-                </div>
-                <div style="display: flex; ">
-                    <div style="width: 7%;  margin-top: 5px; text-align: center; ">
-                        <p></p>
-                    </div>
-                    <div style="width: 14%; text-align: center; border-left: 1px solid #00000000; ">
-                        <p style="font-size: 10.5px; margin-top: 5px;">
-
-                        </p>
-                    </div>
-                    <div style="width: 39%; text-align: right; border-left: 1px solid #00000000;">
-                        <p style="font-size: 10.5px; padding-left: 5px; margin-top: 5px;">
-
-                        </p>
-                    </div>
-                    <div style="width: 26%; text-align: left;">
-                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px;">
-                            SGST @ <?php echo $tax_details['sgst']; ?>%
-                        </p>
-                    </div>
-                    <div style="width: 1%; text-align: center; ">
-                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px;">
-                            &nbsp;
-                        </p>
-                    </div>
-                    <div style="width: 13%; text-align: right;">
-                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px; border-bottom: 1px solid #333333; padding-right: 5px; ">
-                            <?php echo number_format(round($bill_entry['sgst_value'])); ?>
-                        </p>
-                    </div>
-                </div>
-                <div style="display: flex; ">
-                    <div style="width: 7%;  margin-top: 5px; text-align: center; ">
-                        <p></p>
-                    </div>
-                    <div style="width: 14%; text-align: center; border-left: 1px solid #00000000; ">
-                        <p style="font-size: 10.5px; margin-top: 5px;">
-
-                        </p>
-                    </div>
-                    <div style="width: 39%; text-align: right; border-left: 1px solid #00000000;">
-                        <p style="font-size: 10.5px; padding-left: 5px; margin-top: 5px;">
-
-                        </p>
-                    </div>
-                    <div style="width: 26%; text-align: left;">
-                        <p style="font-size: 12px; padding-bottom: 5px; margin-top: 5px;">
-                            <b>This Bill Value</b>
-                        </p>
-                    </div>
-                    <div style="width: 1%; text-align: center; ">
-                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px;"></p>
-                    </div>
-                    <div style="width: 13%; text-align: right;">
-                        <p style="font-size: 10.5px; padding-bottom: 5px; margin-top: 5px; padding-right: 5px; ">
-                            <?php echo number_format(round($bill_entry['total_taxable_value'])); ?>
-                        </p>
-                    </div>
-                </div>
-                <div style="display: flex;">
-                    <div style="width: 87%;  border-right: 1px solid white; border-left: 1px solid white00; border-top: 1px solid white;">
-                        <div></div>
-                    </div>
-                    <div style="width: 13%;  border-top: 1px solid #333333;">
-                        <div></div>
-                    </div>
-                </div>
-                <div style="width:100% ; margin-top: auto; font-size: 10.5px; padding-left: 10px;">
-                    <p><b><u>NOTE:</u></b></p>
-                    <p style="padding-top: 5px;"><?php echo !empty($bill_entry['note_line_1']) ? $bill_entry['note_line_1'] : '&nbsp;'; ?></p>
-                    <p><?php echo !empty($bill_entry['note_line_2']) ? $bill_entry['note_line_2'] : '&nbsp;'; ?></p>
-                    <p><?php echo !empty($bill_entry['note_line_3']) ? $bill_entry['note_line_3'] : '&nbsp;'; ?></p>
-                    <p style="font-size: 12px; padding-bottom: 5px; margin-top: 15px;">
-                        <b><?php echo $bill_footer[2]['bill_footer_content'];?></b>
-                    </p>
                 </div>
             </div>
             <!-- ==================================================================================== -->
