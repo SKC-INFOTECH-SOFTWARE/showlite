@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 14, 2026 at 10:53 AM
+-- Generation Time: Nov 21, 2026 at 12:21 PM
 -- Server version: 11.8.3-MariaDB
 -- PHP Version: 8.2.12
 
@@ -44,7 +44,7 @@ CREATE TABLE `admin` (
 --
 
 INSERT INTO `admin` (`id`, `username`, `password`, `email`, `role`, `is_active`, `last_login_at`, `created_at`, `updated_at`) VALUES
-(2, 'suadmin', 'suadmin', 'abc@gmail.com', 'SUPER ADMIN', 1, '2026-11-14 10:44:26', '2025-06-27 08:22:16', '2026-11-14 10:44:26'),
+(2, 'suadmin', 'suadmin', 'abc@gmail.com', 'SUPER ADMIN', 1, '2026-11-21 10:44:31', '2025-06-27 08:22:16', '2026-11-21 10:44:31'),
 (3, 'admin', 'admin', 'admin@gmail.com', 'ADMIN', 1, '2026-11-04 09:27:19', '2025-06-27 08:29:15', '2026-11-04 09:27:19');
 
 -- --------------------------------------------------------
@@ -76,8 +76,18 @@ CREATE TABLE `app_errors` (
 --
 
 INSERT INTO `app_errors` (`error_id`, `fingerprint`, `level`, `message`, `file`, `line`, `first_page`, `occurrences`, `first_seen`, `last_seen`, `status`, `regressed`, `note`, `resolved_by`, `resolved_at`) VALUES
-(1, '64f2729d365af8c0bdafa1f3c6ed5869', 'exception', 'mysqli_sql_exception: Table \'showlite_aluminium_industries_db.users\' doesn\'t exist', 'C:/Users/user/AppData/Local/Temp/dmytest/u.php', 2, 'u.php', 1, '2026-11-14 14:29:23', '2026-11-14 14:29:23', 'open', 0, NULL, NULL, NULL),
-(2, '0cf48e9e7049e9ec22b9a24e3bd9516d', 'exception', 'mysqli_sql_exception: Table \'showlite_aluminium_industries_db.users\' doesn\'t exist', 'C:/Users/user/AppData/Local/Temp/dmytest/u.php', 4, 'x.php', 1, '2026-11-14 14:29:29', '2026-11-14 14:29:29', 'open', 0, NULL, NULL, NULL);
+(1, '8971234ddbc3411c72d541bbabd970b8', 'deprecated', 'htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated', 'work_order_details.php', 1725, 'work_order_details.php', 10, '2026-11-11 22:01:42', '2026-11-13 10:53:29', 'resolved', 0, NULL, 2, '2026-11-16 13:19:10'),
+(11, '855c111269bdca3d0fe4a313535ac145', 'exception', 'mysqli_sql_exception: Unknown column \'term_name\' in \'SELECT\'', 'C:/Users/user/AppData/Local/Temp/q.php', 2, 'q.php', 2, '2026-11-16 18:05:39', '2026-11-19 18:40:47', 'open', 1, 'Caused by a throw-away test script of mine (q.php), not by the application. Nothing to fix.', 2, '2026-11-16 18:40:16'),
+(12, 'b41198065e36ab332a50c0d2fc9af02f', 'exception', 'mysqli_sql_exception: Unknown column \'bsd.total_qty\' in \'SELECT\'', 'summary_bill_by_value.php', 114, 'summary_bill_by_value.php', 5, '2026-11-16 18:06:08', '2026-11-16 18:06:22', 'resolved', 0, 'summary_bill_by_value.php selected bill_summary_details.total_qty, which does not exist (the column is this_bill_qty). Fixed 2026-11-16; Aluminium now has its own column.', 2, '2026-11-16 18:40:16'),
+(17, '9c2facc0a628c50b8cbd28418e97a511', 'warning', 'Undefined variable $htmlspecialchars', 'report_proforma_invoice.php', 303, 'report_proforma_invoice.php', 2, '2026-11-16 18:37:03', '2026-11-16 18:37:18', 'resolved', 0, 'Typo $htmlspecialchars( instead of htmlspecialchars( on 10 receipt/proforma pages. Fixed 2026-11-16.', 2, '2026-11-16 18:40:16'),
+(18, 'a963d8f5324ad19196733ac849d79284', 'exception', 'Error: Value of type null is not callable', 'report_proforma_invoice.php', 303, 'report_proforma_invoice.php', 2, '2026-11-16 18:37:03', '2026-11-16 18:37:18', 'resolved', 0, 'Same cause as error 17. Fixed 2026-11-16.', 2, '2026-11-16 18:40:16'),
+(21, '6c84dfc902512894c13d42a863b63b49', 'warning', 'Undefined variable $htmlspecialchars', 'view_proforma_invoice.php', 144, 'view_proforma_invoice.php', 1, '2026-11-16 18:37:19', '2026-11-16 18:37:19', 'resolved', 0, 'Same cause as error 17 (view_proforma_invoice.php). Fixed 2026-11-16.', 2, '2026-11-16 18:40:16'),
+(22, '1be70a4f4b5dc59183de383f074d5e51', 'exception', 'Error: Value of type null is not callable', 'view_proforma_invoice.php', 144, 'view_proforma_invoice.php', 1, '2026-11-16 18:37:19', '2026-11-16 18:37:19', 'resolved', 0, 'Same cause as error 17 (view_proforma_invoice.php). Fixed 2026-11-16.', 2, '2026-11-16 18:40:16'),
+(23, '7ff4d6de08cb5c4f8eb6413b25b470ed', 'fatal', 'Uncaught mysqli_sql_exception: Table \'showlite_aluminium_industries_db.proforma_invoices\' doesn\'t exist in Command line code:1\nStack trace:\n#0 Command line code(1): mysqli->query(\'SELECT MIN(prof...\')\n#1 {main}\n  thrown', 'Command line code', 1, 'Standard input code', 1, '2026-11-16 18:39:52', '2026-11-16 18:39:52', 'resolved', 0, 'Caused by a throw-away test command of mine (wrong table name), not by the application. Nothing to fix.', 2, '2026-11-16 18:40:16'),
+(25, '56aec3555b6e6ea073f05f7e2caa7032', 'warning', 'Undefined array key \"under\"', 'tax_invoice_print.php', 596, 'tax_invoice_print.php', 24, '2026-11-21 10:59:30', '2026-11-21 11:01:52', 'open', 0, NULL, NULL, NULL),
+(33, '3255624a23a0d1f491d80bac9d5370f3', 'warning', 'Undefined array key \"under\"', 'tax_invoice_print.php', 600, 'tax_invoice_print.php', 156, '2026-11-21 11:02:47', '2026-11-21 11:20:46', 'open', 0, NULL, NULL, NULL),
+(76, 'ccce9edf2834a2ec158920cf8c26202d', 'warning', 'Undefined array key \"under\"', 'tax_invoice_print.php', 602, 'tax_invoice_print.php', 141, '2026-11-21 11:08:36', '2026-11-21 12:06:51', 'open', 0, NULL, NULL, NULL),
+(86, '186871f9085ba94ca9b34bcfed61900a', 'warning', 'Undefined array key \"under\"', 'tax_invoice_print.php', 601, 'tax_invoice_print.php', 30, '2026-11-21 11:21:06', '2026-11-21 11:21:23', 'open', 0, NULL, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -107,8 +117,147 @@ CREATE TABLE `app_error_events` (
 --
 
 INSERT INTO `app_error_events` (`event_id`, `error_id`, `created_at`, `page`, `method`, `uri`, `request_data`, `user_id`, `username`, `ip`, `user_agent`, `trace`, `count_in_request`, `handled`) VALUES
-(1, 1, '2026-11-14 14:29:23', 'u.php', 'CLI', '', NULL, NULL, NULL, '', '', '#0 C:/Users/user/AppData/Local/Temp/dmytest/u.php:2 mysqli->query()', 1, 0),
-(2, 2, '2026-11-14 14:29:29', 'x.php', 'GET', '', NULL, NULL, NULL, '', '', '#0 C:/Users/user/AppData/Local/Temp/dmytest/u.php:4 mysqli->query()', 1, 0);
+(1, 1, '2026-11-11 22:01:42', 'work_order_details.php', 'GET', '/showlite/work_order_details.php?id=11', '{\"get\":{\"id\":\"11\"}}', 2, 'suadmin', '122.168.95.126', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '#0 work_order_details.php:1725 htmlspecialchars()', 1, 0),
+(2, 1, '2026-11-11 22:04:19', 'work_order_details.php', 'GET', '/showlite/work_order_details.php?id=11&back=client_id%3D%26site_id%3D%26from_date%3D%26to_date%3D%26work_order_no%3D&report=true', '{\"get\":{\"id\":\"11\",\"back\":\"client_id=&site_id=&from_date=&to_date=&work_order_no=\",\"report\":\"true\"}}', 2, 'suadmin', '122.168.95.126', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '#0 work_order_details.php:1725 htmlspecialchars()', 1, 0),
+(3, 1, '2026-11-11 22:04:22', 'work_order_details.php', 'GET', '/showlite/work_order_details.php?id=11&edit=true&back=client_id%3D%26site_id%3D%26from_date%3D%26to_date%3D%26work_order_no%3D&report=true', '{\"get\":{\"id\":\"11\",\"edit\":\"true\",\"back\":\"client_id=&site_id=&from_date=&to_date=&work_order_no=\",\"report\":\"true\"}}', 2, 'suadmin', '122.168.95.126', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '#0 work_order_details.php:1725 htmlspecialchars()', 1, 0),
+(4, 1, '2026-11-11 22:04:50', 'work_order_details.php', 'GET', '/showlite/work_order_details.php?id=11&back=client_id%3D%26site_id%3D%26from_date%3D%26to_date%3D%26work_order_no%3D&report=true', '{\"get\":{\"id\":\"11\",\"back\":\"client_id=&site_id=&from_date=&to_date=&work_order_no=\",\"report\":\"true\"}}', 2, 'suadmin', '122.168.95.126', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '#0 work_order_details.php:1725 htmlspecialchars()', 1, 0),
+(5, 1, '2026-11-11 22:09:16', 'work_order_details.php', 'GET', '/showlite/work_order_details.php?id=11', '{\"get\":{\"id\":\"11\"}}', 2, 'suadmin', '122.168.95.126', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '#0 work_order_details.php:1725 htmlspecialchars()', 1, 0),
+(6, 1, '2026-11-11 22:09:36', 'work_order_details.php', 'GET', '/showlite/work_order_details.php?id=11&edit=true', '{\"get\":{\"id\":\"11\",\"edit\":\"true\"}}', 2, 'suadmin', '122.168.95.126', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '#0 work_order_details.php:1725 htmlspecialchars()', 1, 0),
+(7, 1, '2026-11-11 22:09:40', 'work_order_details.php', 'GET', '/showlite/work_order_details.php?id=11', '{\"get\":{\"id\":\"11\"}}', 2, 'suadmin', '122.168.95.126', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '#0 work_order_details.php:1725 htmlspecialchars()', 1, 0),
+(8, 1, '2026-11-11 22:12:01', 'work_order_details.php', 'GET', '/showlite/work_order_details.php?id=11', '{\"get\":{\"id\":\"11\"}}', 2, 'suadmin', '122.168.95.126', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '#0 work_order_details.php:1725 htmlspecialchars()', 1, 0),
+(9, 1, '2026-11-13 10:52:57', 'work_order_details.php', 'GET', '/showlite/work_order_details.php?id=11&back=client_id%3D%26site_id%3D%26from_date%3D%26to_date%3D%26work_order_no%3D&report=true', '{\"get\":{\"id\":\"11\",\"back\":\"client_id=&site_id=&from_date=&to_date=&work_order_no=\",\"report\":\"true\"}}', 2, 'suadmin', '103.182.107.153', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '#0 work_order_details.php:1725 htmlspecialchars()', 1, 0),
+(10, 1, '2026-11-13 10:53:29', 'work_order_details.php', 'GET', '/showlite/work_order_details.php?id=11&edit=true&back=client_id%3D%26site_id%3D%26from_date%3D%26to_date%3D%26work_order_no%3D&report=true', '{\"get\":{\"id\":\"11\",\"edit\":\"true\",\"back\":\"client_id=&site_id=&from_date=&to_date=&work_order_no=\",\"report\":\"true\"}}', 2, 'suadmin', '103.182.107.153', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '#0 work_order_details.php:1725 htmlspecialchars()', 1, 0),
+(11, 11, '2026-11-16 18:05:39', 'q.php', 'CLI', '', NULL, NULL, NULL, '', '', '#0 C:/Users/user/AppData/Local/Temp/q.php:2 mysqli->query()', 1, 0),
+(12, 12, '2026-11-16 18:06:08', 'summary_bill_by_value.php', 'GET', '', '{\"get\":{\"work_order_id\":\"12\",\"client_id\":\"1\",\"site_id\":\"1\"}}', 2, NULL, '', '', '#0 summary_bill_by_value.php:114 mysqli->prepare()\n#1 C:/Users/user/AppData/Local/Temp/dmytest/render3.php:9 include()', 1, 0),
+(13, 12, '2026-11-16 18:06:12', 'summary_bill_by_value.php', 'GET', '', '{\"get\":{\"work_order_no\":\"VERBAL-7\",\"from_date\":\"\",\"to_date\":\"\"}}', 2, NULL, '', '', '#0 summary_bill_by_value.php:114 mysqli->prepare()\n#1 C:/Users/user/AppData/Local/Temp/dmytest/render3.php:9 include()', 1, 0),
+(14, 12, '2026-11-16 18:06:15', 'summary_bill_by_value.php', 'GET', '', '{\"get\":{\"client_id\":\"1\",\"site_id\":\"1\",\"work_order_no\":\"VERBAL-7\"}}', 2, NULL, '', '', '#0 summary_bill_by_value.php:114 mysqli->prepare()\n#1 C:/Users/user/AppData/Local/Temp/dmytest/render3.php:9 include()', 1, 0),
+(15, 12, '2026-11-16 18:06:19', 'summary_bill_by_value.php', 'GET', '', '{\"get\":{\"client_id\":\"1\",\"site_id\":\"1\",\"work_order_no\":\"VERBAL-7\"}}', 2, NULL, '', '', '#0 summary_bill_by_value.php:114 mysqli->prepare()\n#1 C:/Users/user/AppData/Local/Temp/dmytest/render3.php:9 include()', 1, 0),
+(16, 12, '2026-11-16 18:06:22', 'summary_bill_by_value.php', 'GET', '', '{\"get\":{\"client_id\":\"1\",\"site_id\":\"1\",\"work_order_no\":\"VERBAL-7\"}}', 2, NULL, '', '', '#0 summary_bill_by_value.php:114 mysqli->prepare()\n#1 C:/Users/user/AppData/Local/Temp/dmytest/render3.php:9 include()', 1, 0),
+(17, 17, '2026-11-16 18:37:03', 'report_proforma_invoice.php', 'GET', '/software/showlite/report_proforma_invoice.php', NULL, 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 1, 0),
+(18, 18, '2026-11-16 18:37:03', 'report_proforma_invoice.php', 'GET', '/software/showlite/report_proforma_invoice.php', NULL, 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 1, 0),
+(19, 17, '2026-11-16 18:37:18', 'report_proforma_invoice.php', 'GET', '/software/showlite/report_proforma_invoice.php', NULL, 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 1, 0),
+(20, 18, '2026-11-16 18:37:18', 'report_proforma_invoice.php', 'GET', '/software/showlite/report_proforma_invoice.php', NULL, 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 1, 0),
+(21, 21, '2026-11-16 18:37:19', 'view_proforma_invoice.php', 'GET', '/software/showlite/view_proforma_invoice.php?id=7', '{\"get\":{\"id\":\"7\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 1, 0),
+(22, 22, '2026-11-16 18:37:19', 'view_proforma_invoice.php', 'GET', '/software/showlite/view_proforma_invoice.php?id=7', '{\"get\":{\"id\":\"7\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 1, 0),
+(23, 23, '2026-11-16 18:39:52', 'Standard input code', 'CLI', '', NULL, NULL, NULL, '', '', '', 1, 0),
+(24, 11, '2026-11-19 18:40:47', 'q.php', 'CLI', '', NULL, NULL, NULL, '', '', '#0 C:/Users/user/AppData/Local/Temp/q.php:2 mysqli->query()', 1, 0),
+(25, 25, '2026-11-21 10:59:30', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(26, 25, '2026-11-21 11:01:33', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(27, 25, '2026-11-21 11:01:38', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(28, 25, '2026-11-21 11:01:40', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(29, 25, '2026-11-21 11:01:50', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(30, 25, '2026-11-21 11:01:51', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(31, 25, '2026-11-21 11:01:52', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(32, 25, '2026-11-21 11:01:52', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(33, 33, '2026-11-21 11:02:47', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(34, 33, '2026-11-21 11:02:48', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(35, 33, '2026-11-21 11:02:48', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(36, 33, '2026-11-21 11:02:48', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(37, 33, '2026-11-21 11:02:49', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(38, 33, '2026-11-21 11:03:43', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(39, 33, '2026-11-21 11:03:45', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(40, 33, '2026-11-21 11:03:49', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(41, 33, '2026-11-21 11:04:55', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(42, 33, '2026-11-21 11:06:28', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(43, 33, '2026-11-21 11:06:29', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(44, 33, '2026-11-21 11:06:29', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(45, 33, '2026-11-21 11:06:29', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(46, 33, '2026-11-21 11:06:30', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(47, 33, '2026-11-21 11:06:30', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(48, 33, '2026-11-21 11:06:30', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(49, 33, '2026-11-21 11:06:31', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(50, 33, '2026-11-21 11:06:31', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(51, 33, '2026-11-21 11:06:31', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(52, 33, '2026-11-21 11:06:31', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(53, 33, '2026-11-21 11:06:32', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(54, 33, '2026-11-21 11:06:32', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(55, 33, '2026-11-21 11:06:32', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(56, 33, '2026-11-21 11:06:32', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(57, 33, '2026-11-21 11:06:32', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(58, 33, '2026-11-21 11:06:33', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(59, 33, '2026-11-21 11:06:33', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(60, 33, '2026-11-21 11:06:33', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(61, 33, '2026-11-21 11:06:33', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(62, 33, '2026-11-21 11:06:33', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(63, 33, '2026-11-21 11:06:33', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(64, 33, '2026-11-21 11:06:34', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(65, 33, '2026-11-21 11:06:34', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(66, 33, '2026-11-21 11:06:34', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(67, 33, '2026-11-21 11:06:34', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(68, 33, '2026-11-21 11:06:34', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(69, 33, '2026-11-21 11:06:35', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(70, 33, '2026-11-21 11:06:35', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(71, 33, '2026-11-21 11:06:35', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(72, 33, '2026-11-21 11:06:35', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(73, 33, '2026-11-21 11:06:35', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(74, 33, '2026-11-21 11:06:36', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(75, 33, '2026-11-21 11:06:38', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(76, 76, '2026-11-21 11:08:36', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(77, 33, '2026-11-21 11:09:46', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(78, 33, '2026-11-21 11:11:50', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(79, 33, '2026-11-21 11:11:55', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(80, 33, '2026-11-21 11:16:18', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(81, 33, '2026-11-21 11:20:44', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(82, 33, '2026-11-21 11:20:45', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(83, 33, '2026-11-21 11:20:45', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(84, 33, '2026-11-21 11:20:46', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(85, 33, '2026-11-21 11:20:46', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(86, 86, '2026-11-21 11:21:06', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(87, 86, '2026-11-21 11:21:11', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(88, 86, '2026-11-21 11:21:12', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(89, 86, '2026-11-21 11:21:12', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(90, 86, '2026-11-21 11:21:12', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(91, 86, '2026-11-21 11:21:12', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(92, 86, '2026-11-21 11:21:13', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(93, 86, '2026-11-21 11:21:13', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(94, 86, '2026-11-21 11:21:23', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(95, 86, '2026-11-21 11:21:23', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(96, 76, '2026-11-21 11:22:27', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(97, 76, '2026-11-21 11:22:28', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(98, 76, '2026-11-21 11:22:29', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(99, 76, '2026-11-21 11:22:29', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(100, 76, '2026-11-21 11:22:29', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(101, 76, '2026-11-21 11:22:30', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(102, 76, '2026-11-21 11:22:30', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(103, 76, '2026-11-21 11:22:30', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(104, 76, '2026-11-21 11:22:30', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(105, 76, '2026-11-21 11:22:31', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(106, 76, '2026-11-21 11:22:31', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(107, 76, '2026-11-21 11:22:31', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(108, 76, '2026-11-21 11:22:31', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(109, 76, '2026-11-21 11:22:32', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(110, 76, '2026-11-21 11:22:32', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(111, 76, '2026-11-21 11:22:32', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(112, 76, '2026-11-21 11:22:32', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(113, 76, '2026-11-21 11:22:33', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(114, 76, '2026-11-21 11:22:33', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(115, 76, '2026-11-21 11:22:33', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(116, 76, '2026-11-21 11:22:33', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(117, 76, '2026-11-21 11:22:33', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(118, 76, '2026-11-21 11:22:35', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(119, 76, '2026-11-21 11:22:36', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(120, 76, '2026-11-21 11:22:36', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(121, 76, '2026-11-21 11:22:36', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(122, 76, '2026-11-21 11:22:36', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(123, 76, '2026-11-21 11:22:37', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(124, 76, '2026-11-21 11:22:44', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(125, 76, '2026-11-21 11:23:52', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(126, 76, '2026-11-21 11:25:08', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(127, 76, '2026-11-21 11:29:32', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(128, 76, '2026-11-21 11:35:02', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(129, 76, '2026-11-21 11:36:43', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(130, 76, '2026-11-21 11:37:31', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(131, 76, '2026-11-21 11:37:46', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(132, 76, '2026-11-21 11:38:52', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(133, 76, '2026-11-21 11:42:38', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(134, 76, '2026-11-21 11:51:17', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(135, 76, '2026-11-21 11:51:57', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(136, 76, '2026-11-21 11:51:58', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(137, 76, '2026-11-21 11:51:58', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(138, 76, '2026-11-21 11:52:29', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(139, 76, '2026-11-21 11:57:57', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(140, 76, '2026-11-21 12:05:34', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0),
+(141, 76, '2026-11-21 12:06:51', 'tax_invoice_print.php', 'GET', '/software/showlite/tax_invoice_print.php?bill_entry_id=46', '{\"get\":{\"bill_entry_id\":\"46\"}}', 2, 'suadmin', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '', 3, 0);
 
 -- --------------------------------------------------------
 
@@ -167,6 +316,48 @@ INSERT INTO `billing_terms_master` (`billing_terms_id`, `billing_term`, `short_f
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `bill_advance_master`
+--
+
+CREATE TABLE `bill_advance_master` (
+  `bill_advance_id` int(11) NOT NULL,
+  `advance_description` varchar(255) NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `bill_edit_log`
+--
+
+CREATE TABLE `bill_edit_log` (
+  `log_id` int(11) NOT NULL,
+  `bill_entry_id` int(11) NOT NULL,
+  `work_order_id` int(11) DEFAULT NULL,
+  `user_id` int(11) DEFAULT NULL,
+  `action` varchar(60) NOT NULL,
+  `detail` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `bill_edit_log`
+--
+
+INSERT INTO `bill_edit_log` (`log_id`, `bill_entry_id`, `work_order_id`, `user_id`, `action`, `detail`, `created_at`) VALUES
+(1, 50, 12, 0, 'previous_recalculated', '{\"reason\":\"window versions counted as one window\",\"detail_id\":207,\"previous\":[0,14]}', '2026-11-16 09:51:34'),
+(2, 50, 12, 2, 'header_saved', '{\"bill_date\":[\"2026-11-12\",\"2026-11-12\"]}', '2026-11-17 11:04:16'),
+(3, 50, 12, 2, 'header_saved', '{\"bill_date\":[\"2026-11-12\",\"2026-11-12\"]}', '2026-11-17 11:04:17'),
+(4, 50, 12, 2, 'header_saved', '{\"bill_date\":[\"2026-11-12\",\"2026-11-12\"]}', '2026-11-17 11:04:17'),
+(5, 45, 10, 2, 'header_saved', '{\"bill_date\":[\"2026-11-12\",\"2026-11-12\"]}', '2026-11-19 11:16:17'),
+(6, 46, 10, 2, 'header_saved', '{\"bill_date\":[\"2026-11-12\",\"2026-11-12\"]}', '2026-11-21 05:19:08');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `bill_entries`
 --
 
@@ -183,14 +374,13 @@ CREATE TABLE `bill_entries` (
   `note_line_1` varchar(255) DEFAULT NULL,
   `note_line_2` varchar(255) DEFAULT NULL,
   `note_line_3` varchar(255) DEFAULT NULL,
-  `grand_total_value` decimal(14,2) NOT NULL DEFAULT 0.00,
-  `subtotal_value` decimal(14,2) NOT NULL DEFAULT 0.00,
-  `subtract_value` decimal(14,2) NOT NULL DEFAULT 0.00,
   `taxable_value_for_gst` decimal(14,2) NOT NULL DEFAULT 0.00,
   `cgst_value` decimal(14,2) NOT NULL DEFAULT 0.00,
   `sgst_value` decimal(14,2) NOT NULL DEFAULT 0.00,
   `igst_value` decimal(14,2) NOT NULL DEFAULT 0.00,
   `utgst_value` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `advance_description` varchar(255) DEFAULT NULL,
+  `advance_amount` decimal(14,2) NOT NULL DEFAULT 0.00,
   `direct_challan_total_sets` float NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -198,15 +388,20 @@ CREATE TABLE `bill_entries` (
 -- Dumping data for table `bill_entries`
 --
 
-INSERT INTO `bill_entries` (`bill_entry_id`, `bill_no`, `bill_date`, `client_id`, `site_id`, `bill_through`, `work_order_id`, `direct_order_no`, `bill_header_id`, `note_line_1`, `note_line_2`, `note_line_3`, `grand_total_value`, `subtotal_value`, `subtract_value`, `taxable_value_for_gst`, `cgst_value`, `sgst_value`, `igst_value`, `utgst_value`, `direct_challan_total_sets`) VALUES
-(3, 'WC/26-27/003', '2026-09-25', 1, 1, 'DIRECT', NULL, 'VERBAL TESTING', 1, 'adfasdf', 'fasdfs', 'fasdfasfasddfs', 6096.00, 5955.00, 141.00, 5955.00, 535.95, 535.95, 0.00, 0.00, 0),
-(5, 'WC/26-27/005', '2026-11-04', 3, 3, 'DIRECT', NULL, 'VERBAL by Narayanji', 2, 'THERE IS NO ADVANCE TO BE ADJUSTEDIN THIS BILL.KKKKKKKKKKKKkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk', 'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEsssssssssssssssssssssssssssssssss', 'rrrrrrrrrrrrrrrrrrrrrrrrrrrRRRRRRRRRRRRRRRRRRRRRRddddddddddddddddddddddddddDFFFFFFFFFFFFFF', 53267.00, 53267.00, 0.00, 53267.00, 4794.03, 4794.03, 9588.06, 0.00, 17),
-(20, 'WC/26-27/006', '2026-11-06', 3, 3, 'WORK ORDER', 8, NULL, 1, 'a', 'b', 'c', 210199.04, 210199.04, 0.00, 210199.04, 18917.91, 18917.91, 0.00, 0.00, 0),
-(29, 'WC/26-27/007', '2026-11-06', 3, 3, 'WORK ORDER', 8, NULL, 1, 'a', 'b', 'c', 84689.34, 84689.34, 0.00, 84689.34, 7622.04, 7622.04, 0.00, 0.00, 0),
-(36, 'WC/26-27/008', '2026-11-07', 1, 1, 'DIRECT', NULL, 'test', 8, '', '', '', 10000.00, 10000.00, 0.00, 10000.00, 900.00, 900.00, 1800.00, 0.00, 0),
-(37, 'WC/26-27/009', '2026-11-07', 3, 3, 'WORK ORDER', 8, NULL, 1, 'a', 'b', 'c', 4867946.98, 4867946.98, 0.00, 4867946.98, 438115.23, 438115.23, 0.00, 0.00, 0),
-(40, 'WC/26-27/010', '2026-11-07', 1, 1, 'WORK ORDER', 9, NULL, 2, 'test', 'test', 'test', 10000.00, 10000.00, 0.00, 10000.00, 900.00, 900.00, 0.00, 0.00, 0),
-(41, 'WC/26-27/011', '2026-11-07', 1, 1, 'DIRECT', NULL, 'SKCTEST-001', 1, 'test', 'test', 'test', 13794.00, 13794.00, 0.00, 13794.00, 1241.46, 1241.46, 0.00, 0.00, 12);
+INSERT INTO `bill_entries` (`bill_entry_id`, `bill_no`, `bill_date`, `client_id`, `site_id`, `bill_through`, `work_order_id`, `direct_order_no`, `bill_header_id`, `note_line_1`, `note_line_2`, `note_line_3`, `taxable_value_for_gst`, `cgst_value`, `sgst_value`, `igst_value`, `utgst_value`, `advance_description`, `advance_amount`, `direct_challan_total_sets`) VALUES
+(3, 'WC/26-27/003', '2026-09-25', 1, 1, 'DIRECT', NULL, 'VERBAL TESTING', 1, 'adfasdf', 'fasdfs', 'fasdfasfasddfs', 5955.00, 535.95, 535.95, 0.00, 0.00, NULL, 0.00, 0),
+(5, 'WC/26-27/005', '2026-11-04', 3, 3, 'DIRECT', NULL, 'VERBAL by Narayanji', 2, 'THERE IS NO ADVANCE TO BE ADJUSTEDIN THIS BILL.KKKKKKKKKKKKkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk', 'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEsssssssssssssssssssssssssssssssss', 'rrrrrrrrrrrrrrrrrrrrrrrrrrrRRRRRRRRRRRRRRRRRRRRRRddddddddddddddddddddddddddDFFFFFFFFFFFFFF', 53267.00, 4794.03, 4794.03, 9588.06, 0.00, NULL, 0.00, 17),
+(20, 'WC/26-27/006', '2026-11-06', 3, 3, 'WORK ORDER', 8, NULL, 1, 'a', 'b', 'c', 210199.04, 18917.91, 18917.91, 0.00, 0.00, NULL, 0.00, 0),
+(29, 'WC/26-27/007', '2026-11-06', 3, 3, 'WORK ORDER', 8, NULL, 1, 'a', 'b', 'c', 84689.34, 7622.04, 7622.04, 0.00, 0.00, NULL, 0.00, 0),
+(36, 'WC/26-27/008', '2026-11-07', 1, 1, 'DIRECT', NULL, 'test', 8, '', '', '', 10000.00, 900.00, 900.00, 1800.00, 0.00, NULL, 0.00, 0),
+(37, 'WC/26-27/009', '2026-11-07', 3, 3, 'WORK ORDER', 8, NULL, 1, 'a', 'b', 'c', 4867946.98, 438115.23, 438115.23, 0.00, 0.00, NULL, 0.00, 0),
+(40, 'WC/26-27/010', '2026-11-07', 1, 1, 'WORK ORDER', 9, NULL, 2, 'test', 'test', 'test', 10000.00, 900.00, 900.00, 0.00, 0.00, NULL, 0.00, 0),
+(41, 'WC/26-27/011', '2026-11-07', 1, 1, 'DIRECT', NULL, 'SKCTEST-001', 1, 'test', 'test', 'test', 13794.00, 1241.46, 1241.46, 0.00, 0.00, NULL, 0.00, 12),
+(45, 'WC/26-27/012', '2026-11-12', 4, 4, 'WORK ORDER', 10, NULL, 1, 'THERE IS NO ADVANCE TO BE ADJUSTEDIN THIS BILL.KKKKKKKKKKKKkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk', 'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEsssssssssssssssssssssssssssssssss', 'RERERERWREF GGGRTTRT TYTYTYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY', 3768137.97, 339132.42, 339132.42, 0.00, 0.00, 'LESS: Mobilisation Advance (90%) - Adjusted on which GST already paid :', 22036.00, 0),
+(46, 'WC/26-27/013', '2026-11-12', 4, 4, 'WORK ORDER', 10, NULL, 1, 'THERE IS NO ADVANCE TO BE ADJUSTEDIN THIS BILL.KKKKKKKKKKKKkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk', 'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEsssssssssssssssssssssssssssssssss', 'RERERERWREF GGGRTTRT TYTYTYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY', 2549811.98, 229483.08, 229483.08, 0.00, 0.00, 'Mobilisation Advance (90%) - Adjusted on which GST already paid :', 200036.00, 0),
+(48, 'WC/26-27/014', '2026-11-12', 4, 4, 'DIRECT', NULL, 'VERBAL', 5, 'THERE IS NO ADVANCE TO BE ADJUSTEDIN THIS BILL.KKKKKKKKKKKKkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk', 'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEsssssssssssssssssssssssssssssssss', 'rrrrrrrrrrrrrrrrrrrrrrrrrrrRRRRRRRRRRRRRRRRRRRRRRddddddddddddddddddddddddddDFFFFFFFFFFFFFF', 5771.00, 519.39, 519.39, 0.00, 0.00, NULL, 0.00, 6),
+(49, 'WC/26-27/015', '2026-11-12', 4, 4, 'WORK ORDER', 12, NULL, 1, '', '', '', 51626.40, 4646.38, 4646.38, 0.00, 0.00, NULL, 0.00, 0),
+(50, 'WC/26-27/016', '2026-11-12', 4, 4, 'WORK ORDER', 12, NULL, 1, '', '', '', 17550.40, 1579.54, 1579.54, 0.00, 0.00, NULL, 0.00, 0);
 
 -- --------------------------------------------------------
 
@@ -251,7 +446,24 @@ INSERT INTO `bill_entry_details` (`bill_entry_details_id`, `bill_entry_id`, `wid
 (95, 40, '', '', 'INTERIM VALUE UPON THE INSTALLATION OF FRAMES', 0, 10, 3000.00, 'ITEM'),
 (96, 40, '', '', 'INTERIM VALUE UPON THE DELIVERY OF GLASS', 0, 10, 1000.00, 'ITEM'),
 (97, 40, '', '', 'INTERIM VALUE UPON THE COMPLETION OF WINDOWS', 0, 10, 1000.00, 'ITEM'),
-(105, 41, '', '', 'fdasdfsasf dfasdfasdfsda', 121, 114, 13794.00, 'ITEM');
+(98, 41, '', '', 'fdasdfsasf dfasdfasdfsda', 121, 114, 13794.00, 'ITEM'),
+(168, 48, '1000', '1000', 'KLKLJLK;LK;K;KK;KLKLK;LKLK;LKKLK;LKK;LKLK;LK;L', 456.98, 6, 2741.88, 'ITEM'),
+(169, 48, '', '', 'FGFGFGFGGGG', 0, 1, 2280.00, 'ADDITIONAL_CHARGE'),
+(170, 48, '', '', 'GFGFGFGFG', 0, 1, 750.00, 'ADDITIONAL_CHARGE'),
+(171, 48, '', '', 'GFGFGF', 0, 1, -0.88, 'DISCOUNT'),
+(172, 49, '', '', 'INTERM VALUE UPON THE DELIVERY OF ALUMINIUM MATERIALS', 0, 14, 51626.40, 'ITEM'),
+(179, 50, '', '', 'INTERM VALUE UPON THE DELIVERY OF ALUMINIUM MATERIALS', 0, 4, 17550.40, 'ITEM'),
+(180, 45, '', '', 'INTERIM VALUE UPON THE DELIVERY OF OUTER-FRAMES MATERIALS', 0, 356, 2550335.13, 'ITEM'),
+(181, 45, '', '', 'INTERIM VALUE UPON THE DELIVERY OF SHUTTER MATERIALS', 0, 147, 991272.24, 'ITEM'),
+(182, 45, '', '', 'INTERIM VALUE UPON THE DELIVERY OF GLASS', 0, 21, 25872.98, 'ITEM'),
+(183, 45, '', '', 'INTERIM VALUE UPON THE INSTALLATION OF FRAMES', 0, 106, 61100.56, 'ITEM'),
+(184, 45, '', '', 'INTERIM VALUE UPON THE FIXING OF GLASS', 0, 75, 45866.92, 'ITEM'),
+(185, 45, '', '', 'INTERIM VALUE UPON THE COMPLETION OF WINDOWS', 0, 65, 79190.14, 'ITEM'),
+(186, 45, '', '', 'Delivery Charges', 0, 1, 10000.00, 'ADDITIONAL_CHARGE'),
+(187, 45, '', '', 'Lifting Charges', 0, 1, 4500.00, 'ADDITIONAL_CHARGE'),
+(188, 46, '', '', 'INTERIM VALUE UPON THE DELIVERY OF SHUTTER MATERIALS', 0, 237, 2474050.64, 'ITEM'),
+(189, 46, '', '', 'INTERIM VALUE UPON THE DELIVERY OF GLASS', 0, 67, 80761.34, 'ITEM'),
+(190, 46, '', '', 'Special Discount', 0, 1, -5000.00, 'DISCOUNT');
 
 -- --------------------------------------------------------
 
@@ -275,9 +487,10 @@ CREATE TABLE `bill_entry_direct_challan` (
 INSERT INTO `bill_entry_direct_challan` (`bill_entry_direct_challan_id`, `bill_entry_id`, `challan_id`, `challan_no`, `challan_date`, `challan_sets`) VALUES
 (1, 5, 41, 'WC/26-27/030', '2026-11-04', 5),
 (2, 5, 42, 'WC/26-27/031', '2026-11-04', 12),
-(8, 41, 19, 'WC/26-27/014', '2026-10-24', 3),
-(9, 41, 17, 'WC/26-27/013', '2026-10-23', 5),
-(10, 41, 8, 'WC/26-27/006', '2026-09-17', 4);
+(3, 41, 19, 'WC/26-27/014', '2026-10-24', 3),
+(4, 41, 17, 'WC/26-27/013', '2026-10-23', 5),
+(5, 41, 8, 'WC/26-27/006', '2026-09-17', 4),
+(14, 48, 56, 'WC/26-27/039', '2026-11-11', 6);
 
 -- --------------------------------------------------------
 
@@ -416,7 +629,17 @@ INSERT INTO `bill_summary` (`bill_summary_id`, `bill_entry_id`, `billing_terms_i
 (24, 40, 1, '', 50.00, 10.000, 0.000, 10.000, 10000.00, 5000.00),
 (25, 40, 4, '', 30.00, 10.000, 0.000, 10.000, 10000.00, 3000.00),
 (26, 40, 5, '', 10.00, 10.000, 0.000, 10.000, 10000.00, 1000.00),
-(27, 40, 7, '', 10.00, 10.000, 0.000, 10.000, 10000.00, 1000.00);
+(27, 40, 7, '', 10.00, 10.000, 0.000, 10.000, 10000.00, 1000.00),
+(29, 45, 2, '', 30.00, 418.000, 0.000, 356.000, 8501117.10, 2550335.13),
+(30, 45, 3, '', 40.00, 418.000, 0.000, 147.000, 2478180.60, 991272.24),
+(31, 45, 5, '', 10.00, 108.000, 0.000, 21.000, 258729.80, 25872.98),
+(32, 45, 4, '', 5.00, 158.000, 0.000, 106.000, 1222011.20, 61100.56),
+(33, 45, 6, '', 5.00, 108.000, 0.000, 75.000, 917338.30, 45866.92),
+(34, 45, 7, '', 10.00, 108.000, 0.000, 65.000, 791901.40, 79190.14),
+(35, 46, 3, '', 40.00, 418.000, 770.000, 237.000, 6185126.60, 2474050.64),
+(36, 46, 5, '', 10.00, 108.000, 388.000, 67.000, 807613.40, 80761.34),
+(37, 49, 1, '', 70.00, 20.000, 0.000, 14.000, 73752.00, 51626.40),
+(38, 50, 1, '', 70.00, 20.000, 14.000, 4.000, 25072.00, 17550.40);
 
 -- --------------------------------------------------------
 
@@ -445,7 +668,18 @@ INSERT INTO `bill_summary_challan` (`bill_summary_challan_id`, `bill_summary_id`
 (31, 24, 44, 'WC/26-27/032', '2026-11-07'),
 (32, 25, 46, 'SW/26-27/009', '2026-11-07'),
 (33, 26, 45, 'WC/26-27/033', '2026-11-07'),
-(34, 27, 47, 'SW/26-27/010', '2026-11-07');
+(34, 27, 47, 'SW/26-27/010', '2026-11-07'),
+(36, 29, 50, 'WC/26-27/036', '2026-11-13'),
+(37, 29, 48, 'WC/26-27/034', '2026-11-11'),
+(38, 30, 50, 'WC/26-27/036', '2026-11-13'),
+(39, 31, 52, 'WC/26-27/038', '2026-11-15'),
+(40, 32, 53, 'SW/26-27/011', '2026-11-15'),
+(41, 33, 54, 'SW/26-27/012', '2026-11-16'),
+(42, 34, 55, 'SW/26-27/013', '2026-11-17'),
+(43, 35, 49, 'WC/26-27/035', '2026-11-12'),
+(44, 36, 51, 'WC/26-27/037', '2026-11-14'),
+(45, 37, 59, 'WC/26-27/040', '2026-11-11'),
+(46, 38, 60, 'WC/26-27/041', '2026-11-12');
 
 -- --------------------------------------------------------
 
@@ -493,7 +727,38 @@ INSERT INTO `bill_summary_details` (`bill_summary_details_id`, `bill_summary_id`
 (105, 24, 53, 't1', 1000.00, 2000.00, 'asdfasf', 'dfafas dfdasfasf dfsafsfs', 10.000, 0.000, 10.000, 1000.00, 10000.00),
 (106, 25, 53, 't1', 1000.00, 2000.00, 'asdfasf', 'dfafas dfdasfasf dfsafsfs', 10.000, 0.000, 10.000, 1000.00, 10000.00),
 (107, 26, 53, 't1', 1000.00, 2000.00, 'asdfasf', 'dfafas dfdasfasf dfsafsfs', 10.000, 0.000, 10.000, 1000.00, 10000.00),
-(108, 27, 53, 't1', 1000.00, 2000.00, 'asdfasf', 'dfafas dfdasfasf dfsafsfs', 10.000, 0.000, 10.000, 1000.00, 10000.00);
+(108, 27, 53, 't1', 1000.00, 2000.00, 'asdfasf', 'dfafas dfdasfasf dfsafsfs', 10.000, 0.000, 10.000, 1000.00, 10000.00),
+(175, 29, 54, 'W1', 1500.00, 1250.00, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG', 100.000, 0.000, 90.000, 12543.69, 1128932.10),
+(176, 29, 55, 'W2', 2100.00, 4526.00, 'BEDROOM', 'CASEMENT WINDOW', 50.000, 0.000, 40.000, 8569.00, 342760.00),
+(177, 29, 56, 'FRAME-1', 15000.00, 8956.00, 'STAIRCASE', 'CURTAIN WALL WITH TOP HUNG WINDOWS', 6.000, 0.000, 5.000, 1000005.00, 5000025.00),
+(178, 29, 57, 'FRAME-21', 8698.00, 14000.00, 'STAIRCASE', 'CURTAIN WALL WITH TOP HUNG WINDOWS', 4.000, 0.000, 4.000, 45987.00, 183948.00),
+(179, 29, 58, 'W3', 600.00, 1050.00, 'TOILETS', 'ADJUSTABLE LOUVRES WITH EXHAUST FAN OPENING', 250.000, 0.000, 210.000, 8526.00, 1790460.00),
+(180, 29, 59, 'W4', 1200.00, 1250.00, 'LOBBY', 'FIXED WINDOWS', 8.000, 0.000, 7.000, 7856.00, 54992.00),
+(181, 30, 54, 'W1', 1500.00, 1250.00, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG', 100.000, 0.000, 40.000, 12543.69, 501747.60),
+(182, 30, 55, 'W2', 2100.00, 4526.00, 'BEDROOM', 'CASEMENT WINDOW', 50.000, 0.000, 10.000, 8569.00, 85690.00),
+(183, 30, 56, 'FRAME-1', 15000.00, 8956.00, 'STAIRCASE', 'CURTAIN WALL WITH TOP HUNG WINDOWS', 6.000, 0.000, 1.000, 1000005.00, 1000005.00),
+(184, 30, 57, 'FRAME-21', 8698.00, 14000.00, 'STAIRCASE', 'CURTAIN WALL WITH TOP HUNG WINDOWS', 4.000, 0.000, 2.000, 45987.00, 91974.00),
+(185, 30, 58, 'W3', 600.00, 1050.00, 'TOILETS', 'ADJUSTABLE LOUVRES WITH EXHAUST FAN OPENING', 250.000, 0.000, 90.000, 8526.00, 767340.00),
+(186, 30, 59, 'W4', 1200.00, 1250.00, 'LOBBY', 'FIXED WINDOWS', 8.000, 0.000, 4.000, 7856.00, 31424.00),
+(187, 31, 54, 'W1', 1500.00, 1250.00, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG', 100.000, 0.000, 20.000, 12543.69, 250873.80),
+(188, 31, 59, 'W4', 1200.00, 1250.00, 'LOBBY', 'FIXED WINDOWS', 8.000, 0.000, 1.000, 7856.00, 7856.00),
+(189, 32, 54, 'W1', 1500.00, 1250.00, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG', 100.000, 0.000, 80.000, 12543.69, 1003495.20),
+(190, 32, 55, 'W2', 2100.00, 4526.00, 'BEDROOM', 'CASEMENT WINDOW', 50.000, 0.000, 20.000, 8569.00, 171380.00),
+(191, 32, 59, 'W4', 1200.00, 1250.00, 'LOBBY', 'FIXED WINDOWS', 8.000, 0.000, 6.000, 7856.00, 47136.00),
+(192, 33, 54, 'W1', 1500.00, 1250.00, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG', 100.000, 0.000, 70.000, 12543.69, 878058.30),
+(193, 33, 59, 'W4', 1200.00, 1250.00, 'LOBBY', 'FIXED WINDOWS', 8.000, 0.000, 5.000, 7856.00, 39280.00),
+(194, 34, 54, 'W1', 1500.00, 1250.00, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG', 100.000, 0.000, 60.000, 12543.69, 752621.40),
+(195, 34, 59, 'W4', 1200.00, 1250.00, 'LOBBY', 'FIXED WINDOWS', 8.000, 0.000, 5.000, 7856.00, 39280.00),
+(196, 35, 54, 'W1', 1500.00, 1250.00, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG', 100.000, 360.000, 40.000, 12543.69, 501747.60),
+(197, 35, 55, 'W2', 2100.00, 4526.00, 'BEDROOM', 'CASEMENT WINDOW', 50.000, 70.000, 40.000, 8569.00, 342760.00),
+(198, 35, 56, 'FRAME-1', 15000.00, 8956.00, 'STAIRCASE', 'CURTAIN WALL WITH TOP HUNG WINDOWS', 6.000, 6.000, 4.000, 1000005.00, 4000020.00),
+(199, 35, 57, 'FRAME-21', 8698.00, 14000.00, 'STAIRCASE', 'CURTAIN WALL WITH TOP HUNG WINDOWS', 4.000, 6.000, 1.000, 45987.00, 45987.00),
+(200, 35, 58, 'W3', 600.00, 1050.00, 'TOILETS', 'ADJUSTABLE LOUVRES WITH EXHAUST FAN OPENING', 250.000, 300.000, 150.000, 8526.00, 1278900.00),
+(201, 35, 59, 'W4', 1200.00, 1250.00, 'LOBBY', 'FIXED WINDOWS', 8.000, 28.000, 2.000, 7856.00, 15712.00),
+(202, 36, 54, 'W1', 1500.00, 1250.00, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG', 100.000, 360.000, 60.000, 12543.69, 752621.40),
+(203, 36, 59, 'W4', 1200.00, 1250.00, 'LOBBY', 'FIXED WINDOWS', 8.000, 28.000, 7.000, 7856.00, 54992.00),
+(204, 37, 65, 'F2', 2400.00, 2400.00, 'BALCONY', '3 TRACKS & 3 SHUTTERS SLIDING DOOR', 20.000, 0.000, 14.000, 5268.00, 73752.00),
+(207, 38, 66, 'F2', 2400.00, 2400.00, 'BALCONY', '3 TRACKS & 3 SHUTTERS SLIDING DOOR', 20.000, 14.000, 4.000, 6268.00, 25072.00);
 
 -- --------------------------------------------------------
 
@@ -531,7 +796,44 @@ INSERT INTO `bill_summary_detail_challan` (`bill_summary_details_id`, `challan_i
 (105, 44, 10.000),
 (106, 46, 10.000),
 (107, 45, 10.000),
-(108, 47, 10.000);
+(108, 47, 10.000),
+(175, 48, 50.000),
+(175, 50, 40.000),
+(176, 48, 30.000),
+(176, 50, 10.000),
+(177, 48, 4.000),
+(177, 50, 1.000),
+(178, 48, 2.000),
+(178, 50, 2.000),
+(179, 48, 120.000),
+(179, 50, 90.000),
+(180, 48, 3.000),
+(180, 50, 4.000),
+(181, 50, 40.000),
+(182, 50, 10.000),
+(183, 50, 1.000),
+(184, 50, 2.000),
+(185, 50, 90.000),
+(186, 50, 4.000),
+(187, 52, 20.000),
+(188, 52, 1.000),
+(189, 53, 80.000),
+(190, 53, 20.000),
+(191, 53, 6.000),
+(192, 54, 70.000),
+(193, 54, 5.000),
+(194, 55, 60.000),
+(195, 55, 5.000),
+(196, 49, 40.000),
+(197, 49, 40.000),
+(198, 49, 4.000),
+(199, 49, 1.000),
+(200, 49, 150.000),
+(201, 49, 2.000),
+(202, 51, 60.000),
+(203, 51, 7.000),
+(204, 59, 14.000),
+(207, 60, 4.000);
 
 -- --------------------------------------------------------
 
@@ -612,7 +914,21 @@ INSERT INTO `challans` (`challan_id`, `challan_no`, `challan_date`, `client_id`,
 (44, 'WC/26-27/032', '2026-11-07', 1, 1, 9, NULL, NULL, 3, 1, 10, 215.278, 0, 0, 0, 220, 0, 5000, '2026-11-07 11:26:19', '2026-11-07 11:26:19'),
 (45, 'WC/26-27/033', '2026-11-07', 1, 1, 9, NULL, NULL, 6, 1, 10, 215.278, 0, 0, 0, 0, 120, 1000, '2026-11-07 11:26:47', '2026-11-07 11:26:47'),
 (46, 'SW/26-27/009', '2026-11-07', 1, 1, 9, NULL, NULL, 31, NULL, 10, 0, 0, 0, 0, 0, 0, NULL, '2026-11-07 11:27:17', '2026-11-07 11:27:17'),
-(47, 'SW/26-27/010', '2026-11-07', 1, 1, 9, NULL, NULL, 33, NULL, 10, 0, 0, 0, 0, 0, 0, NULL, '2026-11-07 11:27:43', '2026-11-07 11:27:43');
+(47, 'SW/26-27/010', '2026-11-07', 1, 1, 9, NULL, NULL, 33, NULL, 10, 0, 0, 0, 0, 0, 0, NULL, '2026-11-07 11:27:43', '2026-11-07 11:27:43'),
+(48, 'WC/26-27/034', '2026-11-11', 4, 4, 10, NULL, NULL, 1, 1, 209, 13346.1, 0, 0, 0, 5423.63, 0, 1806880, '2026-11-11 17:35:06', '2026-11-11 17:35:06'),
+(49, 'WC/26-27/035', '2026-11-12', 4, 4, 10, NULL, NULL, 2, 2, 237, 850.585, 0, 1907.49, 0, 1439.12, 0, 2474050, '2026-11-11 17:56:14', '2026-11-11 17:57:55'),
+(50, 'WC/26-27/036', '2026-11-13', 4, 4, 10, NULL, NULL, 3, 2, 147, 6572.76, 0, 0, 0, 6461.88, 0, 1734730, '2026-11-11 18:13:33', '2026-11-11 18:13:33'),
+(51, 'WC/26-27/037', '2026-11-14', 4, 4, 10, NULL, NULL, 4, 2, 67, 1323.96, 0, 0, 0, 0, 0, 80761.3, '2026-11-11 18:21:56', '2026-11-11 18:21:56'),
+(52, 'WC/26-27/038', '2026-11-15', 4, 4, 10, NULL, NULL, 6, 2, 21, 419.792, 0, 0, 0, 0, 247, 25873, '2026-11-11 18:27:04', '2026-11-11 18:27:04'),
+(53, 'SW/26-27/011', '2026-11-15', 4, 4, 10, NULL, NULL, 31, NULL, 106, 0, 0, 0, 0, 0, 0, NULL, '2026-11-11 18:31:04', '2026-11-11 18:31:04'),
+(54, 'SW/26-27/012', '2026-11-16', 4, 4, 10, NULL, NULL, 32, NULL, 75, 0, 0, 0, 0, 0, 0, NULL, '2026-11-11 18:33:57', '2026-11-11 18:33:57'),
+(55, 'SW/26-27/013', '2026-11-17', 4, 4, 10, NULL, NULL, 33, NULL, 65, 0, 0, 0, 0, 0, 0, NULL, '2026-11-11 18:36:41', '2026-11-11 18:36:41'),
+(56, 'WC/26-27/039', '2026-11-11', 4, 4, NULL, NULL, NULL, 17, NULL, 6, 0, 0, 0, 0, 0, 0, NULL, '2026-11-11 18:47:49', '2026-11-11 18:48:24'),
+(57, 'SCP/G/26-27/006', '2026-11-16', 4, 4, NULL, 'VERBAL BY NARAYAN', '2026-11-10', 26, 2, 456.95, 0, 0, 0, 0, 0, 0, NULL, '2026-11-11 18:49:39', '2026-11-11 18:50:09'),
+(59, 'WC/26-27/040', '2026-11-11', 4, 4, 12, NULL, NULL, 3, 1, 14, 868.001, 0, 0, 0, 639.66, 0, 51626.4, '2026-11-11 22:19:11', '2026-11-11 22:19:11'),
+(60, 'WC/26-27/041', '2026-11-12', 4, 4, 12, NULL, NULL, 3, 2, 4, 248, 0, 0, 0, 182.76, 0, 17550.4, '2026-11-11 22:31:41', '2026-11-11 22:31:41'),
+(61, 'WC/26-27/042', '2026-11-12', 4, 4, 12, NULL, NULL, 3, 2, 1, 62, 0, 0, 0, 45.69, 0, 4387.6, '2026-11-11 22:36:22', '2026-11-11 22:36:22'),
+(62, 'SCP/G/26-27/007', '2026-11-17', 1, 1, NULL, NULL, NULL, 26, 1, 11, 0, 0, 0, 0, 0, 0, NULL, '2026-11-17 16:14:30', '2026-11-17 16:14:30');
 
 -- --------------------------------------------------------
 
@@ -763,7 +1079,42 @@ INSERT INTO `challan_details` (`challan_detail_id`, `challan_id`, `work_order_de
 (185, 44, 53, NULL, 't1', 10, 10, 0, 'asdfasd', 215.278, 0, 11, 11, 22, 220, NULL, NULL),
 (186, 45, 53, 7, 't1', 10, 10, 12, 'asdfasd', 215.278, 120, 0, 0, 0, 0, NULL, NULL),
 (187, 46, 53, NULL, 't1', 10, 10, 0, 'fdaf fafsaf', 215.278, 0, 0, 0, 0, 0, NULL, NULL),
-(188, 47, 53, NULL, 't1', 10, 10, 0, '', 215.278, 0, 0, 0, 0, 0, NULL, NULL);
+(188, 47, 53, NULL, 't1', 10, 10, 0, '', 215.278, 0, 0, 0, 0, 0, NULL, NULL),
+(189, 48, 54, NULL, 'W1', 50, 100, 0, 'FRAMES', 1009.12, 0, 6.526, 0, 0, 326.3, NULL, NULL),
+(190, 48, 55, NULL, 'W2', 30, 50, 0, 'FRAMES', 3069.2, 0, 7.98, 0, 0, 239.4, NULL, NULL),
+(191, 48, 56, NULL, 'FRAME-1', 4, 6, 0, '', 5784.09, 0, 785.65, 0, 0, 3142.6, NULL, NULL),
+(192, 48, 57, NULL, 'FRAME-21', 2, 4, 0, '', 2621.48, 0, 582, 0, 0, 1164, NULL, NULL),
+(193, 48, 58, NULL, 'W3', 120, 250, 0, 'FRAMES', 813.751, 0, 4.563, 0, 0, 547.56, NULL, NULL),
+(194, 48, 59, NULL, 'W4', 3, 8, 0, 'FRAMES', 48.438, 0, 1.256, 0, 0, 3.768, NULL, NULL),
+(207, 49, 54, NULL, 'W1', 40, 100, 0, 'SHUTTERS', 807.293, 0, 0, 4.365, 0, 174.6, NULL, NULL),
+(208, 49, 55, NULL, 'W2', 40, 50, 0, '', 4, 0, 0, 6.52, 0, 260.8, NULL, NULL),
+(209, 49, 56, NULL, 'FRAME-1', 4, 6, 0, '', 5, 0, 0, 896.36, 0, 3, NULL, NULL),
+(210, 49, 57, NULL, 'FRAME-21', 1, 4, 0, '', 1, 0, 0, 987, 0, 987, NULL, NULL),
+(211, 49, 58, NULL, 'W3', 150, 250, 0, 'Shutters', 1, 0, 0, 6.89, 0, 1, NULL, NULL),
+(212, 49, 59, NULL, 'W4', 2, 8, 0, '', 32.292, 0, 0, 6.359, 0, 12.718, NULL, NULL),
+(213, 50, 54, NULL, 'W1', 40, 50, 0, 'FR. & SH.', 807.293, 0, 6.526, 4.365, 10.891, 435.64, NULL, NULL),
+(214, 50, 55, NULL, 'W2', 10, 10, 0, '', 1023.07, 0, 7.98, 6.52, 14.5, 145, NULL, NULL),
+(215, 50, 56, NULL, 'FRAME-1', 1, 2, 0, 'FR. & SH.', 1446.02, 0, 785.65, 896.36, 1682.01, 1682.01, NULL, NULL),
+(216, 50, 57, NULL, 'FRAME-21', 2, 2, 0, '', 2621.48, 0, 582, 987, 1569, 3138, NULL, NULL),
+(217, 50, 58, NULL, 'W3', 90, 100, 0, '', 610.313, 0, 4.563, 6.89, 11.453, 1030.77, NULL, NULL),
+(218, 50, 59, NULL, 'W4', 4, 5, 0, 'FR. & SH.', 64.583, 0, 1.256, 6.359, 7.615, 30.46, NULL, NULL),
+(219, 51, 54, NULL, 'W1', 60, 100, 0, '5 MM CTG', 1210.94, 0, 0, 0, 0, 0, NULL, NULL),
+(220, 51, 59, NULL, 'W4', 7, 8, 0, '10 MM FTG', 113.021, 0, 0, 0, 0, 0, NULL, NULL),
+(221, 52, 54, 9, 'W1', 20, 40, 9, '', 403.646, 180, 0, 0, 0, 0, NULL, NULL),
+(222, 52, 59, 12, 'W4', 1, 1, 67, '', 16.146, 67, 0, 0, 0, 0, NULL, NULL),
+(223, 53, 54, NULL, 'W1', 80, 90, 0, 'GHJHKJHKJH', 1614.58, 0, 0, 0, 0, 0, NULL, NULL),
+(224, 53, 55, NULL, 'W2', 20, 40, 0, '', 2046.13, 0, 0, 0, 0, 0, NULL, NULL),
+(225, 53, 59, NULL, 'W4', 6, 7, 0, '', 96.8751, 0, 0, 0, 0, 0, NULL, NULL),
+(226, 54, 54, NULL, 'W1', 70, 80, 0, '', 1412.76, 0, 0, 0, 0, 0, NULL, NULL),
+(227, 54, 59, NULL, 'W4', 5, 6, 0, '', 80.7292, 0, 0, 0, 0, 0, NULL, NULL),
+(228, 55, 54, NULL, 'W1', 60, 70, 0, '', 1210.94, 0, 0, 0, 0, 0, NULL, NULL),
+(229, 55, 59, NULL, 'W4', 5, 5, 0, '', 80.7292, 0, 0, 0, 0, 0, NULL, NULL),
+(231, 56, NULL, NULL, NULL, 6, 0, 0, 'JJHHJHJH', 0, 0, 0, 0, 0, 0, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG'),
+(233, 57, NULL, NULL, NULL, 456.95, 0, 0, 'SCRAP- ALUMINIUM', 0, 0, 0, 0, 0, 0, 'STAIRS', 'ALUMINIUM SCRAP CUT PCS'),
+(235, 59, 65, NULL, 'F2', 14, 20, 0, 'FR. & SH.', 868.001, 0, 0, 0, 45.69, 639.66, NULL, NULL),
+(236, 60, 66, NULL, 'F2', 4, 6, 0, '', 248, 0, 0, 0, 45.69, 182.76, NULL, NULL),
+(237, 61, 67, NULL, 'F2A', 1, 2, 0, '', 62, 0, 0, 0, 45.69, 45.69, NULL, NULL),
+(238, 62, NULL, NULL, NULL, 11, 0, 0, 'cdfafdasfas', 0, 0, 0, 0, 0, 0, 'na', '&&& &&&');
 
 -- --------------------------------------------------------
 
@@ -805,10 +1156,10 @@ INSERT INTO `challan_for_master` (`challan_for_id`, `challan_related_to`, `chall
 (15, 'OTHERS', 'FRAMES', 'FR.', NULL, 'SET', 1, '2026-07-03 13:35:07', '2026-07-03 13:35:07'),
 (16, 'OTHERS', 'SHUTTERS', 'M/SH', NULL, 'SET', 1, '2026-07-03 13:35:07', '2026-07-03 13:35:07'),
 (17, 'OTHERS', 'FRICTION STAY', 'FS', NULL, 'PAIR', 1, '2026-07-03 13:35:07', '2026-07-03 13:35:07'),
-(18, 'OTHERS', 'COVER PLATES FOR CURTAIN WALL', 'CP-CW', NULL, 'PC.', 1, '2026-07-03 13:35:07', '2026-07-03 13:35:07'),
+(18, 'OTHERS', 'COVER PLATES FOR CURTAIN WALL', 'CP-CW', '', 'PC', 1, '2026-07-03 13:35:07', '2026-11-19 13:15:33'),
 (19, 'OTHERS', 'KEY LOCK', 'LK', NULL, 'PC', 1, '2026-07-03 13:35:07', '2026-07-03 13:35:07'),
-(20, 'OTHERS', 'PATCH-FITTINGS', 'HW1', NULL, 'No.', 1, '2026-07-03 13:35:07', '2026-07-03 13:35:07'),
-(21, 'OTHERS', 'GLASS-REFLECTIVE', 'GL-R', NULL, 'PCS', 1, '2026-07-03 13:35:07', '2026-07-03 13:35:07'),
+(20, 'OTHERS', 'PATCH-FITTINGS', 'HW1', '', 'NO', 1, '2026-07-03 13:35:07', '2026-11-19 13:16:29'),
+(21, 'OTHERS', 'GLASS-REFLECTIVE', 'GL-R', '', 'PC', 1, '2026-07-03 13:35:07', '2026-11-19 13:15:47'),
 (22, 'OTHERS', '12 MM. THICK CTG AND 5 MM', 'GL-12', NULL, 'PC', 1, '2026-07-03 13:35:07', '2026-07-03 13:35:07'),
 (23, 'OTHERS', '10 MM. THICK FTG AND 5 MM', 'GL-10', NULL, 'PC', 1, '2026-07-03 13:35:07', '2026-07-03 13:35:07'),
 (24, 'OTHERS', 'GLASS:', 'GLASS', NULL, 'PC', 1, '2026-07-03 13:35:07', '2026-07-03 13:35:07'),
@@ -843,10 +1194,10 @@ CREATE TABLE `challan_notes_master` (
 
 INSERT INTO `challan_notes_master` (`challan_notes_id`, `line_no`, `note`, `bold`, `italic`, `underline`) VALUES
 (1, 1, 'The above materials are NOT goods for sale are being transported for use in the execution of works contract at site. the value of these materials is Rs.', 1, 0, 0),
-(2, 2, '', 0, 0, 0),
+(2, 2, '.', 0, 0, 0),
 (3, 3, '1. No claims for any shortage &amp; breakage of materials will be recognized after delivery at site.', 0, 0, 0),
 (4, 4, '2. All disputes are subject to the jurisdiction of the Courts / Tribunals/ Forums at Kolkata only.', 0, 0, 0),
-(5, 5, '', 0, 0, 0),
+(5, 5, '..', 0, 0, 0),
 (9, 6, 'Received the above mentioned materials in good order and condition.', 0, 0, 0);
 
 -- --------------------------------------------------------
@@ -898,7 +1249,38 @@ INSERT INTO `challan_packing_note` (`packing_note_id`, `challan_id`, `note`, `hs
 (78, 32, '10. Alumiunium sections for adjustable louvres with channels &amp;amp;amp;amp; blades with', 'HSN Code- 8541'),
 (79, 41, '1. Aluminium materials for Sliding windows frames= 40 nos. (of 4 pcs. each)', 'HSN Code-7604'),
 (80, 44, '111', '111'),
-(81, 45, 'iii', 'iiii');
+(81, 45, 'iii', 'iiii'),
+(82, 48, '1. Aluminium materials for Sliding window frames= 40 nos. (of 4 pcs. each)', 'HSN Code-7604'),
+(83, 48, 'with wool pile, screws, rubber gaskets, friction stays, handle cum loc', ''),
+(84, 48, '2. Aluminium sections for adjustable louvres with blades & channels for toi', 'HSN CODE- 76042100'),
+(85, 48, '3. Aluminium sections for casement windows with friction stays, handle doub', 'HSN Code- 7604'),
+(86, 48, '7. hkjhjhkjsdhskhdshdskjdioudkl kljdklsdjskljd dsldjslkdj wjweiwoidixmskljd', ''),
+(87, 48, '10. jkswkw;lkwlkwlekke;le wldkdlksldks dkslkds;lkds;lkd dkslkdslkdls sdksld', 'HSN Code-7608'),
+(88, 49, '1. Aluminium materials for Sliding window frames= 40 nos. (of 4 pcs. each)s', 'HSN Code-7604'),
+(89, 49, 'with wool pile, screws, rubber gaskets, friction stays, handle cum locdf', ''),
+(90, 49, '2. Aluminium sections for adjustable louvres with blades & channels for toi', 'HSN CODE- 76042100'),
+(91, 49, '3. Aluminium sections for casement windows with friction stays, handle doub', 'HSN Code- 7604'),
+(92, 49, '7. hkjhjhkjsdhskhdshdskjdioudkl kljdklsdjskljd dsldjslkdj wjweiwoidixmskljd', ''),
+(93, 49, '10. jkswkw;lkwlkwlekke;le wldkdlksldks dkslkds;lkds;lkd dkslkdslkdls sdksld', 'HSN Code-7608'),
+(94, 50, '1. Aluminium materials for Sliding window frames= 40 nos. (of 4 pcs. each)', 'HSN Code-7604'),
+(95, 50, 'with wool pile, screws, rubber gaskets, friction stays, handle cum loc', ''),
+(96, 50, '2. Aluminium sections for adjustable louvres with blades & channels for toi', 'HSN CODE- 76042100'),
+(97, 50, '3. Aluminium sections for casement windows with friction stays, handle doub', 'HSN Code- 7604'),
+(98, 50, '7. hkjhjhkjsdhskhdshdskjdioudkl kljdklsdjskljd dsldjslkdj wjweiwoidixmskljd', ''),
+(99, 50, '10. jkswkw;lkwlkwlekke;le wldkdlksldks dkslkds;lkds;lkd dkslkdslkdls sdksld', 'HSN Code-7608'),
+(106, 56, '1. Aluminium materials for Sliding window frames= 40 nos. (of 4 pcs. each)', 'HSN Code-7604'),
+(107, 56, 'with wool pile, screws, rubber gaskets, friction stays, handle cum loc', ''),
+(108, 56, '2. Aluminium sections for adjustable louvres with blades & channels for toi', 'HSN CODE- 76042100'),
+(109, 56, '3. Aluminium sections for casement windows with friction stays, handle doub', 'HSN Code- 7604'),
+(110, 56, '7. hkjhjhkjsdhskhdshdskjdioudkl kljdklsdjskljd dsldjslkdj wjweiwoidixmskljd', ''),
+(111, 56, '10. jkswkw;lkwlkwlekke;le wldkdlksldks dkslkds;lkds;lkd dkslkdslkdls sdksld', 'HSN Code-7608'),
+(118, 57, '1. Aluminium materials for Sliding window frames= 40 nos. (of 4 pcs. each)', 'HSN Code-7604'),
+(119, 57, 'with wool pile, screws, rubber gaskets, friction stays, handle cum loc', ''),
+(120, 57, '2. Aluminium sections for adjustable louvres with blades & channels for toi', 'HSN CODE- 76042100'),
+(121, 57, '3. Aluminium sections for casement windows with friction stays, handle doub', 'HSN Code- 7604'),
+(122, 57, '7. hkjhjhkjsdhskhdshdskjdioudkl kljdklsdjskljd dsldjslkdj wjweiwoidixmskljd', ''),
+(123, 57, '10. jkswkw;lkwlkwlekke;le wldkdlksldks dkslkds;lkds;lkd dkslkdslkdls sdksld', 'HSN Code-7608'),
+(124, 62, 'dfsaaaaaaaaaaaaaaaaa', 'adfsfsafsdfasdf');
 
 -- --------------------------------------------------------
 
@@ -927,9 +1309,10 @@ CREATE TABLE `client_master` (
 --
 
 INSERT INTO `client_master` (`client_id`, `name`, `address`, `state`, `state_code`, `gstin`, `pan_no`, `contact_no`, `contact_person`, `email_id`, `is_active`, `created_at`, `updated_at`) VALUES
-(1, 'SKC INFOTECH PVT. LTD.', '21/2 K. B. Basu Road, Chapadali, Barasat, North 24 Parganas', 'West Bengal', '19', '19AADCS7369C1Z4', 'AADCS7369C', '1234567890', 'PROGRAMMER1 SKCINFOTECH', 'programmer1@outlook.com', 1, '2026-09-01 15:06:59', '2026-10-23 16:52:50'),
-(2, 'ORBIT TIRUPATI TOWERS PVT. LIMITED', '101, Garstin Place, 1st Floor, Kolkata', 'West Bengal', '21', '19AADCS7369C1Z5', 'AADCS7369C', '9433099356', 'PRATAP MUKHEREE', 'pratap.orbit@gmail.com', 1, '2026-10-27 15:08:37', '2026-11-06 16:43:56'),
-(3, 'ORBIT GRIHANIRMAN PRIVATE LIMITED', '46, Shakesperare Sarani, Plot No. 2, Kolkata- 700017', 'West Bengal', '19', '19AADCS7369C1P5', 'AADCS7369D', '9231627463', 'Mr. Rahul Saraf', 'rahulsaraf.1974@outlook.com', 1, '2026-11-04 14:01:00', '2026-11-04 14:01:00');
+(1, 'SKC INFOTECH PVT. LTD.', '21/2 K. B. Basu Road, Chapadali, Barasat, North 24 Parganas', 'West Bengal', '19', '19AADCS7369C1Z4', 'AADCS7369C', '1234567890', 'PROGRAMMER1 SKCINFOTECH', 'programmer1@outlook.com', 1, '2026-09-01 15:06:59', '2026-11-13 10:40:19'),
+(2, 'ORBIT TIRUPATI TOWERS PVT. LIMITED', '101, Garstin Place, 1st Floor, Kolkata', 'West Bengal', '19', '19AADCS7369C1Z5', 'AADCS7369C', '9433099356', 'PRATAP MUKHEREE', 'pratap.orbit@gmail.com', 1, '2026-10-27 15:08:37', '2026-11-17 14:42:59'),
+(3, 'ORBIT GRIHANIRMAN PRIVATE LIMITED', '46, Shakesperare Sarani, Plot No. 2, Kolkata- 700017', 'West Bengal', '19', '19AADCS7369C1P5', 'AADCS7369D', '9231627463', 'Mr. Rahul Saraf', 'rahulsaraf.1974@outlook.com', 1, '2026-11-04 14:01:00', '2026-11-04 14:01:00'),
+(4, 'IDEAL REAL ESTATES PRIVATE LIMITED', '50, Jawaharlal Nehru Road, 3rd Floor, Kolkata- 700050', 'West Bengal', '19', '19AADCS7369C1Z6', 'AADCS7369C', '+91 92316 27463', 'Mr. Neeraj Ganeriwala', 'neeraj.ganeriwala21@gmail.com', 1, '2026-11-11 15:30:01', '2026-11-11 15:30:01');
 
 -- --------------------------------------------------------
 
@@ -959,7 +1342,7 @@ CREATE TABLE `company_details_master` (
 --
 
 INSERT INTO `company_details_master` (`company_details_id`, `company_name`, `state`, `state_code`, `regd_office`, `addin_office`, `place_of_despatch`, `gstin`, `cin`, `pan_no`, `email`, `phone_no`, `phone_no2`, `msme`) VALUES
-(1, 'SHOWLITE ALUMINIUM INDUSTRIES (P) LTD.', 'West Bengal', '19', '16, India Exchange Place, 1st Floor, R-5, Kolkata - 700001', 'P-204, 3rd Floor, Swami Swarupananda Sarani, Kolkata - 700054', '300, Bagmari Road, Kolkata - 700054', '19AADCS7369C1Z4', 'U27209WB1988PTC045854', 'AADCS7369C', 'info@showlite.in', '2230-9901', '92316 27463', 'UDYAM-XX-00-0000000');
+(1, 'SHOWLITE ALUMINIUM INDUSTRIES (P) LTD.', 'West Bengal', '19', '16, India Exchange Place, 1st Floor, Room No. 5, Kolkata - 700001', 'P-204, 3rd Floor, Swami Swarupananda Sarani, Kolkata - 700054', '300, Bagmari Road, Kolkata - 700054', '19AADCS7369C1Z4', 'U27209WB1988PTC045854', 'AADCS7369C', 'info@showlite.in', '2230-9901', '92316 27463', 'UDYAM-XX-00-0000000');
 
 -- --------------------------------------------------------
 
@@ -1857,9 +2240,18 @@ CREATE TABLE `rbac_audit_log` (
 --
 
 INSERT INTO `rbac_audit_log` (`id`, `actor_user_id`, `event`, `module_key`, `action`, `target_type`, `target_id`, `before_json`, `after_json`, `page`, `ip`, `user_agent`, `created_at`) VALUES
-(1, 2, 'login', NULL, NULL, 'user', '2', NULL, NULL, 'login.php', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-13 10:42:00'),
-(2, 2, 'login', NULL, NULL, 'user', '2', NULL, NULL, 'login.php', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '2026-11-14 10:44:26'),
-(3, 1, 'deny', 'challan_report', 'print', 'GET', NULL, NULL, '{\"post_action\":null,\"edit\":null}', 'challan_report_print.php', NULL, NULL, '2026-11-14 14:29:07');
+(1, 2, 'login', NULL, NULL, 'user', '2', NULL, NULL, 'login.php', '103.88.216.3', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-07 10:27:21'),
+(2, 2, 'login', NULL, NULL, 'user', '2', NULL, NULL, 'login.php', '122.168.95.126', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '2026-11-11 15:20:36'),
+(3, 2, 'login', NULL, NULL, 'user', '2', NULL, NULL, 'login.php', '103.182.107.153', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '2026-11-12 06:49:53'),
+(4, 2, 'login', NULL, NULL, 'user', '2', NULL, NULL, 'login.php', '103.182.107.153', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '2026-11-12 06:57:39'),
+(5, 2, 'login', NULL, NULL, 'user', '2', NULL, NULL, 'login.php', '103.182.107.153', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '2026-11-13 09:16:59'),
+(6, 2, 'login', NULL, NULL, 'user', '2', NULL, NULL, 'login.php', '103.88.216.3', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36 Edg/157.0.0.0', '2026-11-13 10:28:56'),
+(7, 2, 'login', NULL, NULL, 'user', '2', NULL, NULL, 'login.php', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '2026-11-16 10:27:13'),
+(8, 2, 'error_resolved', 'security_audit', 'edit', 'error', '1', '{\"status\":\"open\",\"note\":null,\"error\":\"htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated (work_order_details.php:1725)\"}', '{\"status\":\"resolved\",\"note\":null}', 'security_audit.php', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '2026-11-16 13:19:10'),
+(9, 2, 'login', NULL, NULL, 'user', '2', NULL, NULL, 'login.php', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '2026-11-17 10:17:21'),
+(10, 2, 'login', NULL, NULL, 'user', '2', NULL, NULL, 'login.php', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '2026-11-18 10:21:38'),
+(11, 2, 'login', NULL, NULL, 'user', '2', NULL, NULL, 'login.php', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '2026-11-19 10:37:54'),
+(12, 2, 'login', NULL, NULL, 'user', '2', NULL, NULL, 'login.php', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', '2026-11-21 10:44:31');
 
 -- --------------------------------------------------------
 
@@ -2718,6 +3110,62 @@ INSERT INTO `rbac_user_roles` (`user_id`, `role_id`) VALUES
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `scrap_bills`
+--
+
+CREATE TABLE `scrap_bills` (
+  `scrap_bill_id` int(11) NOT NULL,
+  `bill_no` varchar(50) NOT NULL,
+  `bill_date` date NOT NULL,
+  `client_id` int(11) NOT NULL,
+  `description` varchar(200) NOT NULL DEFAULT 'SCRAP',
+  `site_id` int(11) DEFAULT NULL,
+  `hsn_code` varchar(10) NOT NULL,
+  `quantity` decimal(12,3) NOT NULL,
+  `unit_rate` decimal(12,2) NOT NULL,
+  `taxable_value` decimal(14,2) NOT NULL,
+  `cgst_value` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `sgst_value` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `igst_value` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `way_bill_no` varchar(50) DEFAULT NULL,
+  `vehicle_text` varchar(100) DEFAULT NULL,
+  `bank_master_id` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `scrap_bills`
+--
+
+INSERT INTO `scrap_bills` (`scrap_bill_id`, `bill_no`, `bill_date`, `client_id`, `description`, `site_id`, `hsn_code`, `quantity`, `unit_rate`, `taxable_value`, `cgst_value`, `sgst_value`, `igst_value`, `way_bill_no`, `vehicle_text`, `bank_master_id`, `created_at`, `updated_at`) VALUES
+(1, 'SCP/G/26-27/001', '2026-11-18', 1, 'ALUMINIUM SCRAP', 1, '7602', 325.690, 175.00, 56996.00, 5130.00, 5130.00, 0.00, NULL, NULL, 1, '2026-11-18 10:43:09', '2026-11-19 06:35:02');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `scrap_bill_challans`
+--
+
+CREATE TABLE `scrap_bill_challans` (
+  `scrap_bill_challan_id` int(11) NOT NULL,
+  `scrap_bill_id` int(11) NOT NULL,
+  `challan_id` int(11) NOT NULL,
+  `challan_no` varchar(50) NOT NULL,
+  `challan_date` date DEFAULT NULL,
+  `challan_kg` decimal(12,3) NOT NULL DEFAULT 0.000
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `scrap_bill_challans`
+--
+
+INSERT INTO `scrap_bill_challans` (`scrap_bill_challan_id`, `scrap_bill_id`, `challan_id`, `challan_no`, `challan_date`, `challan_kg`) VALUES
+(10, 1, 20, 'SCP/G/26-27/003', '2026-10-24', 325.690);
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `site_master`
 --
 
@@ -2743,7 +3191,8 @@ CREATE TABLE `site_master` (
 INSERT INTO `site_master` (`site_id`, `site_name`, `site_address`, `site_contact`, `contact_person`, `email`, `state`, `state_code`, `client_id`, `is_active`, `created_at`, `updated_at`) VALUES
 (1, 'DIGITAL THINKING', '46, Shakespeare Sarani,\r\nKolkata- 700017', '1234567890', 'Programmer SKCinfotech', 'programmer.skcinfotech@outlook.com', 'West Bengal', '19', 1, 1, '2026-09-01 15:08:06', '2026-10-23 16:55:30'),
 (2, 'ORBIT TARANG HOMES', '234, Queens Park, 5th Floor, Kolkata- 700054', '9302578569', 'Mr. Saugato Banerjee', 'banerjee1.orbit@gmail.com', 'West Bengal', '19', 2, 1, '2026-10-27 15:13:59', '2026-10-27 15:13:59'),
-(3, 'ORBIT ASHWA TOWERS', '56, Hussian Shah Road, 2nd lane, Kolkata- 700095', '9433088136', 'Mr. Anirban Basu', 'anirban.basu1@gmail.com', 'West Bengal', '19', 3, 1, '2026-11-04 14:09:37', '2026-11-04 14:09:37');
+(3, 'ORBIT ASHWA TOWERS', '56, Hussian Shah Road, 2nd lane, Kolkata- 700095', '9433088136', 'Mr. Anirban Basu', 'anirban.basu1@gmail.com', 'West Bengal', '19', 3, 1, '2026-11-04 14:09:37', '2026-11-04 14:09:37'),
+(4, 'IDEAL TOWERS BLOCK C', '50, Hussuian Ansari Road, Mominpur, Kolkata- 700023', '9231627463', 'Mr. Saugato Banerjee', 'saugatobanerjee.45@outlook.com', 'West Bengal', '19', 4, 1, '2026-11-11 15:33:54', '2026-11-11 15:33:54');
 
 -- --------------------------------------------------------
 
@@ -2835,7 +3284,10 @@ INSERT INTO `work_orders` (`work_order_id`, `work_order_no`, `revised_work_order
 (6, 'VERBAL-5/SKC/LATEST/02', '', '', '2026-10-27', NULL, NULL, 2, 2, 17983.216, 366, 3267735.84, 50.00, 761.240, 1302.210, 2068.450, 6621.785, '1793115467_JALIDETAIL_0B_071125.pdf', 1, 'HHHhhhhHJHJHSJSKJDSKLJDSKLJDASKLJ', '2026-10-27 15:37:47', '2026-10-28 10:42:50'),
 (7, 'VERBAL-5/SKCINFOTECH/01', '', '', '2026-10-31', NULL, NULL, 1, 1, 7239.324, 450, 54783.50, 50.00, 50.000, 132.000, 182.000, 20490.000, '1793441485_image001.png', 8, '', '2026-10-31 10:11:25', '2026-10-31 10:11:25'),
 (8, 'VERBAL-6/SKC/LATEST/03', '', '', '2026-11-04', NULL, NULL, 3, 3, 22877.141, 418, 10070645.00, 50.00, 1387.975, 1907.494, 3295.469, 21106.330, '1793802745_QP_125THKLOUVER.pdf', 1, 'Time is the essence of this order. Payment terms are very strict.', '2026-11-04 14:32:25', '2026-11-04 14:38:26'),
-(9, 'VERBAL-5', '', '', '2026-11-07', NULL, NULL, 1, 1, 215.278, 10, 10000.00, 50.00, 11.000, 11.000, 22.000, 220.000, NULL, 2, '', '2026-11-07 11:25:22', '2026-11-07 11:25:22');
+(9, 'VERBAL-5', '', '', '2026-11-07', NULL, NULL, 1, 1, 215.278, 10, 10000.00, 50.00, 11.000, 11.000, 22.000, 220.000, NULL, 2, '', '2026-11-07 11:25:22', '2026-11-07 11:25:22'),
+(10, 'VERBAL-6/SKC/LATEST/04', '', '', '2026-11-12', NULL, NULL, 4, 4, 22877.141, 418, 10070645.00, 50.00, 1387.975, 1907.494, 3295.469, 21106.330, '1794412794_fixtaperclip.pdf', 1, 'Time is the essence of this order. Payment terms are very strict.', '2026-11-11 15:59:54', '2026-11-11 15:59:54'),
+(11, 'VERBAL-6', '', '', '2026-11-12', NULL, NULL, 4, 4, 1033.334, 20, 105040.00, 50.00, 0.000, 0.000, 152.250, 3045.000, NULL, NULL, '', '2026-11-11 22:01:42', '2026-11-11 22:09:40'),
+(12, 'VERBAL-7', '', '', '2026-11-11', NULL, NULL, 4, 4, 1240.001, 20, 125360.00, 50.00, 0.000, 0.000, 45.690, 913.800, NULL, 1, '', '2026-11-11 22:18:11', '2026-11-11 22:35:28');
 
 -- --------------------------------------------------------
 
@@ -2919,7 +3371,21 @@ INSERT INTO `work_order_billing_terms` (`wobt_id`, `billing_terms_id`, `work_ord
 (150, 1, 9, 50),
 (151, 4, 9, 30),
 (152, 5, 9, 10),
-(153, 7, 9, 10);
+(153, 7, 9, 10),
+(154, 2, 10, 30),
+(155, 3, 10, 40),
+(156, 5, 10, 10),
+(157, 4, 10, 5),
+(158, 6, 10, 5),
+(159, 7, 10, 10),
+(168, 1, 11, 70),
+(169, 4, 11, 15),
+(170, 5, 11, 10),
+(171, 7, 11, 5),
+(180, 1, 12, 70),
+(181, 4, 12, 15),
+(182, 5, 12, 10),
+(183, 7, 12, 5);
 
 -- --------------------------------------------------------
 
@@ -3021,7 +3487,21 @@ INSERT INTO `work_order_details` (`work_order_detail_id`, `work_order_id`, `wind
 (50, 8, '', 0, 0, '', 'Delivery Charges', '', 0.000, 1.00, 10000.00, 10000.00, 0.000, 0.000, 0.000, 0.000, 'ADDITIONAL_CHARGE', 20, 70, 1, 1, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
 (51, 8, '', 0, 0, '', 'Lifting Cgarges', '', 0.000, 1.00, 4500.00, 4500.00, 0.000, 0.000, 0.000, 0.000, 'ADDITIONAL_CHARGE', 20, 80, 1, 1, 51, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
 (52, 8, '', 0, 0, '', 'Special Discount', '', 0.000, 1.00, -5000.00, -5000.00, 0.000, 0.000, 0.000, 0.000, 'DISCOUNT', 20, 90, 1, 1, 52, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(53, 9, 't1', 1000, 2000, 'asdfasf', 'dfafas dfdasfasf dfsafsfs', 'dfafas dfdasfasf dfsafsfs', 215.278, 10.00, 1000.00, 10000.00, 11.000, 11.000, 22.000, 220.000, 'ITEM', NULL, 10, 1, 1, 53, 10, 0, 10, 0, 10, 0, 10, 0, 0, 0, 10, 0);
+(53, 9, 't1', 1000, 2000, 'asdfasf', 'dfafas dfdasfasf dfsafsfs', 'dfafas dfdasfasf dfsafsfs', 215.278, 10.00, 1000.00, 10000.00, 11.000, 11.000, 22.000, 220.000, 'ITEM', NULL, 10, 1, 1, 53, 10, 0, 10, 0, 10, 0, 10, 0, 0, 0, 10, 0),
+(54, 10, 'W1', 1500, 1250, 'BEDROOM', '2 TRACKS & 2 SHUTTERS SLIDING- 5 MM CTG', '2T/2S SW', 2018.231, 100.00, 12543.69, 1254369.00, 6.526, 4.365, 10.891, 1089.100, 'ITEM', NULL, 10, 1, 1, 54, 90, 10, 80, 20, 80, 20, 80, 20, 70, 30, 60, 40),
+(55, 10, 'W2', 2100, 4526, 'BEDROOM', 'CASEMENT WINDOW', 'CASEMENT WINDOW', 5115.328, 50.00, 8569.00, 428450.00, 7.980, 6.520, 14.500, 725.000, 'ITEM', NULL, 20, 1, 1, 55, 40, 10, 50, 0, 0, 50, 20, 30, 0, 50, 0, 50),
+(56, 10, 'FRAME-1', 15000, 8956, 'STAIRCASE', 'CURTAIN WALL WITH TOP HUNG WINDOWS', 'C/WALL', 8676.134, 6.00, 1000005.00, 6000030.00, 785.650, 896.360, 1682.010, 10092.060, 'ITEM', NULL, 30, 1, 1, 56, 5, 1, 5, 1, 0, 6, 0, 6, 0, 6, 0, 6),
+(57, 10, 'FRAME-21', 8698, 14000, 'STAIRCASE', 'CURTAIN WALL WITH TOP HUNG WINDOWS', 'CURTAIN WALL', 5242.967, 4.00, 45987.00, 183948.00, 582.000, 987.000, 1569.000, 6276.000, 'ITEM', NULL, 40, 1, 1, 57, 4, 0, 3, 1, 0, 4, 0, 4, 0, 4, 0, 4),
+(58, 10, 'W3', 600, 1050, 'TOILETS', 'ADJUSTABLE LOUVRES WITH EXHAUST FAN OPENING', 'LOUVRES', 1695.314, 250.00, 8526.00, 2131500.00, 4.563, 6.890, 11.453, 2863.250, 'ITEM', NULL, 50, 1, 1, 58, 210, 40, 240, 10, 0, 250, 0, 250, 0, 250, 0, 250),
+(59, 10, 'W4', 1200, 1250, 'LOBBY', 'FIXED WINDOWS', 'FIXED WINDOWS', 129.167, 8.00, 7856.00, 62848.00, 1.256, 6.359, 7.615, 60.920, 'ITEM', NULL, 60, 1, 1, 59, 7, 1, 6, 2, 8, 0, 6, 2, 5, 3, 5, 3),
+(60, 10, '', 0, 0, '', 'Delivery Charges', '', 0.000, 1.00, 10000.00, 10000.00, 0.000, 0.000, 0.000, 0.000, 'ADDITIONAL_CHARGE', 45, 70, 1, 1, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(61, 10, '', 0, 0, '', 'Lifting Charges', '', 0.000, 1.00, 4500.00, 4500.00, 0.000, 0.000, 0.000, 0.000, 'ADDITIONAL_CHARGE', 45, 80, 1, 1, 61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(62, 10, '', 0, 0, '', 'Special Discount', '', 0.000, 1.00, -5000.00, -5000.00, 0.000, 0.000, 0.000, 0.000, 'DISCOUNT', 46, 90, 1, 1, 62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(63, 11, 'F1', 2000, 2400, 'BALCONY', '3 TRACKS & 3 SHUTTERS SLIDING DOOR', '3T/3S SD', 1033.334, 20.00, 5252.00, 105040.00, 25.360, 14.256, 39.616, 792.320, 'ITEM', NULL, 10, 1, 0, 63, 0, 20, 0, 20, 0, 20, 0, 20, 0, 0, 0, 20),
+(64, 11, 'F1', 2000, 2400, 'BALCONY', '3 TRACKS & 3 SHUTTERS SLIDING DOOR', '3T/3S SD', 1033.334, 20.00, 5252.00, 105040.00, 0.000, 0.000, 152.250, 3045.000, 'ITEM', NULL, 10, 2, 1, 63, 0, 20, 0, 20, 0, 20, 0, 20, 0, 0, 0, 20),
+(65, 12, 'F2', 2400, 2400, 'BALCONY', '3 TRACKS & 3 SHUTTERS SLIDING DOOR', '3T/3S SD', 1240.001, 20.00, 5268.00, 105360.00, 0.000, 0.000, 45.690, 913.800, 'ITEM', NULL, 10, 1, 0, 65, 14, 6, 14, 6, 0, 20, 0, 20, 0, 0, 0, 20),
+(66, 12, 'F2', 2400, 2400, 'BALCONY', '3 TRACKS & 3 SHUTTERS SLIDING DOOR', '3T/3S SD', 1240.001, 20.00, 6268.00, 125360.00, 0.000, 0.000, 45.690, 913.800, 'ITEM', NULL, 10, 2, 0, 65, 18, 2, 18, 2, 0, 20, 0, 20, 0, 0, 0, 20),
+(67, 12, 'F2A', 2400, 2400, 'BALCONY', '3 TRACKS & 3 SHUTTERS SLIDING DOOR', '3T/3S SD', 1240.001, 20.00, 6268.00, 125360.00, 0.000, 0.000, 45.690, 913.800, 'ITEM', NULL, 10, 3, 1, 65, 19, 1, 19, 1, 0, 20, 0, 20, 0, 0, 0, 20);
 
 --
 -- Indexes for dumped tables
@@ -3061,6 +3541,21 @@ ALTER TABLE `bank_master`
 --
 ALTER TABLE `billing_terms_master`
   ADD PRIMARY KEY (`billing_terms_id`);
+
+--
+-- Indexes for table `bill_advance_master`
+--
+ALTER TABLE `bill_advance_master`
+  ADD PRIMARY KEY (`bill_advance_id`),
+  ADD UNIQUE KEY `uq_bill_advance_description` (`advance_description`);
+
+--
+-- Indexes for table `bill_edit_log`
+--
+ALTER TABLE `bill_edit_log`
+  ADD PRIMARY KEY (`log_id`),
+  ADD KEY `idx_bel_bill` (`bill_entry_id`),
+  ADD KEY `idx_bel_wo` (`work_order_id`);
 
 --
 -- Indexes for table `bill_entries`
@@ -3426,6 +3921,23 @@ ALTER TABLE `rbac_user_roles`
   ADD KEY `fk_ur_role` (`role_id`);
 
 --
+-- Indexes for table `scrap_bills`
+--
+ALTER TABLE `scrap_bills`
+  ADD PRIMARY KEY (`scrap_bill_id`),
+  ADD UNIQUE KEY `uq_scrap_bill_no` (`bill_no`),
+  ADD KEY `idx_scrap_bill_client` (`client_id`),
+  ADD KEY `idx_scrap_bill_date` (`bill_date`);
+
+--
+-- Indexes for table `scrap_bill_challans`
+--
+ALTER TABLE `scrap_bill_challans`
+  ADD PRIMARY KEY (`scrap_bill_challan_id`),
+  ADD UNIQUE KEY `uq_scrap_bill_challan` (`challan_id`),
+  ADD KEY `idx_scrap_bill_challans_bill` (`scrap_bill_id`);
+
+--
 -- Indexes for table `site_master`
 --
 ALTER TABLE `site_master`
@@ -3491,19 +4003,19 @@ ALTER TABLE `admin`
 -- AUTO_INCREMENT for table `app_errors`
 --
 ALTER TABLE `app_errors`
-  MODIFY `error_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `error_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=142;
 
 --
 -- AUTO_INCREMENT for table `app_error_events`
 --
 ALTER TABLE `app_error_events`
-  MODIFY `event_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `event_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=142;
 
 --
 -- AUTO_INCREMENT for table `bank_master`
 --
 ALTER TABLE `bank_master`
-  MODIFY `bank_master_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `bank_master_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `billing_terms_master`
@@ -3512,22 +4024,34 @@ ALTER TABLE `billing_terms_master`
   MODIFY `billing_terms_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
+-- AUTO_INCREMENT for table `bill_advance_master`
+--
+ALTER TABLE `bill_advance_master`
+  MODIFY `bill_advance_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+
+--
+-- AUTO_INCREMENT for table `bill_edit_log`
+--
+ALTER TABLE `bill_edit_log`
+  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+
+--
 -- AUTO_INCREMENT for table `bill_entries`
 --
 ALTER TABLE `bill_entries`
-  MODIFY `bill_entry_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=44;
+  MODIFY `bill_entry_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=52;
 
 --
 -- AUTO_INCREMENT for table `bill_entry_details`
 --
 ALTER TABLE `bill_entry_details`
-  MODIFY `bill_entry_details_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=106;
+  MODIFY `bill_entry_details_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=191;
 
 --
 -- AUTO_INCREMENT for table `bill_entry_direct_challan`
 --
 ALTER TABLE `bill_entry_direct_challan`
-  MODIFY `bill_entry_direct_challan_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `bill_entry_direct_challan_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 --
 -- AUTO_INCREMENT for table `bill_footer_master`
@@ -3557,31 +4081,31 @@ ALTER TABLE `bill_payment_details`
 -- AUTO_INCREMENT for table `bill_summary`
 --
 ALTER TABLE `bill_summary`
-  MODIFY `bill_summary_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=28;
+  MODIFY `bill_summary_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=40;
 
 --
 -- AUTO_INCREMENT for table `bill_summary_challan`
 --
 ALTER TABLE `bill_summary_challan`
-  MODIFY `bill_summary_challan_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=35;
+  MODIFY `bill_summary_challan_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=48;
 
 --
 -- AUTO_INCREMENT for table `bill_summary_details`
 --
 ALTER TABLE `bill_summary_details`
-  MODIFY `bill_summary_details_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=109;
+  MODIFY `bill_summary_details_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=208;
 
 --
 -- AUTO_INCREMENT for table `challans`
 --
 ALTER TABLE `challans`
-  MODIFY `challan_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=48;
+  MODIFY `challan_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=63;
 
 --
 -- AUTO_INCREMENT for table `challan_details`
 --
 ALTER TABLE `challan_details`
-  MODIFY `challan_detail_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=189;
+  MODIFY `challan_detail_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=239;
 
 --
 -- AUTO_INCREMENT for table `challan_for_master`
@@ -3599,13 +4123,13 @@ ALTER TABLE `challan_notes_master`
 -- AUTO_INCREMENT for table `challan_packing_note`
 --
 ALTER TABLE `challan_packing_note`
-  MODIFY `packing_note_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=82;
+  MODIFY `packing_note_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=125;
 
 --
 -- AUTO_INCREMENT for table `client_master`
 --
 ALTER TABLE `client_master`
-  MODIFY `client_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `client_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `company_details_master`
@@ -3797,7 +4321,7 @@ ALTER TABLE `quotation_tail_list_master`
 -- AUTO_INCREMENT for table `rbac_audit_log`
 --
 ALTER TABLE `rbac_audit_log`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
 -- AUTO_INCREMENT for table `rbac_permissions`
@@ -3812,10 +4336,22 @@ ALTER TABLE `rbac_roles`
   MODIFY `role_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=116;
 
 --
+-- AUTO_INCREMENT for table `scrap_bills`
+--
+ALTER TABLE `scrap_bills`
+  MODIFY `scrap_bill_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `scrap_bill_challans`
+--
+ALTER TABLE `scrap_bill_challans`
+  MODIFY `scrap_bill_challan_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+
+--
 -- AUTO_INCREMENT for table `site_master`
 --
 ALTER TABLE `site_master`
-  MODIFY `site_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `site_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `vehicle_master`
@@ -3833,7 +4369,7 @@ ALTER TABLE `vehicle_type_master`
 -- AUTO_INCREMENT for table `work_orders`
 --
 ALTER TABLE `work_orders`
-  MODIFY `work_order_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+  MODIFY `work_order_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
 -- AUTO_INCREMENT for table `work_order_advance_details`
@@ -3845,13 +4381,13 @@ ALTER TABLE `work_order_advance_details`
 -- AUTO_INCREMENT for table `work_order_billing_terms`
 --
 ALTER TABLE `work_order_billing_terms`
-  MODIFY `wobt_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=154;
+  MODIFY `wobt_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=184;
 
 --
 -- AUTO_INCREMENT for table `work_order_details`
 --
 ALTER TABLE `work_order_details`
-  MODIFY `work_order_detail_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=54;
+  MODIFY `work_order_detail_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=68;
 
 --
 -- Constraints for dumped tables
