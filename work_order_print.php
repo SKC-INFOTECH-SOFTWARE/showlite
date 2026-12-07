@@ -409,6 +409,10 @@ foreach ($charge_rows as $c) {
         .wo-details-table tbody td {
             height: 20px;
         }
+        /* Location a little smaller than the other cells so words like STAIRCASE fit the column */
+        .wo-details-table td.loc-cell {
+            font-size: 9.5px;
+        }
         .wo-details-table tfoot td {
             font-weight: 700;
             font-size: 11px;
@@ -425,12 +429,12 @@ foreach ($charge_rows as $c) {
         }
 
         .col-sl      { width: 3%; }
-        .col-window  { width: 5%; }
+        .col-window  { width: 6%; }   /* was 5%: "FRAME-1" wrapped; 1% taken from Description */
         .col-width   { width: 5%; }
         .col-x       { width: 2%; }
         .col-height  { width: 5%; }
         .col-loc     { width: 7%; }
-        .col-desc    { width: 19.4%; }
+        .col-desc    { width: 18.4%; }
         .col-area    { width: 7%; }
         .col-qty     { width: 5%; }
         .col-rate    { width: 7%; }
@@ -579,7 +583,7 @@ foreach ($charge_rows as $c) {
                             <td class="nowrap"><?php echo natural_number($d['width']); ?></td>
                             <td class="nowrap">X</td>
                             <td class="nowrap"><?php echo natural_number($d['height']); ?></td>
-                            <td class="text-left"><?php echo htmlspecialchars($d['location']); ?></td>
+                            <td class="text-left loc-cell"><?php echo htmlspecialchars($d['location']); ?></td>
                             <td class="text-left"><?php echo htmlspecialchars($d['description']); ?></td>
                             <td class="text-right nowrap"><?php echo number_format($d['area_sft'], 3, '.', ''); ?></td>
                             <td class="text-right nowrap"><?php echo number_format($d['quantity'], 2, '.', ''); ?></td>
