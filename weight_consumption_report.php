@@ -18,6 +18,16 @@ $client_id     = isset($_GET['client_id'])     ? (int)$_GET['client_id']     : 0
 $site_id       = isset($_GET['site_id'])       ? (int)$_GET['site_id']       : 0;
 $work_order_id = isset($_GET['work_order_id']) ? (int)$_GET['work_order_id'] : 0;
 
+// Challan No sort, toggled by the arrow in the CHALLAN NO header (default ascending).
+// Print and Excel get the same sort_dir through the page URL.
+$sort_dir = (isset($_GET['sort_dir']) && strtolower($_GET['sort_dir']) === 'desc') ? 'DESC' : 'ASC';
+
+function weight_report_sort_link($current_sort_dir) {
+    $params = $_GET;
+    $params['sort_dir'] = ($current_sort_dir === 'ASC') ? 'desc' : 'asc';
+    return 'weight_consumption_report.php?' . http_build_query($params);
+}
+
 // Which columns are hidden because a filter is selected for them
 $hide_client = $client_id > 0;
 $hide_site   = $site_id > 0;
@@ -135,7 +145,9 @@ $sql = "SELECT
         JOIN work_orders wo        ON c.work_order_id = wo.work_order_id
         $sql_where
         GROUP BY c.challan_id, c.work_order_id, c.challan_for_id, cfm.short_form, cm.name, sm.site_name, wo.work_order_no, wo.work_order_date, c.challan_no, c.challan_date
-        ORDER BY cm.name, sm.site_name, wo.work_order_no, c.challan_no";
+        ORDER BY SUBSTRING_INDEX(c.challan_no, '/', 2) $sort_dir,
+                 CAST(SUBSTRING_INDEX(c.challan_no, '/', -1) AS UNSIGNED) $sort_dir,
+                 c.challan_id $sort_dir";
 
 if ($searched) {
     if (!empty($params)) {
@@ -235,6 +247,8 @@ if ($period_text !== '') {
         #reportTable thead tr:nth-child(2) th.sub-window  { background-color: #b8dfc4 !important; }
         #reportTable thead tr:nth-child(2) th.sub-area    { background-color: #a8dcd6 !important; }
         #reportTable thead tr:nth-child(2) th.sub-weight  { background-color: #f9cda8 !important; text-align: right !important; }
+        #reportTable thead th .sort-link { color: inherit; white-space: nowrap; }
+        #reportTable thead th .sort-link i { font-size: 11px; margin-left: 3px; }
 
         #reportTable td {
             border: 1px solid #ccc !important;
@@ -446,6 +460,7 @@ if ($period_text !== '') {
                                                 </button>
                                             <?php endif; ?>
                                             <input type="hidden" name="search_submitted" value="1">
+                                            <input type="hidden" name="sort_dir" value="<?php echo strtolower($sort_dir); ?>">
                                             <button type="submit" class="btn btn-sm btn-success">
                                                 <i class="bi bi-search"></i> Search
                                             </button>
@@ -516,7 +531,12 @@ if ($period_text !== '') {
                                                     <?php if (!$hide_client): ?><th class="sub-scope">CLIENT</th><?php endif; ?>
                                                     <?php if (!$hide_site):   ?><th class="sub-scope">SITE</th><?php endif; ?>
                                                     <?php if (!$hide_wo):     ?><th class="sub-scope">W.O. NO</th><?php endif; ?>
-                                                    <th class="sub-challan">CHALLAN NO</th>
+                                                    <th class="sub-challan">
+                                                        <a href="<?php echo htmlspecialchars(weight_report_sort_link($sort_dir)); ?>" class="text-decoration-none sort-link" title="Sort by Challan No">
+                                                            CHALLAN NO
+                                                            <i class="fa-solid <?php echo $sort_dir === 'ASC' ? 'fa-arrow-up' : 'fa-arrow-down'; ?>"></i>
+                                                        </a>
+                                                    </th>
                                                     <th class="sub-challan">DATE</th>
                                                     <th class="sub-challan">CHALLAN FOR</th>
                                                     <th class="sub-weight">FR</th>

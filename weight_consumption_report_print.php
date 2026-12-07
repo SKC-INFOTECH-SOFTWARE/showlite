@@ -11,6 +11,8 @@ require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_ran
 $client_id     = isset($_GET['client_id'])     ? (int)$_GET['client_id']     : 0;
 $site_id       = isset($_GET['site_id'])       ? (int)$_GET['site_id']       : 0;
 $work_order_id = isset($_GET['work_order_id']) ? (int)$_GET['work_order_id'] : 0;
+// Same Challan No sort as the report screen (sort_dir comes in the URL)
+$sort_dir = (isset($_GET['sort_dir']) && strtolower($_GET['sort_dir']) === 'desc') ? 'DESC' : 'ASC';
 
 $hide_client = $client_id > 0;
 $hide_site   = $site_id   > 0;
@@ -96,7 +98,9 @@ $sql = "SELECT
         JOIN work_orders wo         ON c.work_order_id = wo.work_order_id
         $sql_where
         GROUP BY c.challan_id, c.work_order_id, c.challan_for_id, cfm.short_form, cm.name, sm.site_name, wo.work_order_no, c.challan_no, c.challan_date
-        ORDER BY cm.name, sm.site_name, wo.work_order_no, c.challan_no";
+        ORDER BY SUBSTRING_INDEX(c.challan_no, '/', 2) $sort_dir,
+                 CAST(SUBSTRING_INDEX(c.challan_no, '/', -1) AS UNSIGNED) $sort_dir,
+                 c.challan_id $sort_dir";
 
 $rows = array();
 if (!empty($params)) {
@@ -390,7 +394,7 @@ $before_weight = $scope_cols + 2 + 1; // scope + challan no/date + challan for
                     <?php if (!$hide_client): ?><th class="sub-scope">CLIENT</th><?php endif; ?>
                     <?php if (!$hide_site):   ?><th class="sub-scope">SITE</th><?php endif; ?>
                     <?php if (!$hide_wo):     ?><th class="sub-scope">W.O. NO</th><?php endif; ?>
-                    <th class="sub-challan">CHALLAN NO</th>
+                    <th class="sub-challan">CHALLAN NO <?php echo $sort_dir === 'ASC' ? '&uarr;' : '&darr;'; ?></th>
                     <th class="sub-challan">DATE</th>
                     <th class="sub-challan">CHALLAN FOR</th>
                     <th class="sub-weight">FR</th>

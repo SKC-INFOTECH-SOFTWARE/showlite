@@ -10,6 +10,8 @@ require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_ran
 $client_id     = isset($_GET['client_id'])     ? (int)$_GET['client_id']     : 0;
 $site_id       = isset($_GET['site_id'])       ? (int)$_GET['site_id']       : 0;
 $work_order_id = isset($_GET['work_order_id']) ? (int)$_GET['work_order_id'] : 0;
+// Same Challan No sort as the report screen (sort_dir comes in the URL)
+$sort_dir = (isset($_GET['sort_dir']) && strtolower($_GET['sort_dir']) === 'desc') ? 'DESC' : 'ASC';
 
 $hide_client = $client_id > 0;
 $hide_site   = $site_id > 0;
@@ -82,7 +84,9 @@ $sql = "SELECT
         JOIN work_orders wo         ON c.work_order_id = wo.work_order_id
         $sql_where
         GROUP BY c.challan_id, c.work_order_id, c.challan_for_id, cfm.short_form, cm.name, sm.site_name, wo.work_order_no, c.challan_no, c.challan_date
-        ORDER BY cm.name, sm.site_name, wo.work_order_no, c.challan_no";
+        ORDER BY SUBSTRING_INDEX(c.challan_no, '/', 2) $sort_dir,
+                 CAST(SUBSTRING_INDEX(c.challan_no, '/', -1) AS UNSIGNED) $sort_dir,
+                 c.challan_id $sort_dir";
 
 $rows = array();
 $stmt = $conn->prepare($sql);
@@ -165,7 +169,7 @@ header("Expires: 0");
             <?php if (!$hide_client): ?><th style="font-size:12px; background-color:#e8edf5;">CLIENT</th><?php endif; ?>
             <?php if (!$hide_site):   ?><th style="font-size:12px; background-color:#e8edf5;">SITE</th><?php endif; ?>
             <?php if (!$hide_wo):     ?><th style="font-size:12px; background-color:#e8edf5;">W.O. NO</th><?php endif; ?>
-            <th style="font-size:12px; background-color:#d0e4f7;">CHALLAN NO</th>
+            <th style="font-size:12px; background-color:#d0e4f7;">CHALLAN NO <?php echo $sort_dir === 'ASC' ? '&uarr;' : '&darr;'; ?></th>
             <th style="font-size:12px; background-color:#d0e4f7;">DATE</th>
             <th style="font-size:12px; background-color:#d0e4f7;">CHALLAN FOR</th>
             <th style="font-size:12px; background-color:#fde5cc;">FR (KG)</th>
