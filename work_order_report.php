@@ -1,6 +1,7 @@
 <?php
 include "./config/db.php";
 include "./config/session.php";
+require_once "./config/format_helpers.php";   // inr_format(): Indian comma grouping for the W.O. Amount
 include "./config/work_order_report_filters.php";
 
 // session messages
@@ -90,7 +91,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
         $types .= 'i';
     }
 
-    $sql .= " ORDER BY wo.work_order_date " . $date_order;
+    // W.O.s of the same date: by entry order, so Print / Excel list them the same way
+    $sql .= " ORDER BY wo.work_order_date " . $date_order . ", wo.work_order_id " . $date_order;
 
     $stmt = $conn->prepare($sql);
 
@@ -296,7 +298,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
                                                     <td>" . date('d/m/Y', strtotime($row['work_order_date'])) . "</td>
                                                     <td><a href='{$details_url}'>" . htmlspecialchars($row['work_order_no']) . "</a></td>
                                                     <td>" . number_format($row['total_qty'], 2) . "</td>
-                                                    <td>" . number_format($row['grand_total_amount'], 2) . "</td>
+                                                    <td>" . inr_format($row['grand_total_amount'], 2) . "</td>
                                                     <td>" . number_format($row['total_area_sft'], 3) . "</td>
                                                     <td>" . htmlspecialchars($row['client_name']) . "</td>
                                                     <td>" . htmlspecialchars($row['site_name']) . "</td>
@@ -310,7 +312,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET)) {
                                             <tr>
                                                 <td colspan="3" class="text-end">Total</td>
                                                 <td class="text-center"><?php echo number_format($total_qty, 2); ?></td>
-                                                <td class="text-end"><?php echo number_format($total_amount, 2); ?></td>
+                                                <td class="text-end"><?php echo inr_format($total_amount, 2); ?></td>
                                                 <td class="text-end"><?php echo number_format($total_area_sft, 3); ?></td>
                                                 <td colspan="3"></td>
                                             </tr>

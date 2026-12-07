@@ -3,6 +3,7 @@ date_default_timezone_set('Asia/Kolkata');
 
 include "./config/db.php";
 include "./config/session.php";
+require_once "./config/format_helpers.php";   // inr_format(): Indian comma grouping for the W.O. Amount
 
 $from_date      = isset($_GET['from_date']) ? $_GET['from_date'] : '';
 $to_date        = isset($_GET['to_date']) ? $_GET['to_date'] : '';
@@ -67,7 +68,9 @@ if ($site_id) {
     $types   .= 'i';
 }
 
-$sql .= " ORDER BY wo.work_order_date ASC";
+// Same W.O. Date order as the report screen (date_order comes in the URL; default newest first)
+$date_order = (isset($_GET['date_order']) && strtolower($_GET['date_order']) === 'asc') ? 'ASC' : 'DESC';
+$sql .= " ORDER BY wo.work_order_date " . $date_order . ", wo.work_order_id " . $date_order;
 
 $stmt = $conn->prepare($sql);
 if (!empty($params)) {
@@ -103,7 +106,7 @@ header("Expires: 0");
     <thead>
         <tr style="font-weight:bold;">
             <th style="font-size:12px; background-color:#dfe6ec;">SL.NO.</th>
-            <th style="font-size:12px; background-color:#dfe6ec;">W.O. DATE</th>
+            <th style="font-size:12px; background-color:#dfe6ec;">W.O. DATE <?php echo $date_order === 'ASC' ? '&uarr;' : '&darr;'; ?></th>
             <th style="font-size:12px; background-color:#dfe6ec;">W.O. NUMBER</th>
             <th style="font-size:12px; background-color:#dfe6ec;">CLIENT NAME</th>
             <th style="font-size:12px; background-color:#dfe6ec;">SITE NAME</th>
@@ -131,7 +134,7 @@ header("Expires: 0");
                 <td style='font-size:12px;'>" . htmlspecialchars($row['work_order_no']) . "</td>
                 <td style='font-size:12px;'>" . htmlspecialchars($row['client_name']) . "</td>
                 <td style='font-size:12px;'>" . htmlspecialchars($row['site_name']) . "</td>
-                <td align='right' style='font-size:12px;'>" . number_format($row['grand_total_amount'], 2, '.', '') . "</td>
+                <td align='right' style='font-size:12px; mso-number-format:\"\@\";'>" . inr_format($row['grand_total_amount'], 2) . "</td>
                 <td align='right' style='font-size:12px;'>" . number_format($row['total_qty'], 2, '.', '') . "</td>
                 <td align='right' style='font-size:12px;'>" . number_format($row['total_area_sft'], 3, '.', '') . "</td>
             </tr>";
@@ -142,7 +145,7 @@ header("Expires: 0");
     <tfoot>
         <tr style="font-weight:bold;">
             <td colspan="5" align="right" style="font-size:12px; background-color:#f1f3f5;">TOTAL</td>
-            <td align="right" style="font-size:12px; background-color:#f1f3f5;"><?php echo number_format($total_amount, 2, '.', ''); ?></td>
+            <td align="right" style="font-size:12px; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($total_amount, 2); ?></td>
             <td align="right" style="font-size:12px; background-color:#f1f3f5;"><?php echo number_format($total_qty, 2, '.', ''); ?></td>
             <td align="right" style="font-size:12px; background-color:#f1f3f5;"><?php echo number_format($total_area_sft, 3, '.', ''); ?></td>
         </tr>

@@ -3,6 +3,7 @@ date_default_timezone_set('Asia/Kolkata');
 
 include "./config/db.php";
 include "./config/session.php";
+require_once "./config/format_helpers.php";   // inr_format(): Indian comma grouping for the W.O. Amount
 
 $from_date     = $_GET['from_date'] ?? '';
 $to_date       = $_GET['to_date'] ?? '';
@@ -74,7 +75,9 @@ if ($site_id) {
     $types .= "i";
 }
 
-$sql .= " ORDER BY wo.work_order_date, wo.work_order_no";
+// Same W.O. Date order as the report screen (date_order comes in the URL; default newest first)
+$date_order = (isset($_GET['date_order']) && strtolower($_GET['date_order']) === 'asc') ? 'ASC' : 'DESC';
+$sql .= " ORDER BY wo.work_order_date " . $date_order . ", wo.work_order_id " . $date_order;
 $stmt = $conn->prepare($sql);
 
 if (count($params)) {
@@ -431,7 +434,7 @@ $has_filters = ($from_date != '' || $to_date != '' || $work_order_no != '' || $c
         <thead>
             <tr>
                 <th style="width:5%; white-space:nowrap;">SL.NO.</th>
-                <th style="width:12%">W.O. DATE</th>
+                <th style="width:12%">W.O. DATE <?php echo $date_order === 'ASC' ? '&uarr;' : '&darr;'; ?></th>
                 <th style="width:15%">W.O. NO.</th>
                 <th style="width:26%">CLIENT NAME</th>
                 <th style="width:22%">SITE NAME</th>
@@ -444,7 +447,7 @@ $has_filters = ($from_date != '' || $to_date != '' || $work_order_no != '' || $c
         <thead>
             <tr>
             <th style="width:4%; white-space:nowrap;">SL.NO.</th>
-            <th style="width:10%">W.O. DATE</th>
+            <th style="width:10%">W.O. DATE <?php echo $date_order === 'ASC' ? '&uarr;' : '&darr;'; ?></th>
             <th style="width:14%">W.O. NO.</th>
             <th style="width:21%">CLIENT NAME</th>
             <th style="width:18%">SITE NAME</th>
@@ -466,7 +469,7 @@ $has_filters = ($from_date != '' || $to_date != '' || $work_order_no != '' || $c
                     <td><?php echo htmlspecialchars($row['client_name']); ?></td>
                     <td><?php echo htmlspecialchars($row['site_name']); ?></td>
                     <td class="opt-col"><?php echo number_format($row['total_qty'], 2); ?></td>
-                    <td><?php echo number_format($row['grand_total_amount'], 2); ?></td>
+                    <td><?php echo inr_format($row['grand_total_amount'], 2); ?></td>
                     <td class="opt-col"><?php echo number_format($row['total_area_sft'], 3); ?></td>
                 </tr>
             <?php endforeach; ?>
@@ -481,7 +484,7 @@ $has_filters = ($from_date != '' || $to_date != '' || $work_order_no != '' || $c
         <tr>
         <th colspan="5" style="text-align:right">TOTAL</th>
         <th class="opt-col" style="text-align:right"><?php echo number_format($total_qty, 2); ?></th>
-        <th style="text-align:right"><?php echo number_format($total, 2); ?></th>
+        <th style="text-align:right"><?php echo inr_format($total, 2); ?></th>
         <th class="opt-col" style="text-align:right"><?php echo number_format($total_area_sft, 3); ?></th>
         </tr>
     </tfoot>
