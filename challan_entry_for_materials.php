@@ -716,7 +716,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
                                                     <td class="label-cell">Work Order Date</td>
                                                     <td class="input-cell">
                                                         <!-- Auto-fetched (readonly) when a Work Order is selected, displayed
-                                                             using the browser's locale date format via toLocaleDateString().
+                                                             using the dd/mm/yyyy format via formatDateForDisplay().
                                                              Expects get_work_orders.php to include a work_order_date field
                                                              per item; if it doesn't yet, add it there. -->
                                                         <input type="text" class="form-control form-control-sm text-start" id="work_order_date_display" readonly>
@@ -955,11 +955,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
 
             // Formats a "YYYY-MM-DD" (or any parseable) date string using the browser/OS's
             // own locale date format (no fixed format hardcoded here).
+            // W.O. date always shown as dd/mm/yyyy (value comes as yyyy-mm-dd)
             function formatDateForDisplay(dateStr) {
                 if (!dateStr) return '';
-                var d = new Date(dateStr);
-                if (isNaN(d.getTime())) return dateStr;
-                return d.toLocaleDateString();
+                var m = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+                return m ? m[3] + '/' + m[2] + '/' + m[1] : dateStr;
             }
 
             // Only lets the user pick a "Challan For" stage that actually has a billing

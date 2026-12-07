@@ -979,7 +979,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                         </td>
                                                         <td class="label-cell">Work Order Date</td>
                                                         <td class="input-cell">
-                                                            <!-- Displayed using the browser's locale date format via toLocaleDateString(),
+                                                            <!-- Displayed using the dd/mm/yyyy format via formatDateForDisplay(),
                                                                  same as Challan Entry. Raw ISO value lives in data-raw and gets reformatted on load. -->
                                                             <input type="text" class="form-control form-control-sm text-start" id="work_order_date_display" data-raw="<?php echo htmlspecialchars($challan_data['work_order_date'] ?? ''); ?>" readonly>
                                                         </td>
@@ -1354,11 +1354,11 @@ if (isset($_POST['submit']) && $edit_mode) {
                 // ---------- Focus / full-screen mode (hides sidebar) ----------
 
                 // ---------- Work Order Date: render using the browser/OS's own locale format ----------
+                // W.O. date always shown as dd/mm/yyyy (value comes as yyyy-mm-dd)
                 function formatDateForDisplay(dateStr) {
                     if (!dateStr) return '';
-                    var d = new Date(dateStr);
-                    if (isNaN(d.getTime())) return dateStr;
-                    return d.toLocaleDateString();
+                    var m = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+                    return m ? m[3] + '/' + m[2] + '/' + m[1] : dateStr;
                 }
                 (function() {
                     var $dateField = $('#work_order_date_display');

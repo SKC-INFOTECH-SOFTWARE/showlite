@@ -555,7 +555,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
                                                     <td class="label-cell">Work Order Date</td>
                                                     <td class="input-cell">
                                                         <!-- Auto-fetched (readonly) when a real Work Order is selected, displayed using the
-                                                             browser's locale date format via toLocaleDateString(). Left blank when
+                                                             dd/mm/yyyy format via formatDateForDisplay(). Left blank when
                                                              "Direct" is selected, since there's no work order to fetch a date from. -->
                                                         <input type="text" class="form-control form-control-sm text-start" id="work_order_date_display" readonly>
                                                     </td>
@@ -670,11 +670,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
             // ---------- Focus / full-screen mode (hides sidebar) ----------
 
             // ---------- Work Order Date: render using the browser/OS's own locale format ----------
+            // W.O. date always shown as dd/mm/yyyy (value comes as yyyy-mm-dd)
             function formatDateForDisplay(dateStr) {
                 if (!dateStr) return '';
-                var d = new Date(dateStr);
-                if (isNaN(d.getTime())) return dateStr;
-                return d.toLocaleDateString();
+                var m = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+                return m ? m[3] + '/' + m[2] + '/' + m[1] : dateStr;
             }
 
             $('#client_id').change(function() {

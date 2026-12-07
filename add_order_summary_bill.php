@@ -450,7 +450,7 @@ if ($bill_entry_id) {
                                             </tr>
                                             <tr>
                                                 <td class="label-cell">Work Order Date</td>
-                                                <td><input style="font-size: 14px !important;" type="text" class="form-control form-control-sm text-center" id="work_order_date" name="work_order_date" value="<?php echo htmlspecialchars($bill_entry['work_order_date'] ?? ''); ?>" readonly></td>
+                                                <td><input style="font-size: 14px !important;" type="text" class="form-control form-control-sm text-center" id="work_order_date" name="work_order_date" value="<?php echo !empty($bill_entry['work_order_date']) ? date('d/m/Y', strtotime($bill_entry['work_order_date'])) : ''; ?>" readonly></td>
                                                 <td class="label-cell">Challan No. <span class="text-danger">*</span></td>
                                                 <td>
                                                     <select class="form-select form-select-sm" id="challan_id" name="challan_id" required>
