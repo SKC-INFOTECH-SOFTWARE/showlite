@@ -466,9 +466,9 @@ if ($client_id && $site_id && $work_order_id) {
                                                         <tr>
                                                             <th class="sub-info">NO.</th>
                                                             <th class="sub-info">WINDOW NO</th>
-                                                            <th class="sub-info">WIDTH (mm)</th>
+                                                            <th class="sub-info">WIDTH<br>(mm)</th>
                                                             <th class="sub-info">X</th>
-                                                            <th class="sub-info">HEIGHT (mm)</th>
+                                                            <th class="sub-info">HEIGHT<br>(mm)</th>
                                                             <th class="sub-info">DESCRIPTION</th>
                                                             <th class="sub-order">QTY</th>
                                                             <th class="sub-frame">DLVD.</th>

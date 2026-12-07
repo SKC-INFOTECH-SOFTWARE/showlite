@@ -93,9 +93,9 @@ header("Expires: 0");
         <tr style="font-weight:bold; text-align:center;">
             <th rowspan="2" style="font-size:12px; background-color:#8a92a0; color:#fff;">NO.</th>
             <th rowspan="2" style="font-size:12px; background-color:#8a92a0; color:#fff;">WINDOW NO</th>
-            <th rowspan="2" style="font-size:12px; background-color:#8a92a0; color:#fff;">WIDTH (mm)</th>
+            <th rowspan="2" style="font-size:12px; background-color:#8a92a0; color:#fff;">WIDTH<br style="mso-data-placement:same-cell;">(mm)</th>
             <th rowspan="2" style="font-size:12px; background-color:#8a92a0; color:#fff;">X</th>
-            <th rowspan="2" style="font-size:12px; background-color:#8a92a0; color:#fff;">HEIGHT (mm)</th>
+            <th rowspan="2" style="font-size:12px; background-color:#8a92a0; color:#fff;">HEIGHT<br style="mso-data-placement:same-cell;">(mm)</th>
             <th rowspan="2" style="font-size:12px; background-color:#8a92a0; color:#fff;">DESCRIPTION</th>
             <th rowspan="2" style="font-size:12px; background-color:#6ea8fe;">ORDER QTY</th>
             <th colspan="2" style="font-size:12px; background-color:#e08a8f;">FRAME</th>

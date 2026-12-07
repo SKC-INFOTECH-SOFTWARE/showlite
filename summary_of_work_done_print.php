@@ -344,9 +344,9 @@ $rows = $result->fetch_all(MYSQLI_ASSOC);
             <tr>
                 <th class="sub-info">NO.</th>
                 <th class="sub-info">WINDOW NO</th>
-                <th class="sub-info">WIDTH <span style="text-transform:none">(mm)</span></th>
+                <th class="sub-info">WIDTH<br><span style="text-transform:none">(mm)</span></th>
                 <th class="sub-info">X</th>
-                <th class="sub-info">HEIGHT <span style="text-transform:none">(mm)</span></th>
+                <th class="sub-info">HEIGHT<br><span style="text-transform:none">(mm)</span></th>
                 <th class="sub-info">DESCRIPTION</th>
                 <th class="sub-order">QTY</th>
                 <th class="sub-frame">DLVD.</th>

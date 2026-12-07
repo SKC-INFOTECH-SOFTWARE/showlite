@@ -152,9 +152,9 @@ header("Expires: 0");
         <tr style="font-weight:bold; text-align:center;">
             <th style="background-color:#a3a9b4; color:#000000; font-size:12px;">NO.</th>
             <th style="background-color:#a3a9b4; color:#000000; font-size:12px;">WINDOW NO</th>
-            <th style="background-color:#a3a9b4; color:#000000; font-size:12px;">WIDTH (mm)</th>
+            <th style="background-color:#a3a9b4; color:#000000; font-size:12px;">WIDTH<br style="mso-data-placement:same-cell;">(mm)</th>
             <th style="background-color:#a3a9b4; color:#000000; font-size:12px;">X</th>
-            <th style="background-color:#a3a9b4; color:#000000; font-size:12px;">HEIGHT (mm)</th>
+            <th style="background-color:#a3a9b4; color:#000000; font-size:12px;">HEIGHT<br style="mso-data-placement:same-cell;">(mm)</th>
             <th style="background-color:#a3a9b4; color:#000000; font-size:12px;">DESCRIPTION</th>
             <th style="background-color:#9ec5fe; color:#000000; font-size:12px;">QTY</th>
             <th style="background-color:#eaacaf; color:#000000; font-size:12px;">DLVD.</th>
