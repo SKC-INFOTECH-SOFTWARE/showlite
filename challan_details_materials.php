@@ -1126,7 +1126,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                 <td><input type="text" class="height" name="height[]" value="<?php echo $detail['height']; ?>" readonly></td>
                                                                 <td><input type="text" class="location" name="location[]" value="<?php echo htmlspecialchars($detail['location']); ?>" readonly></td>
                                                                 <td><input type="text" class="description" name="description[]" value="<?php echo htmlspecialchars($detail['description']); ?>" readonly></td>
-                                                                <td><input type="text" class="order_qty" name="order_qty[]" value="<?php echo number_format((float)$detail['order_qty'], 2); ?>" readonly></td>
+                                                                <td><input type="text" class="order_qty" name="order_qty[]" value="<?php echo number_format((float)$detail['order_qty'], 2, '.', ''); ?>" readonly></td>
                                                                 <td>
                                                                     <?php if (($challan_data['short_form'] ?? '') === 'FR/SH'): ?>
                                                                     <a href="javascript:void(0);" class="pending-info-link"
@@ -1134,18 +1134,18 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                         data-frame-pending="<?php echo (float)$detail['frame_pending']; ?>"
                                                                         data-shutter-pending="<?php echo (float)$detail['shutter_pending']; ?>"
                                                                         data-window-no="<?php echo htmlspecialchars($detail['window_no']); ?>"><?php echo number_format((float)$detail['pending_qty'], 2); ?></a>
-                                                                    <input type="hidden" class="pending_qty" name="pending_qty[]" value="<?php echo number_format((float)$detail['pending_qty'], 2); ?>">
+                                                                    <input type="hidden" class="pending_qty" name="pending_qty[]" value="<?php echo number_format((float)$detail['pending_qty'], 2, '.', ''); ?>">
                                                                     <?php else: ?>
-                                                                    <input type="text" class="pending_qty" name="pending_qty[]" value="<?php echo number_format((float)$detail['pending_qty'], 2); ?>" readonly>
+                                                                    <input type="text" class="pending_qty" name="pending_qty[]" value="<?php echo number_format((float)$detail['pending_qty'], 2, '.', ''); ?>" readonly>
                                                                     <?php endif; ?>
                                                                 </td>
-                                                                <td><input type="text" class="this_challan" name="this_challan[]" value="<?php echo number_format((float)$detail['this_challan'], 2); ?>" oninput="check_decimal(this);" <?php echo $edit_mode ? 'required' : 'readonly'; ?> maxlength="10" autocomplete="off"></td>
+                                                                <td><input type="text" class="this_challan" name="this_challan[]" value="<?php echo number_format((float)$detail['this_challan'], 2, '.', ''); ?>" oninput="check_decimal(this);" <?php echo $edit_mode ? 'required' : 'readonly'; ?> maxlength="10" autocomplete="off"></td>
                                                                 <td><input type="text" class="remarks" name="remarks[]" value="<?php echo htmlspecialchars($detail['remarks']); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
-                                                                <td><input type="text" step="0.001" class="total_area_sqft" name="total_area_sqft[]" value="<?php echo isset($detail['total_area_sqft']) ? number_format((float)$detail['total_area_sqft'], 3) : ''; ?>" readonly></td>
-                                                                <td><input type="text" class="frame" name="frame[]" value="<?php echo number_format((float)$detail['frame'], 3); ?>" readonly></td>
-                                                                <td><input type="text" class="shutter" name="shutter[]" value="<?php echo number_format((float)$detail['shutter'], 3); ?>" readonly></td>
-                                                                <td><input type="text" class="frame_shutter" name="frame_shutter[]" value="<?php echo number_format((float)$detail['frame_shutter'], 3); ?>" readonly></td>
-                                                                <td><input type="text" class="total_frame_shutter_qty" name="total_frame_shutter_qty[]" value="<?php echo number_format((float)$detail['total_frame_shutter_qty'], 3); ?>" readonly></td>
+                                                                <td><input type="text" step="0.001" class="total_area_sqft" name="total_area_sqft[]" value="<?php echo isset($detail['total_area_sqft']) ? number_format((float)$detail['total_area_sqft'], 3, '.', '') : ''; ?>" readonly></td>
+                                                                <td><input type="text" class="frame" name="frame[]" value="<?php echo number_format((float)$detail['frame'], 3, '.', ''); ?>" readonly></td>
+                                                                <td><input type="text" class="shutter" name="shutter[]" value="<?php echo number_format((float)$detail['shutter'], 3, '.', ''); ?>" readonly></td>
+                                                                <td><input type="text" class="frame_shutter" name="frame_shutter[]" value="<?php echo number_format((float)$detail['frame_shutter'], 3, '.', ''); ?>" readonly></td>
+                                                                <td><input type="text" class="total_frame_shutter_qty" name="total_frame_shutter_qty[]" value="<?php echo number_format((float)$detail['total_frame_shutter_qty'], 3, '.', ''); ?>" readonly></td>
                                                                 <td class="text-center">
                                                                     <?php if ($edit_mode): ?>
                                                                         <button type="button" class="btn-remove" title="Remove row"><i class="fa-regular fa-trash-can"></i></button>
@@ -1188,13 +1188,13 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                     <tfoot>
                                                         <tr class="grand-total">
                                                             <td colspan="9" style="text-align:right !important;">Total</td>
-                                                            <td><input type="text" id="total_this_challan" name="total_this_challan" value="<?php echo number_format((float)$challan_data['total_this_challan'], 2); ?>" readonly></td>
+                                                            <td><input type="text" id="total_this_challan" name="total_this_challan" value="<?php echo number_format((float)$challan_data['total_this_challan'], 2, '.', ''); ?>" readonly></td>
                                                             <td></td>
-                                                            <td><input type="text" step="0.001" id="grand_total_area_sqft" name="grand_total_area_sqft" value="<?php echo number_format((float)$challan_data['grand_total_area_sqft'], 3); ?>" readonly></td>
-                                                            <td><input type="hidden" id="total_frame" name="total_frame" value="<?php echo number_format((float)$challan_data['total_frame'], 3); ?>" readonly></td>
-                                                            <td><input type="hidden" id="total_shutter" name="total_shutter" value="<?php echo number_format((float)$challan_data['total_shutter'], 3); ?>" readonly></td>
-                                                            <td><input type="hidden" id="grand_total_frame_shutter" name="grand_total_frame_shutter" value="<?php echo number_format((float)$challan_data['grand_total_frame_shutter'], 3); ?>" readonly></td>
-                                                            <td><input type="text" id="grand_total_frame_shutter_qty" name="grand_total_frame_shutter_qty" value="<?php echo number_format((float)$challan_data['grand_total_frame_shutter_qty'], 3); ?>" readonly></td>
+                                                            <td><input type="text" step="0.001" id="grand_total_area_sqft" name="grand_total_area_sqft" value="<?php echo number_format((float)$challan_data['grand_total_area_sqft'], 3, '.', ''); ?>" readonly></td>
+                                                            <td><input type="hidden" id="total_frame" name="total_frame" value="<?php echo number_format((float)$challan_data['total_frame'], 3, '.', ''); ?>" readonly></td>
+                                                            <td><input type="hidden" id="total_shutter" name="total_shutter" value="<?php echo number_format((float)$challan_data['total_shutter'], 3, '.', ''); ?>" readonly></td>
+                                                            <td><input type="hidden" id="grand_total_frame_shutter" name="grand_total_frame_shutter" value="<?php echo number_format((float)$challan_data['grand_total_frame_shutter'], 3, '.', ''); ?>" readonly></td>
+                                                            <td><input type="text" id="grand_total_frame_shutter_qty" name="grand_total_frame_shutter_qty" value="<?php echo number_format((float)$challan_data['grand_total_frame_shutter_qty'], 3, '.', ''); ?>" readonly></td>
                                                             <td></td>
                                                         </tr>
                                                     </tfoot>

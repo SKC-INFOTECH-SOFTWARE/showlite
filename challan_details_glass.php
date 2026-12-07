@@ -1040,13 +1040,13 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                 <td>X</td>
                                                                 <td><input type="text" class="height" name="height[]" value="<?php echo $detail['height']; ?>" readonly></td>
                                                                 <td><input type="text" class="location" name="location[]" value="<?php echo htmlspecialchars($detail['location']); ?>" readonly></td>
-                                                                <td><input type="text" class="order_qty" name="order_qty[]" value="<?php echo number_format((float)$detail['order_qty'], 2); ?>" readonly></td>
-                                                                <td><input type="text" class="pending_qty" name="pending_qty[]" value="<?php echo number_format((float)$detail['pending_qty'], 2); ?>" readonly></td>
-                                                                <td><input type="text" class="this_challan" name="this_challan[]" oninput="check_decimal(this);" value="<?php echo number_format((float)$detail['this_challan'], 2); ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?> maxlength="10" autocomplete="off"></td>
-                                                                <td><input type="text" class="pcs_for_window" name="pcs_for_window[]" oninput="check_decimal(this);" value="<?php echo number_format((float)$detail['pcs_for_window'], 2); ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
+                                                                <td><input type="text" class="order_qty" name="order_qty[]" value="<?php echo number_format((float)$detail['order_qty'], 2, '.', ''); ?>" readonly></td>
+                                                                <td><input type="text" class="pending_qty" name="pending_qty[]" value="<?php echo number_format((float)$detail['pending_qty'], 2, '.', ''); ?>" readonly></td>
+                                                                <td><input type="text" class="this_challan" name="this_challan[]" oninput="check_decimal(this);" value="<?php echo number_format((float)$detail['this_challan'], 2, '.', ''); ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?> maxlength="10" autocomplete="off"></td>
+                                                                <td><input type="text" class="pcs_for_window" name="pcs_for_window[]" oninput="check_decimal(this);" value="<?php echo number_format((float)$detail['pcs_for_window'], 2, '.', ''); ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
                                                                 <td><input type="text" class="remarks" name="remarks[]" <?php echo $edit_mode ? '' : 'readonly'; ?> value="<?php echo htmlspecialchars($detail['remarks']); ?>"></td>
-                                                                <td><input type="text" step="0.001" class="total_area_sqft" name="total_area_sqft[]" value="<?php echo isset($detail['total_area_sqft']) ? number_format((float)$detail['total_area_sqft'], 3) : ''; ?>" readonly></td>
-                                                                <td><input type="text" class="total_glass_qty" name="total_glass_qty[]" value="<?php echo number_format((float)$detail['total_glass_qty'], 2); ?>" readonly></td>
+                                                                <td><input type="text" step="0.001" class="total_area_sqft" name="total_area_sqft[]" value="<?php echo isset($detail['total_area_sqft']) ? number_format((float)$detail['total_area_sqft'], 3, '.', '') : ''; ?>" readonly></td>
+                                                                <td><input type="text" class="total_glass_qty" name="total_glass_qty[]" value="<?php echo number_format((float)$detail['total_glass_qty'], 2, '.', ''); ?>" readonly></td>
                                                                 <td class="text-center">
                                                                     <?php if ($edit_mode): ?>
                                                                         <button type="button" class="btn-remove" title="Remove row"><i class="fa-regular fa-trash-can"></i></button>
@@ -1097,11 +1097,11 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                     <tfoot>
                                                         <tr class="grand-total">
                                                             <td colspan="9" style="text-align:right !important;">Total</td>
-                                                            <td><input type="text" id="total_this_challan" name="total_this_challan" value="<?php echo number_format((float)$challan_data['total_this_challan'], 2); ?>" readonly></td>
+                                                            <td><input type="text" id="total_this_challan" name="total_this_challan" value="<?php echo number_format((float)$challan_data['total_this_challan'], 2, '.', ''); ?>" readonly></td>
                                                             <td></td>
                                                             <td></td>
                                                             <td><input type="text" step="0.001" id="grand_total_area_sqft" name="grand_total_area_sqft" value="<?php echo number_format((float)$challan_data['grand_total_area_sqft'], 3, '.', ''); ?>" readonly></td>
-                                                            <td><input type="text" id="grand_total_glass_qty" name="grand_total_glass_qty" value="<?php echo number_format((float)$challan_data['grand_total_glass_qty'], 2); ?>" readonly></td>
+                                                            <td><input type="text" id="grand_total_glass_qty" name="grand_total_glass_qty" value="<?php echo number_format((float)$challan_data['grand_total_glass_qty'], 2, '.', ''); ?>" readonly></td>
                                                             <td></td>
                                                         </tr>
                                                     </tfoot>

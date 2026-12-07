@@ -865,9 +865,9 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                     <td><input type="text" class="height" name="height[]" value="<?php echo $detail['height']; ?>" readonly></td>
                                                                     <td><input type="text" class="location" name="location[]" value="<?php echo htmlspecialchars($detail['location']); ?>" readonly></td>
                                                                     <td><input type="text" class="description" name="description[]" value="<?php echo htmlspecialchars($detail['description']); ?>" readonly></td>
-                                                                    <td><input type="text" class="order_qty" name="order_qty[]" value="<?php echo number_format((float)$detail['order_qty'], 2); ?>" readonly></td>
-                                                                    <td><input type="text" class="pending_qty" name="pending_qty[]" value="<?php echo number_format((float)$detail['pending_qty'], 2); ?>" readonly></td>
-                                                                    <td><input type="text" class="this_challan" name="this_challan[]" oninput="check_decimal(this);" value="<?php echo number_format((float)$detail['this_challan'], 2); ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?> maxlength="10" autocomplete="off"></td>
+                                                                    <td><input type="text" class="order_qty" name="order_qty[]" value="<?php echo number_format((float)$detail['order_qty'], 2, '.', ''); ?>" readonly></td>
+                                                                    <td><input type="text" class="pending_qty" name="pending_qty[]" value="<?php echo number_format((float)$detail['pending_qty'], 2, '.', ''); ?>" readonly></td>
+                                                                    <td><input type="text" class="this_challan" name="this_challan[]" oninput="check_decimal(this);" value="<?php echo number_format((float)$detail['this_challan'], 2, '.', ''); ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?> maxlength="10" autocomplete="off"></td>
                                                                     <td><input type="text" class="remarks" name="remarks[]" value="<?php echo htmlspecialchars($detail['remarks']); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
                                                                     <td class="text-center">
                                                                         <?php if ($edit_mode): ?>
@@ -934,7 +934,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                     <tfoot>
                                                         <tr class="grand-total">
                                                             <td colspan="9" style="text-align:right !important;">Total</td>
-                                                            <td><input type="text" id="total_this_challan" name="total_this_challan" value="<?php echo number_format((float)$challan_data['total_this_challan'], 2); ?>" readonly></td>
+                                                            <td><input type="text" id="total_this_challan" name="total_this_challan" value="<?php echo number_format((float)$challan_data['total_this_challan'], 2, '.', ''); ?>" readonly></td>
                                                             <td></td>
                                                             <td></td>
                                                         </tr>

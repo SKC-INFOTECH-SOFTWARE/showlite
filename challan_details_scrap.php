@@ -728,7 +728,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                     <td class="row-number"<?php echo $edit_mode ? ' title="Drag to reorder"' : ''; ?>><?php echo $index + 1; ?></td>
                                                                     <td><input type="text" class="location" name="location[]" value="<?php echo htmlspecialchars($detail['location'] ?? ''); ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
                                                                     <td><input type="text" class="description" name="description[]" value="<?php echo htmlspecialchars($detail['description'] ?? ''); ?>" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
-                                                                    <td><input type="text" class="this_challan" name="this_challan[]" value="<?php echo number_format((float)$detail['this_challan'], 2); ?>" oninput="check_decimal(this);" maxlength="10" autocomplete="off" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
+                                                                    <td><input type="text" class="this_challan" name="this_challan[]" value="<?php echo number_format((float)$detail['this_challan'], 2, '.', ''); ?>" oninput="check_decimal(this);" maxlength="10" autocomplete="off" <?php echo $edit_mode ? 'required' : 'readonly'; ?>></td>
                                                                     <td><input type="text" class="remarks" name="remarks[]" value="<?php echo htmlspecialchars($detail['remarks'] ?? ''); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
                                                                     <td class="text-center">
                                                                         <?php if ($edit_mode): ?>
@@ -755,7 +755,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                     <tfoot>
                                                         <tr class="grand-total">
                                                             <td colspan="3" style="text-align:right !important;">Total</td>
-                                                            <td><input type="text" id="total_this_challan" name="total_this_challan" value="<?php echo number_format((float)$challan_data['total_this_challan'], 2); ?>" readonly></td>
+                                                            <td><input type="text" id="total_this_challan" name="total_this_challan" value="<?php echo number_format((float)$challan_data['total_this_challan'], 2, '.', ''); ?>" readonly></td>
                                                             <td></td>
                                                             <td></td>
                                                         </tr>
