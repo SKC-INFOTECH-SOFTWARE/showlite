@@ -67,14 +67,13 @@ $is_latest_bill = ($later_bill_no === null);
 $bill_neighbours = bill_neighbour_bills($conn, $bill_entry_id);
 $bill_date_min = $bill_neighbours['prev']['bill_date'] ?? '';
 $bill_date_max = $bill_neighbours['next']['bill_date'] ?? '';
-// ...and never before the work order's own date or after today.
+// ...and never before the work order's own date (a future date is allowed).
 $stmt = $conn->prepare("SELECT work_order_date FROM work_orders WHERE work_order_id = ?");
 $stmt->bind_param("i", $bill_entry['work_order_id']);
 $stmt->execute();
 $wo_date_for_limit = (string)($stmt->get_result()->fetch_assoc()['work_order_date'] ?? '');
 $stmt->close();
 if ($wo_date_for_limit !== '' && $wo_date_for_limit > $bill_date_min) $bill_date_min = $wo_date_for_limit;
-if ($bill_date_max === '' || $bill_date_max > date('Y-m-d')) $bill_date_max = date('Y-m-d');
 
 // Flush any Order Summary Sheet rows staged via the ADD SUMMARY SHEET modal since the last page
 // load. Scoped to this bill's own work_order_id so a draft left over from a different work order
@@ -1697,6 +1696,7 @@ if ($edit_mode && isset($_POST['submit'])) {
     </div>
 
     <?php include "./plugins/footer_links.php"; ?>
+    <script src="includes/form_invalid_fields.js"></script>
     <script src="./includes/bill_advance_select.js"></script>
     <script>
         $(document).ready(function() {
@@ -1729,8 +1729,9 @@ if ($edit_mode && isset($_POST['submit'])) {
             $('#bill_date').on('change', function() {
                 var v = $(this).val(), mn = $(this).attr('min') || '', mx = $(this).attr('max') || '';
                 if (v && ((mn && v < mn) || (mx && v > mx))) {
-                    Swal.fire({ icon: 'warning', title: 'Invalid bill date', text: 'The bill date must be between ' + (mn ? mn.split('-').reverse().join('/') : '—') + ' and ' + (mx ? mx.split('-').reverse().join('/') : '—') + '.' });
-                    $(this).val(v > mx ? mx : mn);
+                    var dm = function (d) { return d.split('-').reverse().join('/'); };
+                    Swal.fire({ icon: 'warning', title: 'Invalid bill date', text: mn && mx ? 'The bill date must be between ' + dm(mn) + ' and ' + dm(mx) + '.' : (mn ? 'The bill date cannot be earlier than ' + dm(mn) + '.' : 'The bill date cannot be later than ' + dm(mx) + '.') });
+                    $(this).val(mx && v > mx ? mx : mn);
                 }
                 syncDraftHeader('bill_date', $(this).val());
             });
@@ -2662,7 +2663,7 @@ if ($edit_mode && isset($_POST['submit'])) {
             $('#submit_btn').on('click', function() {
                 var $btn = $(this);
                 var formEl = document.getElementById('bill_form');
-                if (!formEl.reportValidity()) {
+                if (!formReportInvalid(formEl)) {
                     return;
                 }
                 $btn.prop('disabled', true);
@@ -2689,7 +2690,7 @@ if ($edit_mode && isset($_POST['submit'])) {
             // Confirm dialog, then post the form (same pattern as the challan entry pages).
             function billConfirmAndSubmit() {
                 var formEl = document.getElementById('bill_form');
-                if (!formEl.reportValidity()) {
+                if (!formReportInvalid(formEl)) {
                     return;
                 }
                 Swal.fire({

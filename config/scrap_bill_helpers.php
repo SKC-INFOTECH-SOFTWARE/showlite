@@ -210,7 +210,7 @@ function scrap_bill_read_form($conn, array $post, $unit = 'KG') {
     $d = DateTime::createFromFormat('Y-m-d', $bill_date);
     if (!$d || $d->format('Y-m-d') !== $bill_date) throw new Exception("Enter a valid bill date.");
     if ($bill_date < '2000-01-01') throw new Exception("Bill date cannot be before 2000.");
-    if ($bill_date > date('Y-m-d')) throw new Exception("Bill date cannot be in the future.");
+    // a future bill date is allowed (owner's rule, 2026-12-07)
     if ($client_id <= 0) throw new Exception("Select the customer.");
     if ($description === '') throw new Exception("Enter the item description.");
     if (mb_strlen($description) > 200) throw new Exception("Description is too long (200 characters at most).");

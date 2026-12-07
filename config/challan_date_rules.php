@@ -1,12 +1,13 @@
 <?php
 /**
  * Challan date rule shared by the challan entry and details pages (Materials, Glass, Site Work, Other, Scrap):
- *   the challan date cannot be before the date of the work order it is linked to, and cannot be after today.
- * The date inputs carry the same limits (min / max, see includes/challan_date_limit.js); this is the
- * authoritative check, because the input limits alone can be bypassed.
+ *   the challan date cannot be before the date of the work order it is linked to. A future date is allowed
+ *   (owner's rule, 2026-12-07; before that it could not be after today).
+ * The date input carries the same limit (min, see includes/challan_date_limit.js); this is the
+ * authoritative check, because the input limit alone can be bypassed.
  *
- * Challans with no linked work order (Other - Direct) are only limited by "not after today". A Scrap challan
- * has no work order row, only a typed WO date: that date is used as the lower limit when it is filled in.
+ * Challans with no linked work order (Other - Direct) only need a valid date. A Scrap challan has no work
+ * order row, only a typed WO date: that date is used as the lower limit when it is filled in.
  */
 
 /** Today's date (Y-m-d) in the business time zone, so the limit does not depend on the server's PHP time zone. */
@@ -24,10 +25,6 @@ function validate_challan_date($conn, $challan_date, $work_order_id = null, $man
     $d = trim((string)$challan_date);
     if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
         throw new Exception("Challan date is not a valid date.");
-    }
-    $today = challan_today();
-    if ($d > $today) {
-        throw new Exception("Challan date cannot be after today (" . $dmy($today) . ").");
     }
 
     $wo_date = null;

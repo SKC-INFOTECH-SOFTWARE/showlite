@@ -212,7 +212,8 @@ function bill_neighbour_bills($conn, $bill_entry_id) {
 }
 
 /**
- * A bill date must be a real date, not before the work order's own date and not after today.
+ * A bill date must be a real date and not before the work order's own date. A future date is allowed
+ * (owner's rule, 2026-12-07).
  * Throws an Exception with the reason otherwise.
  */
 function bill_validate_date_limits($conn, $work_order_id, $date) {
@@ -227,9 +228,6 @@ function bill_validate_date_limits($conn, $work_order_id, $date) {
     $dmy = fn($d) => date('d/m/Y', strtotime($d));
     if ($wo && !empty($wo['work_order_date']) && $date < $wo['work_order_date']) {
         throw new Exception('The bill date cannot be earlier than the work order date (' . $dmy($wo['work_order_date']) . ') of ' . $wo['work_order_no'] . '.');
-    }
-    if ($date > date('Y-m-d')) {
-        throw new Exception('The bill date cannot be a future date (today is ' . date('d/m/Y') . ').');
     }
 }
 

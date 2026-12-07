@@ -114,7 +114,7 @@ $ro = $is_view ? 'readonly' : '';
                                 <tr>
                                     <td class="label-cell">Bill Date <?php if (!$is_view): ?><span class="text-danger">*</span><?php endif; ?></td>
                                     <td><input type="date" class="form-control form-control-sm text-start" id="bill_date" name="bill_date" value="<?php echo $fv('bill_date', date('Y-m-d')); ?>"
-                                        <?php if ($is_edit && !empty($fy_range)): ?>min="<?php echo $h($fy_min); ?>" max="<?php echo $h(min($fy_max, date('Y-m-d'))); ?>" title="Must stay in the financial year of the bill number (<?php echo $h($fy_range); ?>), and not after today"<?php else: ?>min="2000-01-01" max="<?php echo date('Y-m-d'); ?>"<?php endif; ?>
+                                        <?php if ($is_edit && !empty($fy_range)): ?>min="<?php echo $h($fy_min); ?>" max="<?php echo $h($fy_max); ?>" title="Must stay in the financial year of the bill number (<?php echo $h($fy_range); ?>)"<?php else: ?>min="2000-01-01"<?php endif; ?>
                                         <?php echo $is_view ? 'readonly' : 'required'; ?>></td>
                                     <td class="label-cell">Ship-To</td>
                                     <td>
@@ -255,6 +255,7 @@ $ro = $is_view ? 'readonly' : '';
     <?php include "./includes/footer.php"; ?>
 </div>
 <?php include "./plugins/footer_links.php"; ?>
+<script src="includes/form_invalid_fields.js"></script>
 <script>
 $(document).ready(function () {
     setTimeout(function () { $('.alert-success').alert('close'); }, 5000);
@@ -430,7 +431,7 @@ $(document).ready(function () {
     // Submit always asks first: the button, and Enter pressed inside a field, both come here.
     $('#submit_btn').on('click', function () {
         var formEl = document.getElementById('bill_form');
-        if (!formEl.reportValidity()) return;
+        if (!formReportInvalid(formEl)) return;
         if (!ticked().length) {
             Swal.fire({ icon: 'warning', title: 'No challan ticked', text: 'Tick at least one scrap challan to bill.' });
             return;

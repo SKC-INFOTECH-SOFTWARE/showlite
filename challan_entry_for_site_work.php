@@ -64,7 +64,7 @@ if (isset($_POST['submit'])) {
         $client_id = (int)$_POST['client_id'];
         $site_id = (int)$_POST['site_id'];
         $work_order_id = (int)$_POST['work_order_id'];
-        // challan date: not before the linked work order date, not after today
+        // challan date: not before the linked work order date (future dates allowed)
         validate_challan_date($conn, $challan_date, $work_order_id);
         $challan_for_id = (int)$_POST['challan_for_id'];
 
@@ -559,7 +559,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Challan Date <span class="text-danger">*</span></td>
-                                                    <td class="input-cell"><input type="date" autocomplete="off" class="form-control form-control-sm text-start" id="challan_date" name="challan_date" max="<?php echo challan_today(); ?>" value="<?php echo challan_today(); ?>" required></td>
+                                                    <td class="input-cell"><input type="date" autocomplete="off" class="form-control form-control-sm text-start" id="challan_date" name="challan_date" value="<?php echo challan_today(); ?>" required></td>
                                                     <td class="label-cell">Site <span class="text-danger">*</span></td>
                                                     <td class="input-cell">
                                                         <select class="form-select form-select-sm" id="site_id" name="site_id" required>
@@ -673,6 +673,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
         <?php include "./includes/footer.php"; ?>
         <?php include "./plugins/footer_links.php"; ?>
         <script src="includes/challan_date_limit.js"></script>
+        <script src="includes/form_invalid_fields.js"></script>
         <script>
             $(document).ready(function() {
                 var MAX_DETAIL_ROWS = 15;
@@ -1047,7 +1048,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
                 $('#createChallanBtn').on('click', function() {
                     var formEl = document.getElementById('challanForm');
 
-                    if (!formEl.reportValidity()) {
+                    if (!formReportInvalid(formEl)) {
                         return;
                     }
 

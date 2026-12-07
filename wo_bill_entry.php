@@ -181,7 +181,7 @@ if (isset($_POST['submit'])) {
         $bill_through = "WORK ORDER";
         $work_order_id = (int) $_POST['work_order_id'];
         $bill_header_id = (int) $_POST['bill_header_id'];
-        bill_validate_date_limits($conn, $work_order_id, $bill_date);   // not before the W.O. date, not after today
+        bill_validate_date_limits($conn, $work_order_id, $bill_date);   // not before the W.O. date (future dates allowed)
         $note_line_1 = trim($_POST['note_line_1']);
         $note_line_2 = trim($_POST['note_line_2']);
         $note_line_3 = trim($_POST['note_line_3']);
@@ -1148,7 +1148,7 @@ if (isset($_POST['submit'])) {
                                                 </tr>
                                                 <tr>
                                                     <td class="label-cell">Bill Date <span class="text-danger">*</span></td>
-                                                    <td><input style="font-size: 15px !important;" type="date" class="form-control form-control-sm text-start" id="bill_date" name="bill_date" value="<?php echo htmlspecialchars($bill_entry['bill_date'] ?? date('Y-m-d')); ?>" max="<?php echo date('Y-m-d'); ?>" required></td>
+                                                    <td><input style="font-size: 15px !important;" type="date" class="form-control form-control-sm text-start" id="bill_date" name="bill_date" value="<?php echo htmlspecialchars($bill_entry['bill_date'] ?? date('Y-m-d')); ?>" required></td>
                                                     <td class="label-cell">Site <span class="text-danger">*</span></td>
                                                     <td>
                                                         <select class="form-select form-select-sm" id="site_id" name="site_id" required>
@@ -1566,6 +1566,7 @@ if (isset($_POST['submit'])) {
     </div>
 
     <?php include "./plugins/footer_links.php"; ?>
+    <script src="includes/form_invalid_fields.js"></script>
     <script src="./includes/bill_advance_select.js"></script>
     <script>
         $(document).ready(function() {
@@ -1593,17 +1594,17 @@ if (isset($_POST['submit'])) {
             }
 
             $('#bill_no').on('input', function() { syncDraftHeader('bill_no', $(this).val()); });
-            // The bill date cannot be earlier than the work order date or later than today (server checks too).
+            // The bill date cannot be earlier than the work order date; a future date is allowed (server checks too).
             function applyBillDateLimits() {
                 var wo = $('#work_order_id').find('option:selected').data('date') || '';
                 if (wo) { $('#bill_date').attr('min', wo); } else { $('#bill_date').removeAttr('min'); }
             }
             applyBillDateLimits();
             $('#bill_date').on('change', function() {
-                var v = $(this).val(), mn = $(this).attr('min') || '', mx = $(this).attr('max') || '';
-                if (v && ((mn && v < mn) || (mx && v > mx))) {
-                    Swal.fire({ icon: 'warning', title: 'Invalid bill date', text: v > mx ? 'The bill date cannot be a future date.' : 'The bill date cannot be earlier than the work order date.' });
-                    $(this).val(mx && mn && mn > mx ? mn : (v > mx ? mx : mn));
+                var v = $(this).val(), mn = $(this).attr('min') || '';
+                if (v && mn && v < mn) {
+                    Swal.fire({ icon: 'warning', title: 'Invalid bill date', text: 'The bill date cannot be earlier than the work order date (' + mn.split('-').reverse().join('/') + ').' });
+                    $(this).val(mn);
                 }
                 syncDraftHeader('bill_date', $(this).val());
             });
@@ -2483,7 +2484,7 @@ if (isset($_POST['submit'])) {
             $('#submit_btn').on('click', function() {
                 var $btn = $(this);
                 var formEl = document.getElementById('bill_form');
-                if (!formEl.reportValidity()) {
+                if (!formReportInvalid(formEl)) {
                     return;
                 }
                 $btn.prop('disabled', true);
@@ -2510,7 +2511,7 @@ if (isset($_POST['submit'])) {
             // Confirm dialog, then post the form (same pattern as the challan entry pages).
             function billConfirmAndSubmit() {
                 var formEl = document.getElementById('bill_form');
-                if (!formEl.reportValidity()) {
+                if (!formReportInvalid(formEl)) {
                     return;
                 }
                 Swal.fire({

@@ -856,6 +856,7 @@ if ($edit_mode && isset($_POST['submit'])) {
         <?php include "./includes/footer.php"; ?>
     </div>
     <?php include "./plugins/footer_links.php"; ?>
+    <script src="includes/form_invalid_fields.js"></script>
     <script>
         $(document).ready(function() {
             setTimeout(function() { $('.alert').alert('close'); }, 5000);
@@ -1155,7 +1156,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                 // SweetAlert, then submit the form with the "submit" flag PHP checks for.
                 $('#submit_btn').on('click', function() {
                     var formEl = document.getElementById('bill_form');
-                    if (!formEl.reportValidity()) {
+                    if (!formReportInvalid(formEl)) {
                         return;
                     }
                     Swal.fire({

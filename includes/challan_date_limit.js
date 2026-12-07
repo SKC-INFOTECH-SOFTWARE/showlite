@@ -1,8 +1,8 @@
 /**
  * Limits the Challan Date input on the challan entry and details pages:
- *   - max = today (set on the input by the page, from the server's date);
  *   - min = the date of the linked work order (the selected Work Order No), or - on the Scrap pages, which have
- *     no work order row - the typed WO date.
+ *     no work order row - the typed WO date;
+ *   - no upper limit: a future date is allowed (owner's rule, 2026-12-07).
  * The minimum follows the Work Order selection, so it is worked out again before the date is used. The same rule is
  * enforced on the server when the challan is saved (config/challan_date_rules.php).
  *
@@ -36,12 +36,13 @@
         if (min) dateInput.setAttribute('min', min); else dateInput.removeAttribute('min');
 
         // a clear message instead of the browser's own wording (which follows the device date format)
-        var v = dateInput.value, max = dateInput.getAttribute('max') || '';
+        var v = dateInput.value;
         var msg = '';
         if (v && min && v < min) msg = 'Challan date cannot be before the work order date (' + dmy(min) + ').';
-        else if (v && max && v > max) msg = 'Challan date cannot be after today (' + dmy(max) + ').';
         dateInput.setCustomValidity(msg);
     }
+    // used by includes/form_invalid_fields.js to bring the limit up to date before it checks the form
+    window.challanDateLimitApply = apply;
 
     // Work Order No / typed WO date / the date itself changing
     ['work_order_id', 'manual_wo_date'].forEach(function (id) {
@@ -49,6 +50,8 @@
         if (el) ['change', 'input'].forEach(function (ev) { el.addEventListener(ev, apply); });
     });
     ['change', 'input'].forEach(function (ev) { dateInput.addEventListener(ev, apply); });
+    // Select2 / page scripts fire jQuery change events, which plain listeners above do not receive
+    if (window.jQuery) window.jQuery(document).on('change', '#work_order_id, #manual_wo_date', apply);
 
     // The page fills the Work Order list by script after Client / Site change, sometimes without a change event:
     // work the limit out again whenever the user is about to use the date or submit the form.
