@@ -2,6 +2,7 @@
 include "./config/db.php";
 include "./config/session.php";
 require_once "./config/challan_date_rules.php";
+require_once "./config/challan_functions.php";
 include "./config/globals.php";
 
 $alert_message = '';
@@ -75,37 +76,28 @@ if ($challan_id) {
     }
 }
 
-// LIFO: only the most recently created OTHERS challan for this work order can be edited or deleted.
-// Direct challans (no work_order_id) are always editable.
+// Only the LATEST challan of its own Challan For on the work order can be edited or deleted
+// (see challan_newer_same_type() in config/challan_functions.php). Direct challans (no
+// work_order_id) are always editable.
 $is_latest_challan = false;
+$newer_same_type = null;
 if ($challan_data) {
-    if (!$challan_data['work_order_id']) {
-        $is_latest_challan = true;
-    } else {
-        $stmt = $conn->prepare("
-            SELECT c.challan_id
-            FROM challans c
-            JOIN challan_for_master cfm ON c.challan_for_id = cfm.challan_for_id
-            WHERE c.work_order_id = ? AND cfm.challan_related_to = 'OTHERS'
-            ORDER BY c.challan_id DESC
-            LIMIT 1
-        ");
-        $stmt->bind_param("i", $challan_data['work_order_id']);
-        $stmt->execute();
-        $latest_row = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
-        $is_latest_challan = $latest_row && (int)$latest_row['challan_id'] === $challan_id;
-    }
+    $newer_same_type = challan_newer_same_type($conn, $challan_id, $challan_data['work_order_id'], $challan_data['challan_for_id']);
+    $is_latest_challan = ($newer_same_type === null);
 }
 
-// Block edit if not the latest challan
+// Block edit if not the latest challan of its Challan For
 if ($edit_mode && !$is_latest_challan) {
     $edit_mode = false;
-    $alert_message = "This challan cannot be edited because a newer challan has since been created against this work order. Only the most recently created challan for a work order can be edited.";
+    $alert_message = "This challan cannot be edited. " . challan_newer_same_type_message($newer_same_type, 'edited');
     $alert_type = "warning";
 }
 
 if (isset($_POST['submit']) && $edit_mode) {
+    // The finally block below closes $stmt. Start from null so a statement left over from the page's
+    // loading queries (already closed) is never closed twice when the save fails early - that used to
+    // throw inside finally and swallow the error message.
+    $stmt = null;
     try {
         $conn->begin_transaction();
 
@@ -117,6 +109,16 @@ if (isset($_POST['submit']) && $edit_mode) {
         // challan date: not before the linked work order date, not after today
         validate_challan_date($conn, $challan_date, $work_order_id);
         $challan_for_id = (int)$_POST['challan_for_id'];
+
+        // Changing the work order or Challan For is allowed only if this challan would also be the
+        // latest of the NEW work order + Challan For (no challan of that pair created after it).
+        if ((int)$work_order_id !== (int)$challan_data['work_order_id'] || $challan_for_id !== (int)$challan_data['challan_for_id']) {
+            $newer_new_type = challan_newer_same_type($conn, $challan_id, $work_order_id, $challan_for_id);
+            if ($newer_new_type) {
+                throw new Exception("This challan cannot be changed to that work order / Challan For: challan " . $newer_new_type['challan_no'] . " of that type was created after this one. Only the latest challan of each Challan For can be edited.");
+            }
+        }
+
         // Vehicle Reg No is optional for "Others" challans - stored as NULL when not selected.
         $vehicle_id = $_POST['vehicle_id'] === '' ? null : (int)$_POST['vehicle_id'];
         $total_this_challan = (float)$_POST['total_this_challan'];
@@ -196,8 +198,10 @@ if (isset($_POST['submit']) && $edit_mode) {
     } catch (Exception $e) {
         app_log_exception($e);
         $conn->rollback();
-        $_SESSION['alert_message'] = "Error: " . htmlspecialchars($e->getMessage());
-        $_SESSION['alert_type'] = "danger";
+        // Show the error on THIS page render (the form is re-drawn right here, not redirected),
+        // instead of leaving it in the session for whichever page is opened next.
+        $alert_message = "Error: " . htmlspecialchars($e->getMessage());
+        $alert_type = "danger";
     } finally {
         if (isset($stmt)) $stmt->close();
         if (isset($stmt_details)) $stmt_details->close();

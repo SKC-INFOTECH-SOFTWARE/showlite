@@ -353,3 +353,132 @@ function get_billing_percentage_breakdown_for_challan($conn, $work_order_id, $ch
 
     return [['label' => null, 'percentage' => get_billing_percentage_for_challan($conn, $work_order_id, $challan_for_id)]];
 }
+/**
+ * Edit / delete rule: only the LATEST challan of each Challan For (exact challan_for_id) on a work order
+ * can be edited or deleted. "Latest" = last created (highest challan_id), not the challan date.
+ * Returns the newest challan of $work_order_id + $challan_for_id created after $challan_id
+ * (['challan_id', 'challan_no', 'challan_for']), or null when there is none - i.e. $challan_id is the latest
+ * of that pair. Also used for the pair a challan is being CHANGED to on edit (same question: was any
+ * challan of that work order + type created after this one?). A challan with no work order is always latest.
+ */
+function challan_newer_same_type($conn, $challan_id, $work_order_id, $challan_for_id) {
+    $challan_id = (int)$challan_id;
+    $work_order_id = (int)$work_order_id;
+    $challan_for_id = (int)$challan_for_id;
+    if ($work_order_id <= 0 || $challan_for_id <= 0) {
+        return null;
+    }
+    $stmt = $conn->prepare("
+        SELECT c.challan_id, c.challan_no, cfm.challan_for
+        FROM challans c
+        LEFT JOIN challan_for_master cfm ON cfm.challan_for_id = c.challan_for_id
+        WHERE c.work_order_id = ? AND c.challan_for_id = ? AND c.challan_id > ?
+        ORDER BY c.challan_id DESC
+        LIMIT 1
+    ");
+    $stmt->bind_param("iii", $work_order_id, $challan_for_id, $challan_id);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return $row ?: null;
+}
+
+/**
+ * The user-facing sentence for a challan blocked by challan_newer_same_type().
+ * $action: 'edited' or 'deleted'.
+ */
+function challan_newer_same_type_message(array $newer, $action = 'edited') {
+    $type = trim((string)($newer['challan_for'] ?? ''));
+    return "A newer " . ($type !== '' ? $type . " " : "") . "challan (" . $newer['challan_no'] . ") has been created for this work order. "
+         . "Only the latest challan of each Challan For can be " . $action . ".";
+}
+
+/**
+ * How far each later stage of a window is ahead of what it depends on, using the same rules (and the same
+ * "only if that stage is contracted on the work order" gating) as get_pending_for_challan():
+ *   - Erection of Frames   <= frames delivered        (when frames are contracted)
+ *   - Glass Fixing         <= shutters delivered and <= glass delivered
+ *   - Completion           <= every contracted stage before it (frames, shutters, glass, erection, glass fixing)
+ * $work_order_detail_ids may be any version of a window; figures are read from its current version.
+ * Returns [current_detail_id => ['window_no' => ..., 'checks' => [key => ['excess', 'stage', 'stage_qty',
+ * 'upstream', 'upstream_qty']]]]. An excess of 0 means the rule holds.
+ */
+function challan_stage_excess($conn, array $work_order_detail_ids) {
+    $labels = [
+        'frame' => 'frames delivered', 'shutter' => 'shutters delivered', 'glass' => 'glass delivered',
+        'erection' => 'frames erected', 'glassfixing' => 'glass fixed', 'completion' => 'windows completed',
+    ];
+    $ids = [];
+    foreach ($work_order_detail_ids as $id) {
+        $id = (int)$id;
+        if ($id > 0) $ids[wo_current_detail_id($conn, $id)] = true;
+    }
+    $out = [];
+    $stages_cache = [];
+    $stmt = $conn->prepare("
+        SELECT work_order_id, window_no, frame_dispatched, shutter_dispatched, glass_dispatched,
+               erection_dispatched, glassfixing_dispatched, completion_dispatched
+        FROM work_order_details WHERE work_order_detail_id = ?
+    ");
+    foreach (array_keys($ids) as $id) {
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        if (!$row) continue;
+        $wo = (int)$row['work_order_id'];
+        if (!isset($stages_cache[$wo])) $stages_cache[$wo] = get_active_challan_stages($conn, $wo);
+        $st = $stages_cache[$wo];
+        $frame_on       = in_array(1, $st, true) || in_array(3, $st, true);
+        $shutter_on     = in_array(2, $st, true) || in_array(3, $st, true);
+        $glass_on       = in_array(4, $st, true) || in_array(6, $st, true);
+        $erection_on    = in_array(31, $st, true);
+        $glassfixing_on = in_array(32, $st, true);
+
+        $pairs = [];                                      // [stage, upstream]
+        if ($frame_on) $pairs[] = ['erection', 'frame'];
+        $pairs[] = ['glassfixing', 'shutter'];
+        $pairs[] = ['glassfixing', 'glass'];
+        if ($frame_on)       $pairs[] = ['completion', 'frame'];
+        if ($shutter_on)     $pairs[] = ['completion', 'shutter'];
+        if ($glass_on)       $pairs[] = ['completion', 'glass'];
+        if ($erection_on)    $pairs[] = ['completion', 'erection'];
+        if ($glassfixing_on) $pairs[] = ['completion', 'glassfixing'];
+
+        $checks = [];
+        foreach ($pairs as [$stage, $up]) {
+            $s = (float)$row[$stage . '_dispatched'];
+            $u = (float)$row[$up . '_dispatched'];
+            $checks[$stage . '|' . $up] = [
+                'excess' => max(0.0, round($s - $u, 4)),
+                'stage' => $labels[$stage], 'stage_qty' => $s,
+                'upstream' => $labels[$up], 'upstream_qty' => $u,
+            ];
+        }
+        $out[$id] = ['window_no' => $row['window_no'], 'checks' => $checks];
+    }
+    $stmt->close();
+    return $out;
+}
+
+/**
+ * Call after a challan's quantities were written (inside the caller's transaction), with $before taken from
+ * challan_stage_excess() BEFORE the change. Throws an Exception (the caller rolls back) when the change made
+ * any later stage run further ahead of what it depends on than it already was - so data that was already
+ * out of line never blocks an unrelated edit. $work_order_detail_ids: every window the change touched.
+ */
+function challan_assert_no_new_stage_excess($conn, array $before, array $work_order_detail_ids) {
+    $after = challan_stage_excess($conn, array_merge($work_order_detail_ids, array_keys($before)));
+    $fmt = function ($n) { return rtrim(rtrim(number_format((float)$n, 3, '.', ''), '0'), '.'); };
+    $problems = [];
+    foreach ($after as $id => $info) {
+        foreach ($info['checks'] as $key => $c) {
+            $was = (float)($before[$id]['checks'][$key]['excess'] ?? 0.0);
+            if ($c['excess'] > $was + 0.0001) {
+                $problems[] = "Window \"{$info['window_no']}\": {$fmt($c['stage_qty'])} {$c['stage']} already, but only {$fmt($c['upstream_qty'])} {$c['upstream']} would be left";
+            }
+        }
+    }
+    if ($problems) {
+        throw new Exception("This change is not allowed because a later stage would be ahead of the stage it depends on. " . implode('; ', array_unique($problems)) . ". Reduce or delete the later challan first.");
+    }
+}

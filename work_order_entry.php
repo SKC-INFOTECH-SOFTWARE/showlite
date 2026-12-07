@@ -345,26 +345,32 @@ if (isset($_POST['submit'])) {
         // INSERT BILLING TERMS
         $stmt_billing = $conn->prepare("
             INSERT INTO work_order_billing_terms (
-                billing_terms_id, work_order_id, wo_value_percentage
+                billing_terms_id, work_order_id, wo_value_percentage, display_order
             ) VALUES (
-                ?, ?, ?
+                ?, ?, ?, ?
             )");
 
+        // Rows arrive in the order they stand on screen (they can be dragged by the # column),
+        // and that order is what display_order keeps.
+        $billing_display_order = 0;
         foreach ($_POST['billing_terms'] as $index => $billing_terms_id) {
             $billing_terms_id = (int)$_POST['billing_terms'][$index];
             $wo_value_percentage = (float)$_POST['billing_percentage'][$index];
+            $billing_display_order++;
 
             $billing_params = [
                 'billing_terms_id' => $billing_terms_id,
                 'work_order_id' => $work_order_id,
-                'wo_value_percentage' => $wo_value_percentage
+                'wo_value_percentage' => $wo_value_percentage,
+                'display_order' => $billing_display_order
             ];
 
             $stmt_billing->bind_param(
-                "iid",
+                "iidi",
                 $billing_params['billing_terms_id'],
                 $billing_params['work_order_id'],
-                $billing_params['wo_value_percentage']
+                $billing_params['wo_value_percentage'],
+                $billing_params['display_order']
             );
             $stmt_billing->execute();
         }
@@ -554,6 +560,22 @@ if ($old_input === null) {
         }
         #workDetailsTable tbody tr.drag-over-bottom {
             box-shadow: inset 0 -2px 0 0 #507596 !important;
+        }
+        /* Billing Terms rows: drag up / down by the # column (hand cursor on the number) */
+        #billingRows.billing-sortable .billing-row-number {
+            cursor: grab;
+            user-select: none;
+        }
+        #billingTermsTable tbody tr.dragging td {
+            background-color: #dbe6f0 !important;
+        }
+        #billingTermsTable tbody tr.dragging {
+            box-shadow: 0 0 0 2px #507596 inset !important;
+        }
+        body.billing-row-dragging,
+        body.billing-row-dragging * {
+            cursor: grabbing !important;
+            user-select: none !important;
         }
         .grand-total {
             font-weight: bold !important;
@@ -1112,9 +1134,9 @@ if ($old_input === null) {
                                                                     <th style="width: 5%;" ></th>
                                                                 </tr>
                                                             </thead>
-                                                            <tbody id="billingRows">
+                                                            <tbody id="billingRows" class="billing-sortable">
                                                                 <tr class="billing-row">
-                                                                    <td class="billing-row-number text-center">1</td>
+                                                                    <td class="billing-row-number text-center" title="Drag to reorder">1</td>
                                                                     <td>
                                                                         <select name="billing_terms[]" required class="form-select form-select-sm billing-term-select" style="font-size: 14px !important;">
                                                                             <option value="">-- Select Billing Term --</option>
@@ -1645,6 +1667,55 @@ if ($old_input === null) {
                     refreshBillingTermOptions();
                     updateBillingTotal();
                 });
+
+                // ---------- Drag Billing Terms rows up / down by the # column ----------
+                // Press on a row's number and move the mouse: the row follows the pointer up or down
+                // and the numbers update as it moves; let go to drop it. Driven by plain mouse events
+                // (not the browser's drag-and-drop), so it behaves the same in every browser. The saved
+                // order is the order the rows stand in on submit.
+                var billingDragRow = null;
+
+                function billingDragStop() {
+                    if (!billingDragRow) return;
+                    billingDragRow.removeClass('dragging');
+                    $('body').removeClass('billing-row-dragging');
+                    billingDragRow = null;
+                    updateBillingRowNumbers();
+                }
+
+                $('#billingRows').on('mousedown', '.billing-row-number', function(e) {
+                    if (e.which !== 1) return;          // left button only
+                    e.preventDefault();                 // no text selection while dragging
+                    billingDragRow = $(this).closest('.billing-row');
+                    billingDragRow.addClass('dragging');
+                    $('body').addClass('billing-row-dragging');
+                });
+
+                $(document).on('mousemove', function(e) {
+                    if (!billingDragRow) return;
+                    if (e.buttons === 0) { billingDragStop(); return; }   // button released outside the window
+                    e.preventDefault();
+                    var moved = false, movedUp = false;
+                    var prev = billingDragRow.prev('.billing-row');
+                    while (prev.length) {               // pointer above the middle of the row above: move up
+                        var rp = prev[0].getBoundingClientRect();
+                        if (e.clientY >= rp.top + rp.height / 2) break;
+                        billingDragRow.insertBefore(prev);
+                        moved = movedUp = true;
+                        prev = billingDragRow.prev('.billing-row');
+                    }
+                    var next = billingDragRow.next('.billing-row');
+                    while (!movedUp && next.length) {   // pointer below the middle of the row below: move down
+                        var rn = next[0].getBoundingClientRect();
+                        if (e.clientY <= rn.top + rn.height / 2) break;
+                        billingDragRow.insertAfter(next);
+                        moved = true;
+                        next = billingDragRow.next('.billing-row');
+                    }
+                    if (moved) updateBillingRowNumbers();
+                });
+
+                $(document).on('mouseup', billingDragStop);
 
                 $(document).on('change', '.billing-term-select', function() {
                     refreshBillingTermOptions();

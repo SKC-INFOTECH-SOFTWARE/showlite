@@ -80,7 +80,8 @@ $billing_stmt = $conn->prepare("
     SELECT wobt.*, btm.billing_term
     FROM work_order_billing_terms wobt
     JOIN billing_terms_master btm ON wobt.billing_terms_id = btm.billing_terms_id
-    WHERE wobt.work_order_id = ?");
+    WHERE wobt.work_order_id = ?
+    ORDER BY wobt.display_order, wobt.wobt_id");
 $billing_stmt->bind_param("i", $work_order_id);
 $billing_stmt->execute();
 $billing_result = $billing_stmt->get_result();
@@ -781,13 +782,17 @@ if (isset($_POST['submit']) && $edit_mode) {
 
         // Insert new billing terms
         $stmt_billing = $conn->prepare("
-            INSERT INTO work_order_billing_terms (billing_terms_id, work_order_id, wo_value_percentage)
-            VALUES (?, ?, ?)");
+            INSERT INTO work_order_billing_terms (billing_terms_id, work_order_id, wo_value_percentage, display_order)
+            VALUES (?, ?, ?, ?)");
 
+        // Rows arrive in the order they stand on screen (they can be dragged by the # column);
+        // display_order keeps that order. Moving a billed row is fine: its term and % don't change.
+        $billing_display_order = 0;
         foreach ($_POST['billing_terms'] as $index => $billing_terms_id) {
             $billing_terms_id = (int)$billing_terms_id;
             $wo_value_percentage = (float)$_POST['billing_percentage'][$index];
-            $stmt_billing->bind_param("iid", $billing_terms_id, $work_order_id, $wo_value_percentage);
+            $billing_display_order++;
+            $stmt_billing->bind_param("iidi", $billing_terms_id, $work_order_id, $wo_value_percentage, $billing_display_order);
             $stmt_billing->execute();
         }
         $stmt_billing->close();
@@ -1062,6 +1067,23 @@ if (isset($_POST['submit']) && $edit_mode) {
         }
         #workDetailsTable tbody tr.drag-over-bottom {
             box-shadow: inset 0 -2px 0 0 #507596 !important;
+        }
+        /* Billing Terms rows: drag up / down by the # column (edit mode only - the tbody
+           carries .billing-sortable only then) */
+        #billingRows.billing-sortable .billing-row-number {
+            cursor: grab;
+            user-select: none;
+        }
+        #billingTermsTable tbody tr.dragging td {
+            background-color: #dbe6f0 !important;
+        }
+        #billingTermsTable tbody tr.dragging {
+            box-shadow: 0 0 0 2px #507596 inset !important;
+        }
+        body.billing-row-dragging,
+        body.billing-row-dragging * {
+            cursor: grabbing !important;
+            user-select: none !important;
         }
         /* Fixed footer bar: never has to be scrolled to. Left offset matches the
            AdminLTE sidebar width; adjust if your sidebar differs. */
@@ -1640,7 +1662,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                     <th style="width: 5%;"></th>
                                                                 </tr>
                                                             </thead>
-                                                            <tbody id="billingRows">
+                                                            <tbody id="billingRows"<?php echo $edit_mode ? ' class="billing-sortable"' : ''; ?>>
                                                                 <?php
                                                                 $billing_row_number = 1;
                                                                 while ($billing = $billing_result->fetch_assoc()) {
@@ -1648,7 +1670,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                     $billing_locked = $edit_mode && $is_billed_term;
                                                                 ?>
                                                                     <tr class="billing-row<?php echo $is_billed_term ? ' billing-row-locked' : ''; ?>" data-billed="<?php echo $is_billed_term ? '1' : '0'; ?>">
-                                                                        <td class="billing-row-number text-center"><?php echo $billing_row_number; ?></td>
+                                                                        <td class="billing-row-number text-center"<?php echo $edit_mode ? ' title="Drag to reorder"' : ''; ?>><?php echo $billing_row_number; ?></td>
                                                                         <td>
                                                                             <select name="billing_terms[]" <?php echo $edit_mode ? 'required' : 'disabled'; ?> <?php echo $billing_locked ? 'disabled title="Already billed - cannot be changed"' : ''; ?> class="form-select form-select-sm billing-term-select" style="font-size: 14px !important;">
                                                                                 <option value="">-- Select Billing Term --</option>
@@ -2246,9 +2268,16 @@ if (isset($_POST['submit']) && $edit_mode) {
                     }
 
                     $('#addBillingRow').click(function() {
+                        // The first row may be an already-billed (locked) row, especially once rows are
+                        // dragged, so strip every lock from the copy: a new row is always a blank, open row.
                         var row = $('.billing-row').first().clone();
+                        row.removeClass('billing-row-locked dragging drag-over-top drag-over-bottom')
+                           .attr('data-billed', '0');
+                        row.find('input[type="hidden"][name="billing_terms[]"]').remove();
+                        row.find('select').prop('disabled', false).removeAttr('title');
                         row.find('select, input').val('');
-                        row.find('input').prop('readonly', false);
+                        row.find('input').prop('readonly', false).removeAttr('title');
+                        row.find('td').last().html('<button type="button" class="btn-remove" title="Remove row"><i class="fa-regular fa-trash-can"></i></button>');
                         $('#billingRows').append(row);
                         updateBillingRowNumbers();
                         refreshBillingTermOptions();
@@ -2268,6 +2297,55 @@ if (isset($_POST['submit']) && $edit_mode) {
                         refreshBillingTermOptions();
                         updateBillingTotal();
                     });
+
+                    // ---------- Drag Billing Terms rows up / down by the # column ----------
+                    // Press on a row's number and move the mouse: the row follows the pointer up or down
+                    // and the numbers update as it moves; let go to drop it. Driven by plain mouse events
+                    // (not the browser's drag-and-drop), so it behaves the same in every browser. The saved
+                    // order is the order the rows stand in on submit.
+                    var billingDragRow = null;
+
+                    function billingDragStop() {
+                        if (!billingDragRow) return;
+                        billingDragRow.removeClass('dragging');
+                        $('body').removeClass('billing-row-dragging');
+                        billingDragRow = null;
+                        updateBillingRowNumbers();
+                    }
+
+                    $('#billingRows').on('mousedown', '.billing-row-number', function(e) {
+                        if (e.which !== 1) return;          // left button only
+                        e.preventDefault();                 // no text selection while dragging
+                        billingDragRow = $(this).closest('.billing-row');
+                        billingDragRow.addClass('dragging');
+                        $('body').addClass('billing-row-dragging');
+                    });
+
+                    $(document).on('mousemove', function(e) {
+                        if (!billingDragRow) return;
+                        if (e.buttons === 0) { billingDragStop(); return; }   // button released outside the window
+                        e.preventDefault();
+                        var moved = false, movedUp = false;
+                        var prev = billingDragRow.prev('.billing-row');
+                        while (prev.length) {               // pointer above the middle of the row above: move up
+                            var rp = prev[0].getBoundingClientRect();
+                            if (e.clientY >= rp.top + rp.height / 2) break;
+                            billingDragRow.insertBefore(prev);
+                            moved = movedUp = true;
+                            prev = billingDragRow.prev('.billing-row');
+                        }
+                        var next = billingDragRow.next('.billing-row');
+                        while (!movedUp && next.length) {   // pointer below the middle of the row below: move down
+                            var rn = next[0].getBoundingClientRect();
+                            if (e.clientY <= rn.top + rn.height / 2) break;
+                            billingDragRow.insertAfter(next);
+                            moved = true;
+                            next = billingDragRow.next('.billing-row');
+                        }
+                        if (moved) updateBillingRowNumbers();
+                    });
+
+                    $(document).on('mouseup', billingDragStop);
 
                     $(document).on('change', '.billing-term-select', function() {
                         refreshBillingTermOptions();

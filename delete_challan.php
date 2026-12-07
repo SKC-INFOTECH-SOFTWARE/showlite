@@ -18,7 +18,7 @@ if (!$challan_id) {
 
 // Fetch challan with its type info for RBAC module derivation
 $stmt = $conn->prepare("
-    SELECT c.challan_no, c.work_order_id,
+    SELECT c.challan_no, c.work_order_id, c.challan_for_id,
            cfm.challan_related_to, cfm.challan_for
     FROM challans c
     JOIN challan_for_master cfm ON c.challan_for_id = cfm.challan_for_id
@@ -75,23 +75,12 @@ if ($scrap_billed_on) {
     exit;
 }
 
-// LIFO check: only the most recently created challan of this TYPE for this work order can be deleted.
-// Each challan type tracks its own LIFO sequence (matching the edit restriction on the detail pages).
-$stmt = $conn->prepare("
-    SELECT c.challan_id
-    FROM challans c
-    JOIN challan_for_master cfm ON c.challan_for_id = cfm.challan_for_id
-    WHERE c.work_order_id = ? AND cfm.challan_related_to = ?
-    ORDER BY c.challan_id DESC
-    LIMIT 1
-");
-$stmt->bind_param("is", $challan['work_order_id'], $challan['challan_related_to']);
-$stmt->execute();
-$latest_row = $stmt->get_result()->fetch_assoc();
-$stmt->close();
-
-if (!$latest_row || (int)$latest_row['challan_id'] !== $challan_id) {
-    $response['message'] = 'Only the most recently created challan of this type for this work order can be deleted.';
+// Only the LATEST challan of its own Challan For (Frame, Shutter, Glass ...) on the work order can be
+// deleted - the same rule as editing on the challan detail pages (challan_newer_same_type() in
+// config/challan_functions.php). A challan with no work order is always the latest.
+$newer_same_type = challan_newer_same_type($conn, $challan_id, $challan['work_order_id'], $challan['challan_for_id']);
+if ($newer_same_type) {
+    $response['message'] = 'This challan cannot be deleted. ' . challan_newer_same_type_message($newer_same_type, 'deleted');
     echo json_encode($response);
     exit;
 }
@@ -117,11 +106,18 @@ try {
     $detail_rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
 
+    // Later-stage guard: deleting e.g. a Frame challan must not leave more frames erected than delivered.
+    $stage_ids = array_map('intval', array_column($detail_rows, 'work_order_detail_id'));
+    $stage_before = challan_stage_excess($conn, $stage_ids);
+
     foreach ($detail_rows as $row) {
         // Reverse: pass negative qty as new_qty, 0 as old_qty
         $neg = -(float)$row['this_challan'];
         update_dispatch_tracking($conn, (int)$row['work_order_detail_id'], (int)$row['challan_for_id'], $neg, 0);
     }
+
+    // Throws if a later stage would now be ahead; the catch below rolls the delete back.
+    challan_assert_no_new_stage_excess($conn, $stage_before, $stage_ids);
 
     // Remove packing notes
     $stmt = $conn->prepare("DELETE FROM challan_packing_note WHERE challan_id = ?");
