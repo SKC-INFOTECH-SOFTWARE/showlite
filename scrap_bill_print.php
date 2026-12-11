@@ -77,7 +77,7 @@ $ship_address = $has_site ? $bill['site_address'] : $bill['client_address'];
 $ship_state = $has_site ? ($bill['site_state'] ?: $bill['client_state']) : $bill['client_state'];
 $ship_state_code = $has_site ? ($bill['site_state_code'] ?: $bill['client_state_code']) : $bill['client_state_code'];
 
-$bill_date = date('d-m-y', strtotime($bill['bill_date']));
+$bill_date = date('d-m-Y', strtotime($bill['bill_date']));
 
 // Rate shown beside each tax line (from the tax master, e.g. "9%"): the rate column of the sheet.
 // "For Showlite Aluminium Industries Pvt. Ltd.": the company name in capitals-and-small letters, with "(P) LTD." written out as on the sheet.
@@ -182,7 +182,11 @@ foreach ($challans as $c) {
         table.items tr.sum.bold td.k { font-weight: 600; font-family: 'Segoe UI', Tahoma, Verdana, sans-serif; }
         table.items tr.sum td.rt { text-align: center; }
         table.items tr.first td.amt { border-top: 1px solid #000; }
-        table.items tr.grand td.amt { border-top: 1px solid #000; border-bottom: 3px double #000; font-weight: 600; font-family: 'Segoe UI', Tahoma, Verdana, sans-serif; }
+        table.items tr.grand td.amt { border-top: 1px solid #000; border-bottom: 3px double #000; font-weight: 700; font-family: 'Segoe UI', Tahoma, Verdana, sans-serif; }
+        /* TOTAL AMOUNT label and amount: full bold (700), stronger than the TOTAL row above */
+        table.items tr.sum.grand td.k { font-weight: 700; }
+        /* Our Challan No. / Our Way Bill No. / Vehicle No.: same label width, so their values start in one column */
+        .ref-lbl { flex: 0 0 auto; min-width: 112px; padding-right: 8px; white-space: nowrap; }
         /* The amount in words starts at the left edge of the box and runs across the column lines, as on the sheet:
            it is positioned inside the first cell, as wide as the text but at most 1300% of that cell (about 78% of the table),
            so it stops short of the E & O.E. column and a very long amount wraps onto a second line. It has a white
@@ -224,7 +228,7 @@ foreach ($challans as $c) {
             </table>
         </div>
         <div style="width:34%; text-align:right; line-height:1.6;">
-            <p style="font-size:12px;"><span style="font-size:11.5px;"><b class="semi" style="font-size:11.5px;">Invoice</b> No.:</span> <b class="semi" style="font-size:11.5px;"><?php echo sbp($bill['bill_no']); ?></b></p>
+            <p style="font-size:12px;"><span style="font-size:12px;"><b class="semi" style="font-size:12px;">Invoice</b> No.:</span> <b class="semi" style="font-size:12px;"><?php echo sbp($bill['bill_no']); ?></b></p>
             <p style="font-size:12px;"><span style="font-size:11.5px;">Date:</span> <b class="semi" style="font-size:11.5px;"><?php echo sbp($bill_date); ?></b></p>
             <p style="margin-top:12px;">Email: <?php echo challan_print_text($company['email'] ?? ''); ?></p>
             <p>Phone: <?php if (!empty($company['phone_no2'])): ?>(M) <?php echo challan_print_text($company['phone_no2']); ?><br><?php endif; ?>(O) <?php echo challan_print_text($company['phone_no'] ?? ''); ?></p>
@@ -327,7 +331,7 @@ foreach ($challans as $c) {
             </div>
         </div>
         <div style="margin-top:10px; display:flex; align-items:flex-start;">
-            <span class="seg" style="flex:0 0 auto; margin-right:22px;">Our Challan No.:</span>
+            <span class="seg ref-lbl">Our Challan No.:</span>
             <?php if (count($challan_parts) > 8): ?>
             <div class="seg" style="flex:1 1 auto; font-size:11px; line-height:1.55;">
                 <?php foreach ($challan_parts as $i => $cp): ?>
@@ -342,15 +346,15 @@ foreach ($challans as $c) {
             </div>
             <?php endif; ?>
         </div>
-        <p class="seg" style="margin-top:10px;">Our Way Bill No.: <?php echo trim((string)$bill['way_bill_no']) !== '' ? '<b>' . sbp($bill['way_bill_no']) . '</b>' : '<span style="display:inline-block; width:260px; border-bottom:1px solid #333;">&nbsp;</span>'; ?></p>
-        <p class="seg" style="margin-top:10px;">Vehicle No.: <b><?php echo sbp($bill['vehicle_text'] ?? ''); ?></b></p>
+        <div class="seg" style="margin-top:10px; display:flex; align-items:baseline;"><span class="ref-lbl">Our Way Bill No.:</span><span><?php echo trim((string)$bill['way_bill_no']) !== '' ? '<b>' . sbp($bill['way_bill_no']) . '</b>' : '<span style="display:inline-block; width:260px; border-bottom:1px solid #333;">&nbsp;</span>'; ?></span></div>
+        <div class="seg" style="margin-top:10px; display:flex; align-items:baseline;"><span class="ref-lbl">Vehicle No.:</span><b><?php echo sbp($bill['vehicle_text'] ?? ''); ?></b></div>
     </div>
 
     <!-- bank | signature: pinned to the foot of the page -->
     <div class="row foot indent" style="margin-top:26px; align-items:baseline;">
         <div style="width:52%; padding-right:16px; line-height:1.55;">
             <?php if (!empty($bill['bank_name'])): ?>
-                <p style="font-size:12.5px; margin-top:0;"><b class="semi">Our Bank A/c Details :</b></p>
+                <p style="font-size:12.5px; margin-top:0;"><b class="semi" style="text-decoration: underline; text-decoration-color: #999999; text-decoration-thickness: 1px; text-underline-offset: 2px;">Our Bank A/c Details :</b></p>
                 <p style="font-size:12.5px; margin-top:3px;"><b class="semi"><?php echo challan_print_text($bill['bank_name']); ?>,</b></p>
                 <p style="font-size:12.5px; margin-top:0;"><b class="semi">C/A No. : <?php echo challan_print_text($bill['account_no']); ?></b></p>
                 <p style="font-size:12.5px; margin-top:0;"><b class="semi">IFSC : <?php echo challan_print_text($bill['ifsc_code']); ?></b></p>

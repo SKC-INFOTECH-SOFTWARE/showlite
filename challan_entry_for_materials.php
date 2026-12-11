@@ -792,7 +792,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
                                                             <input type="text" class="pending_qty" name="pending_qty[]" readonly>
                                                         </td>
                                                         <td><input type="text" class="this_challan" name="this_challan[]" oninput="check_decimal(this);" maxlength="10" autocomplete="off" required></td>
-                                                        <td><input type="text" class="remarks" name="remarks[]" ></td>
+                                                        <td><input type="text" class="remarks" name="remarks[]" maxlength="8"></td>
                                                         <td><input type="text" step="0.001" class="total_area_sqft" name="total_area_sqft[]" readonly></td>
                                                         <td><input type="text" class="frame" name="frame[]" readonly></td>
                                                         <td><input type="text" class="shutter" name="shutter[]" readonly></td>

@@ -3,6 +3,7 @@ include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
 include "number_to_words_inr.php";
+require_once "./config/format_helpers.php";
 
 // =========================================================================
 // SELECT `challan_id`, `challan_no`, `challan_date`, `client_id`, `site_id`, `work_order_id`, `challan_for_id`, `vehicle_id`, `total_this_challan`, `grand_total_area_sqft`, `total_frame`, `total_shutter`, `grand_total_frame_shutter`, `grand_total_frame_shutter_qty`, `grand_total_glass_qty`, `created_at`, `updated_at` FROM `challans` WHERE 1
@@ -492,7 +493,7 @@ if ($_GET['bill_entry_id']) {
                     // (stored width/height/rate = 0, qty = 1), so they get no item number and
                     // blank dimension/rate/qty cells -- same as tax_invoice_print.php.
                     $is_item_row = ($detail['row_type'] ?? 'ITEM') === 'ITEM';
-                    $unit_rate = $is_item_row ? number_format(round((float)$detail['unit_rate'])) : '';
+                    $unit_rate = $is_item_row ? inr_format(round((float)$detail['unit_rate']), 0) : '';
                     $quantity = $is_item_row ? $detail['quantity'] : '';
                     $value = $detail['value'];
                     if ($is_item_row) {
@@ -525,7 +526,7 @@ if ($_GET['bill_entry_id']) {
                         </div>
                         <div style="width: 14%; text-align: right;">
                             <p style="font-size: 10.5px; margin-top: 15px; padding-right: 5px;">
-                                <?php echo number_format(round($value)); ?>
+                                <?php echo inr_format(round($value), 0); ?>
                             </p>
                         </div>
                     </div>
@@ -569,11 +570,11 @@ if ($_GET['bill_entry_id']) {
                         <p style="font-size: <?php echo $tr['lsize']; ?>; padding-left: 6px; padding-bottom: 5px; margin-top: 5px; white-space: nowrap;"><?php echo $tr['bold'] ? '<b>' . $tr['label'] . '</b>' : $tr['label']; ?></p>
                     </div>
                     <div style="<?php echo $qcell; ?>">
-                        <?php if (!empty($tr['in_qty'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;"><?php echo number_format(round($tr['value'])); ?></p><?php endif; ?>
+                        <?php if (!empty($tr['in_qty'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;"><?php echo inr_format(round($tr['value']), 0); ?></p><?php endif; ?>
                     </div>
                     <div style="<?php echo $vcell; ?>">
-                        <?php if (empty($tr['in_qty'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;"><?php echo $tr['bold'] ? '<b>' . number_format(round($tr['value'])) . '</b>' : number_format(round($tr['value'])); ?></p>
-                        <?php elseif (isset($tr['vsum'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;"><?php echo number_format($tr['vsum']); ?></p><?php endif; ?>
+                        <?php if (empty($tr['in_qty'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;"><?php echo $tr['bold'] ? '<b>' . inr_format(round($tr['value']), 0) . '</b>' : inr_format(round($tr['value']), 0); ?></p>
+                        <?php elseif (isset($tr['vsum'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;"><?php echo inr_format($tr['vsum'], 0); ?></p><?php endif; ?>
                     </div>
                 </div>
                 <?php } ?>

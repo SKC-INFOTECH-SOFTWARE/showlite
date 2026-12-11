@@ -192,7 +192,7 @@ if (isset($_GET['challan_id'])) {
 
         @page {
             size: A4;
-            margin: 0.6cm 1.2cm;
+            margin: 0.9cm 1.2cm 0.6cm;
             background-color: white;
         }
 
@@ -201,6 +201,18 @@ if (isset($_GET['challan_id'])) {
             padding: 0;
             font-size: 10.5px;
         }
+        /* Item rows (SL.No, details, quantity): one smaller size so columns like REMARKS fit; a word too long
+           for its column breaks inside the cell instead of running over the border. */
+        .ch-data-row, .ch-data-row div, .ch-data-row p { font-size: 10.5px; }
+        .ch-data-row div { overflow-wrap: anywhere; }
+        /* Consignee block: address (left 61%) and W.O. No / Date (right 39%) each keep their share and wrap
+           inside it; the W.O. No never breaks (the right side grows, the address wraps more). */
+        .hdr-left { flex: 1 1 0; min-width: 0; }
+        .hdr-right { flex: 0 0 auto; width: auto !important; min-width: 39%; }   /* grows when the W.O. No needs more room */
+        .hdr-right .hdr-val { flex: 0 0 auto; }
+        /* Regd.Office / Place of Despatch rows: Email / Phones take only the room they need, the address gets the rest */
+        .co-aside { flex: 0 0 auto; width: auto !important; padding-left: 8px; white-space: nowrap; }
+        .hdr-val { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
         .print_page {
             width: 21cm;
             height: 29.7cm;
@@ -208,7 +220,7 @@ if (isset($_GET['challan_id'])) {
             left: 50%;
             transform: translate(-50%, 0);
             box-sizing: border-box;
-            padding: 0.6cm 1.2cm;
+            padding: 0.9cm 1.2cm 0.6cm;
             background-color: white;
         }
         #page_margin {
@@ -288,8 +300,8 @@ if (isset($_GET['challan_id'])) {
                 <div style="width: 33.33%;">
                     <p style="font-size: 15.5px; font-weight: 700; text-align: center; font-family: Tahoma, Verdana, sans-serif;">DELIVERY CHALLAN</p>
                 </div>
-                <div style="width: 1%;"></div>
-                <div style="width: 32.33%;">
+                <div style="width: 4%;"></div>
+                <div style="width: 29.33%;">
                     <div>
                         <div style="display:flex;">
                             <div style="width: 90px; flex-shrink: 0; text-align: left; white-space: nowrap;">Challan No</div>
@@ -312,35 +324,35 @@ if (isset($_GET['challan_id'])) {
             </div>
             <!-- regd_office  email =========================================-->
             <div style="display: flex; margin-top: 2px;">
-                <div style="width: 70%; display: flex;">
+                <div class="hdr-left" style="width: 70%; display: flex;">
                     <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
                         <span style="font-size: 11px; font-weight: 700!important;">Regd.Office</span>
                     </div>
                     <div style="width: 10px; flex-shrink: 0; padding-right: 5px; font-weight: 700!important;">
                         :
                     </div>
-                    <div>
+                    <div class="hdr-val">
                         <?php echo challan_print_text($company_details['regd_office']);?>
                     </div>
                 </div>
-                <div style="width: 30%;">
+                <div class="co-aside" style="width: 30%;">
                     <div style="text-align:right;">Email : <?php echo challan_print_text($company_details['email']);?></div>
                 </div>
             </div>
             <!-- place_of_despatch  phone_no -->
             <div style="display: flex; margin-top: 2px;">
-                <div style="width: 70%; display: flex;">
+                <div class="hdr-left" style="width: 70%; display: flex;">
                     <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
                         <span style="font-size: 11px; font-weight: 700!important;">Place of Despatch</span>
                     </div>
                     <div style="width: 10px; flex-shrink: 0; padding-right: 5px; font-weight: 700!important;">
                         :
                     </div>
-                    <div>
+                    <div class="hdr-val">
                        <?php echo challan_print_text($company_details['place_of_despatch']);?>
                     </div>
                 </div>
-                <div style="width: 30%;">
+                <div class="co-aside" style="width: 30%;">
                     <div style="text-align:right;">Phones : <?php echo challan_print_text($company_details['phone_no']);?></div>
                 </div>
             </div>
@@ -416,22 +428,22 @@ if (isset($_GET['challan_id'])) {
             </div>
             <!-- client_address ---------WORK ORDER NO (blank, spacing kept, if absent) -->
             <div style="display: flex; margin-top: 2px;">
-                <div style="width: 61%; display: flex;">
+                <div class="hdr-left" style="width: 61%; display: flex;">
                     <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
                         <span style="font-size: 11px;">Office Address</span>
                     </div>
                     <div style="width: 10px; flex-shrink: 0; padding-right: 5px;">
                         :
                     </div>
-                    <div>
+                    <div class="hdr-val">
                         <?php echo challan_print_text($row_1['client_address'] ?? '');?>
                     </div>
                 </div>
-                <div style="width: 39%; padding-left: 0;">
+                <div class="hdr-right" style="width: 39%; padding-left: 0;">
                     <div style="display:flex;">
-                        <div style="width: 114px; padding-right: 4px; flex-shrink: 0; text-align: left; white-space: nowrap;"><span style="font-size: 11px; font-weight: bold;">WORK ORDER NO</span></div>
+                        <div style="width: 114px; padding-right: 4px; flex-shrink: 0; text-align: left; white-space: nowrap;"><span style="font-size: 10px; font-weight: bold;">WORK ORDER NO</span></div>
                         <div style="width: 10px; flex-shrink: 0; text-align: left; font-weight: bold;">:</div>
-                        <div style="text-align: left; padding-left: 4px; white-space: nowrap;"><?php echo challan_print_text($row_1['manual_wo_reference'] ?? '');?></div>
+                        <div class="hdr-val" style="text-align: left; padding-left: 4px; white-space: nowrap; overflow-wrap: normal;"><?php echo challan_print_text($row_1['manual_wo_reference'] ?? '');?></div>
                     </div>
                 </div>
             </div>
@@ -454,22 +466,22 @@ if (isset($_GET['challan_id'])) {
             </div>
             <!-- Site Address--------WORK ORDER DATE (blank, spacing kept, if absent) -->
             <div style="display: flex; margin-top: 2px;">
-                <div style="width: 61%; display: flex;">
+                <div class="hdr-left" style="width: 61%; display: flex;">
                     <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
                         <span style="font-size: 11px;">Site Address</span>
                     </div>
                     <div style="width: 10px; flex-shrink: 0; padding-right: 5px;">
                         :
                     </div>
-                    <div>
+                    <div class="hdr-val">
                        <?php echo challan_print_text($row_1['site_address'] ?? '');?>
                     </div>
                 </div>
-                <div style="width: 39%; padding-left: 0;">
+                <div class="hdr-right" style="width: 39%; padding-left: 0;">
                         <div style="display:flex;">
-                             <div style="width: 114px; padding-right: 4px; flex-shrink: 0; text-align: left; white-space: nowrap;"><span style="font-size: 11px; font-weight: bold;">WORK ORDER DATE</span></div>
+                             <div style="width: 114px; padding-right: 4px; flex-shrink: 0; text-align: left; white-space: nowrap;"><span style="font-size: 10px; font-weight: bold;">WORK ORDER DATE</span></div>
                              <div style="width: 10px; flex-shrink: 0; text-align: left; font-weight: bold;">:</div>
-                             <div style="text-align: left; padding-left: 4px; white-space: nowrap;"><?php echo !empty($row_1['manual_wo_date']) ? date('d/m/Y', strtotime($row_1['manual_wo_date'])) : '';?></div>
+                             <div class="hdr-val" style="text-align: left; padding-left: 4px; white-space: nowrap;"><?php echo !empty($row_1['manual_wo_date']) ? date('d/m/Y', strtotime($row_1['manual_wo_date'])) : '';?></div>
                         </div>
                 </div>
             </div>
@@ -579,7 +591,7 @@ if (isset($_GET['challan_id'])) {
                 for ($i = 0; $i < count($challan_details); $i++) {
                     $total_this_challan += $challan_details[$i]['this_challan'];
                 ?>
-                <tr>
+                <tr class="ch-data-row">
                     <td style="border-right: 1px solid #000000; text-align: center; vertical-align: top;">
                         <div style="margin-top: 1px;">
                             <?php
@@ -660,7 +672,7 @@ if (isset($_GET['challan_id'])) {
                         </div>
                     </td>
                     <td style="vertical-align: top;">
-                        <div style="display: flex; font-size: 11px;">
+                        <div style="display: flex; font-size: 10px;"><!-- packing note lines: 10px (heading stays 11px) -->
                             <div style="width: 78%;margin-top: 1px;  padding-left: 5px;">
                                 <?php echo ($challan_packing_notes[$i]['note'] ?? '') !== '' ? challan_print_trim($challan_packing_notes[$i]['note'], 75) : '&nbsp;'; ?>
                             </div>
@@ -733,7 +745,7 @@ if (isset($_GET['challan_id'])) {
                 </b>
             </div>
 
-            <div style="width:100% ; display: flex; margin-top: 30px; font-size: 11.5px;">
+            <div style="width:100% ; display: flex; margin-top: 50px; font-size: 11.5px;">
                 <div style="width: 50%; text-align: left;">
                     <b>Signature of Recipient & Stamp</b>
                 </div>
@@ -743,5 +755,20 @@ if (isset($_GET['challan_id'])) {
             </div>
         </div>
     </section>
+<script>
+/* Both right-hand boxes (W.O. No row, W.O. Date row) take the width of the wider one, so the labels line up. */
+(function () {
+    function equalize() {
+        var boxes = [].slice.call(document.querySelectorAll(".hdr-right"));
+        boxes.forEach(function (b) { b.style.minWidth = ""; });
+        var w = Math.max.apply(null, boxes.map(function (b) { return b.getBoundingClientRect().width; }));
+        boxes.forEach(function (b) { b.style.minWidth = w + "px"; });
+    }
+    window.addEventListener("load", equalize);
+    window.addEventListener("beforeprint", equalize);
+    window.addEventListener("afterprint", equalize);
+    if (window.matchMedia) { var mq = window.matchMedia("print"); if (mq.addListener) mq.addListener(equalize); }
+})();
+</script>
 </body>
 </html>

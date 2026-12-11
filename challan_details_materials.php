@@ -1140,7 +1140,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                     <?php endif; ?>
                                                                 </td>
                                                                 <td><input type="text" class="this_challan" name="this_challan[]" value="<?php echo number_format((float)$detail['this_challan'], 2, '.', ''); ?>" oninput="check_decimal(this);" <?php echo $edit_mode ? 'required' : 'readonly'; ?> maxlength="10" autocomplete="off"></td>
-                                                                <td><input type="text" class="remarks" name="remarks[]" value="<?php echo htmlspecialchars($detail['remarks']); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
+                                                                <td><input type="text" class="remarks" name="remarks[]" maxlength="8" value="<?php echo htmlspecialchars($detail['remarks']); ?>" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
                                                                 <td><input type="text" step="0.001" class="total_area_sqft" name="total_area_sqft[]" value="<?php echo isset($detail['total_area_sqft']) ? number_format((float)$detail['total_area_sqft'], 3, '.', '') : ''; ?>" readonly></td>
                                                                 <td><input type="text" class="frame" name="frame[]" value="<?php echo number_format((float)$detail['frame'], 3, '.', ''); ?>" readonly></td>
                                                                 <td><input type="text" class="shutter" name="shutter[]" value="<?php echo number_format((float)$detail['shutter'], 3, '.', ''); ?>" readonly></td>
@@ -1173,7 +1173,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                     <input type="text" class="pending_qty" name="pending_qty[]" readonly style="display:none;">
                                                                 </td>
                                                                 <td><input type="text" class="this_challan" name="this_challan[]" maxlength="10" oninput="check_decimal(this);" autocomplete="off" required></td>
-                                                                <td><input type="text" class="remarks" name="remarks[]"></td>
+                                                                <td><input type="text" class="remarks" name="remarks[]" maxlength="8"></td>
                                                                 <td><input type="text" step="0.001" class="total_area_sqft" name="total_area_sqft[]" readonly></td>
                                                                 <td><input type="text" class="frame" name="frame[]" readonly></td>
                                                                 <td><input type="text" class="shutter" name="shutter[]" readonly></td>

@@ -3,6 +3,7 @@ include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
 include "number_to_words_inr.php";
+require_once "./config/format_helpers.php";
 
 // ===================================================================== 
 // SELECT `bill_footer_id`, `line_no`, `bill_footer_content` FROM `bill_footer_master` WHERE 1
@@ -534,7 +535,7 @@ function tax_invoice_challan_text(array $challans) {
                         </div>
                         <div style="width: 14%; text-align: right;">
                             <p style="font-size: 10.5px;  margin-top: 15px; padding-right: 5px;">
-                                <?php echo number_format(round($value)); ?>
+                                <?php echo inr_format(round($value), 0); ?>
                             </p>
                         </div>
                     </div>
@@ -599,11 +600,11 @@ function tax_invoice_challan_text(array $challans) {
                     </div>
                     <?php endif; ?>
                     <div style="<?php echo $qcell; ?>">
-                        <?php if (!empty($tr['in_qty'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;<?php echo $tr['under'] ? ' border-bottom: 1px solid #333333;' : ''; ?>"><?php echo number_format(round($tr['value'])); ?></p><?php endif; ?>
+                        <?php if (!empty($tr['in_qty'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;<?php echo !empty($tr['under']) ? ' border-bottom: 1px solid #333333;' : ''; ?>"><?php echo inr_format(round($tr['value']), 0); ?></p><?php endif; ?>
                     </div>
                     <div style="<?php echo $vcell; ?>">
-                        <?php if (empty($tr['in_qty'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;"><?php echo $tr['bold'] ? '<b>' . number_format(round($tr['value'])) . '</b>' : number_format(round($tr['value'])); ?></p>
-                        <?php elseif (isset($tr['vsum'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;"><?php echo number_format($tr['vsum']); ?></p><?php endif; ?>
+                        <?php if (empty($tr['in_qty'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;"><?php echo $tr['bold'] ? '<b>' . inr_format(round($tr['value']), 0) . '</b>' : inr_format(round($tr['value']), 0); ?></p>
+                        <?php elseif (isset($tr['vsum'])): ?><p style="font-size: <?php echo $tr['vsize']; ?>; padding-bottom: 5px; margin-top: 5px; padding-right: 5px;"><?php echo inr_format($tr['vsum'], 0); ?></p><?php endif; ?>
                     </div>
                 </div>
                 <?php } ?>
