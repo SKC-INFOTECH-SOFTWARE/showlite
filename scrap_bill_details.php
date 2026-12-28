@@ -88,8 +88,8 @@ if ($edit_mode && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'
             $rows = scrap_bill_validate_challans($conn, $client_id, $challan_ids, $scrap_bill_id);
             $amt = scrap_bill_amounts($conn, $quantity, $unit_rate, scrap_bill_is_inter_state($conn, $client_id));
 
-            $stmt = $conn->prepare("UPDATE scrap_bills SET bill_date = ?, client_id = ?, site_id = ?, description = ?, hsn_code = ?, quantity = ?, unit_rate = ?, taxable_value = ?, cgst_value = ?, sgst_value = ?, igst_value = ?, way_bill_no = ?, vehicle_text = ?, bank_master_id = ? WHERE scrap_bill_id = ?");
-            $stmt->bind_param("siissddddddssii", $bill_date, $client_id, $site_db, $description, $hsn_code, $quantity, $unit_rate, $amt['taxable'], $amt['cgst'], $amt['sgst'], $amt['igst'], $way_db, $veh_db, $bank_db, $scrap_bill_id);
+            $stmt = $conn->prepare("UPDATE scrap_bills SET bill_date = ?, client_id = ?, site_id = ?, description = ?, hsn_code = ?, quantity = ?, unit_rate = ?, taxable_value = ?, cgst_value = ?, sgst_value = ?, igst_value = ?, way_bill_no = ?, vehicle_text = ?, bank_master_id = ?, rcm_applicable = ? WHERE scrap_bill_id = ?");
+            $stmt->bind_param("siissddddddssiii", $bill_date, $client_id, $site_db, $description, $hsn_code, $quantity, $unit_rate, $amt['taxable'], $amt['cgst'], $amt['sgst'], $amt['igst'], $way_db, $veh_db, $bank_db, $rcm_applicable, $scrap_bill_id);
             $stmt->execute();
             $stmt->close();
 
@@ -166,6 +166,7 @@ $form = [
     'bank_master_id' => $bill['bank_master_id'],
     'way_bill_no' => $bill['way_bill_no'],
     'vehicle_text' => $bill['vehicle_text'],
+    'rcm_applicable' => (string)(int)$bill['rcm_applicable'],
     'description' => $bill['description'],
     'hsn_code' => $bill['hsn_code'],
     'quantity' => rtrim(rtrim(number_format((float)$bill['quantity'], 3, '.', ''), '0'), '.'),

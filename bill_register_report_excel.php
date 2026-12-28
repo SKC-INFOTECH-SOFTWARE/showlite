@@ -171,9 +171,8 @@ $col_count = 10;
         $total_bill_value = 0.0;
         while ($row = $result->fetch_assoc()) {
             $i++;
-            $tax_total = (float)$row['cgst_value'] + (float)$row['sgst_value'] + (float)$row['igst_value'] + (float)$row['utgst_value'];
-            $bill_value = (float)$row['taxable_value_for_gst'] + $tax_total;
-            $total_basic += (float)$row['taxable_value_for_gst'];
+            [$basic_value, $tax_total, $bill_value] = bill_register_row_amounts($row); // whole rupees, as printed on the bill
+            $total_basic += $basic_value;
             $total_tax += $tax_total;
             $total_bill_value += $bill_value;
 
@@ -186,9 +185,9 @@ $col_count = 10;
                 <td align='center' style='text-align:center;'>{$i}</td>
                 <td align='center' style='text-align:center; white-space:nowrap;'>" . htmlspecialchars($bill_no_display) . "</td>
                 <td align='center' style='text-align:center;'>" . ($row['bill_date'] ? date('d/m/Y', strtotime($row['bill_date'])) : 'N/A') . "</td>
-                <td align='right' style='text-align:right; mso-number-format:\"\\@\";'>" . inr_format($row['taxable_value_for_gst']) . "</td>
-                <td align='right' style='text-align:right; mso-number-format:\"\\@\";'>" . inr_format($tax_total) . "</td>
-                <td align='right' style='text-align:right; mso-number-format:\"\\@\";'>" . inr_format($bill_value) . "</td>
+                <td align='right' style='text-align:right; mso-number-format:\"\\@\";'>" . inr_format($basic_value, 0) . "</td>
+                <td align='right' style='text-align:right; mso-number-format:\"\\@\";'>" . inr_format($tax_total, 0) . "</td>
+                <td align='right' style='text-align:right; mso-number-format:\"\\@\";'>" . inr_format($bill_value, 0) . "</td>
                 <td align='center' style='text-align:center;'>" . htmlspecialchars($row['bill_through']) . "</td>
                 <td align='left' style='text-align:left;'>" . htmlspecialchars($wo_no_display) . "</td>
                 <td align='left' style='text-align:left;'>" . htmlspecialchars($row['client_name'] ?? '') . "</td>
@@ -200,9 +199,9 @@ $col_count = 10;
         <?php if ($i > 0): ?>
         <tr>
             <td colspan="3" align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5;">TOTAL</td>
-            <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($total_basic); ?></td>
-            <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($total_tax); ?></td>
-            <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($total_bill_value); ?></td>
+            <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($total_basic, 0); ?></td>
+            <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($total_tax, 0); ?></td>
+            <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($total_bill_value, 0); ?></td>
             <td colspan="4" style="background-color:#f1f3f5;"></td>
         </tr>
         <?php endif; ?>

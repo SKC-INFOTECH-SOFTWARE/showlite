@@ -486,7 +486,7 @@ if (isset($_POST['submit'])) {
                                                     <td class="label-cell">Direct Order No. <span class="text-danger">*</span></td>
                                                     <td><input style="font-size: 15px !important;" type="text" class="form-control form-control-sm" id="direct_order_no" name="direct_order_no" value="" autocomplete="off" required></td>
                                                     <td colspan="2">
-                                                        <button type="button" id="direct_challan_btn" class="btn btn-primary action-btn w-100 justify-content-center"><i class="fa-solid fa-truck"></i> DIRECT CHALLAN <span class="badge bg-light text-dark" id="dc_count"><?php echo count($challan_data); ?></span></button>
+                                                        <button type="button" id="direct_challan_btn" class="btn btn-primary action-btn w-100 justify-content-center"><i class="fa-solid fa-truck"></i> DIRECT CHALLAN CONNECTED IN THIS BILL <span class="badge bg-light text-dark" id="dc_count"><?php echo count($challan_data); ?></span></button>
                                                     </td>
                                                 </tr>
                                             </tbody>
@@ -1134,10 +1134,14 @@ if (isset($_POST['submit'])) {
             function inrFmt(v) { var r = Math.round(Math.abs(v)); return (v < 0 && r > 0 ? -r : r).toLocaleString('en-IN'); }
 
             function syncTotalDisplays() {
-                ['taxable_value_for_gst', 'cgst_value', 'sgst_value', 'igst_value', 'utgst_value', 'this_bill_value'].forEach(function(id) {
+                // This Bill Value shown = the sum of the rounded figures shown above it, as on the printed bill.
+                var shownTotal = 0;
+                ['taxable_value_for_gst', 'cgst_value', 'sgst_value', 'igst_value', 'utgst_value'].forEach(function(id) {
                     var v = parseFloat($('#' + id).val()) || 0;
                     $('#' + id + '_show').val(inrFmt(v));
+                    shownTotal += Math.round(v);
                 });
+                $('#this_bill_value_show').val(inrFmt(shownTotal));
             }
 
             function updateTotals() {

@@ -2,6 +2,7 @@
 include "./config/db.php";
 include "./config/session.php";
 require_once "./config/wo_window_identity.php";
+require_once "./config/summary_billing_report.php";
 
 // billing_terms_ids accepts a comma-separated list so a merged column (e.g. FRAMES,
 // which absorbs ALUMINIUM's quantity) can drill down into bills from both terms at
@@ -55,7 +56,9 @@ if (!empty($billing_terms_ids)) {
             bsd.this_bill_qty AS quantity,
             bsd.rate,
             COALESCE(wobt.wo_value_percentage, 0) AS wo_value_percentage,
-            ROUND(bsd.this_bill_qty * bsd.rate * COALESCE(wobt.wo_value_percentage, 0) / 100, 2) AS bill_value
+            ROUND(bsd.this_bill_qty * bsd.rate * COALESCE(wobt.wo_value_percentage, 0) / 100, 2) AS bill_value,
+            bsd.bill_summary_details_id,
+            bs.bill_summary_id
         FROM bill_summary bs
         JOIN bill_summary_details bsd ON bs.bill_summary_id = bsd.bill_summary_id
         JOIN bill_entries be ON bs.bill_entry_id = be.bill_entry_id
@@ -74,6 +77,13 @@ if (!empty($billing_terms_ids)) {
     $result = $stmt->get_result();
     $data = $result->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
+    // bill_value_rounded: the same line in whole rupees, as the bill shows it and as the Value reports add it up
+    // (config/summary_billing_report.php), so the popup's values sum to the cell that was clicked.
+    $rounded = sbr_rounded_line_values($conn, $work_order_id, array_column($data, 'bill_summary_id'));
+    foreach ($data as &$d) {
+        $d['bill_value_rounded'] = $rounded[(int)$d['bill_summary_details_id']] ?? (int)round((float)$d['bill_value']);
+    }
+    unset($d);
 }
 
 echo json_encode($data);

@@ -41,8 +41,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
             $amt = scrap_bill_amounts($conn, $quantity, $unit_rate, scrap_bill_is_inter_state($conn, $client_id));
             $bill_no = scrap_bill_next_no($conn, $bill_date);
 
-            $stmt = $conn->prepare("INSERT INTO scrap_bills (bill_no, bill_date, client_id, site_id, description, hsn_code, quantity, unit_rate, taxable_value, cgst_value, sgst_value, igst_value, way_bill_no, vehicle_text, bank_master_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->bind_param("ssiissddddddssi", $bill_no, $bill_date, $client_id, $site_db, $description, $hsn_code, $quantity, $unit_rate, $amt['taxable'], $amt['cgst'], $amt['sgst'], $amt['igst'], $way_db, $veh_db, $bank_db);
+            $stmt = $conn->prepare("INSERT INTO scrap_bills (bill_no, bill_date, client_id, site_id, description, hsn_code, quantity, unit_rate, taxable_value, cgst_value, sgst_value, igst_value, way_bill_no, vehicle_text, bank_master_id, rcm_applicable) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->bind_param("ssiissddddddssii", $bill_no, $bill_date, $client_id, $site_db, $description, $hsn_code, $quantity, $unit_rate, $amt['taxable'], $amt['cgst'], $amt['sgst'], $amt['igst'], $way_db, $veh_db, $bank_db, $rcm_applicable);
             $stmt->execute();
             $scrap_bill_id = $stmt->insert_id;
             $stmt->close();
@@ -82,7 +82,7 @@ $tax_labels = scrap_bill_tax_labels($conn);
 $mode = 'new';
 $page_title = 'Scrap Billing Entry';
 $form = array_merge(
-    ['bill_date' => date('Y-m-d'), 'description' => $scrap_type['description'], 'hsn_code' => '7602'],
+    ['bill_date' => date('Y-m-d'), 'description' => $scrap_type['description'], 'hsn_code' => '7602', 'rcm_applicable' => '0'],
     $posted ?? []
 );
 $form['bill_no'] = scrap_bill_next_no($conn, $form['bill_date']);

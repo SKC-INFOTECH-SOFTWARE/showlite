@@ -143,8 +143,18 @@ $ro = $is_view ? 'readonly' : '';
                                         </select>
                                         <?php endif; ?>
                                     </td>
-                                    <td class="label-cell"></td>
-                                    <td></td>
+                                    <td class="label-cell">Chargeable To RCM</td>
+                                    <td>
+                                        <?php $rcm_yes = (string)($form['rcm_applicable'] ?? '0') === '1'; ?>
+                                        <?php if ($is_view): ?>
+                                            <input type="text" class="form-control form-control-sm" value="<?php echo $rcm_yes ? 'Yes' : 'No'; ?>" readonly>
+                                        <?php else: ?>
+                                        <select class="form-select form-select-sm" id="rcm_applicable" name="rcm_applicable">
+                                            <option value="0" <?php echo $rcm_yes ? '' : 'selected'; ?>>No</option>
+                                            <option value="1" <?php echo $rcm_yes ? 'selected' : ''; ?>>Yes</option>
+                                        </select>
+                                        <?php endif; ?>
+                                    </td>
                                 </tr>
                                 </tbody>
                             </table>

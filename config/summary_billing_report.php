@@ -19,6 +19,73 @@
 require_once __DIR__ . '/wo_window_identity.php';
 
 /**
+ * Whole-rupee value of each bill line (one window on one summary sheet), as the bill shows it.
+ *
+ * A summary sheet (bill_summary: one bill, one Bill For) prints on the bill as ONE line, rounded to the rupee
+ * (round(bill_for_percentage_value)). Its window lines (qty x rate x the W.O.'s % for that Bill For) are shared
+ * out to match that line exactly: each gets its whole rupees, and the rupees left over go one each to the
+ * lines with the largest paise (ties: lower id first). So the windows of a sheet always add up to the bill's line.
+ *
+ * Returns [bill_summary_details_id => whole-rupee value] for every ITEM window line of the given sheets.
+ */
+function sbr_rounded_line_values($conn, $work_order_id, array $bill_summary_ids) {
+    $work_order_id = (int)$work_order_id;
+    $ids = array_values(array_unique(array_filter(array_map('intval', $bill_summary_ids))));
+    if (!$ids) return [];
+
+    $in = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = $conn->prepare("
+        SELECT bsd.bill_summary_details_id AS id, bs.bill_summary_id AS sid, bs.bill_for_percentage_value AS sheet_value,
+               bsd.this_bill_qty AS qty, bsd.rate, COALESCE(wobt.wo_value_percentage, 0) AS pct
+        FROM bill_summary_details bsd
+        JOIN bill_summary bs ON bs.bill_summary_id = bsd.bill_summary_id
+        JOIN bill_entries be ON be.bill_entry_id = bs.bill_entry_id AND be.work_order_id = ?
+        JOIN work_order_details wod ON wod.work_order_detail_id = bsd.work_order_detail_id AND wod.work_order_id = ?
+             AND (wod.row_type = 'ITEM' OR wod.row_type IS NULL)
+        LEFT JOIN work_order_billing_terms wobt ON wobt.work_order_id = ? AND wobt.billing_terms_id = bs.billing_terms_id
+        WHERE bs.bill_summary_id IN ($in)
+        ORDER BY bs.bill_summary_id, bsd.bill_summary_details_id
+    ");
+    $stmt->bind_param('iii' . str_repeat('i', count($ids)), $work_order_id, $work_order_id, $work_order_id, ...$ids);
+    $stmt->execute();
+    $lines = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+
+    $sheets = [];
+    foreach ($lines as $l) {
+        $sheets[(int)$l['sid']]['value'] = (float)$l['sheet_value'];
+        $sheets[(int)$l['sid']]['lines'][(int)$l['id']] = round((float)$l['qty'] * (float)$l['rate'] * (float)$l['pct'] / 100, 6);
+    }
+
+    $out = [];
+    foreach ($sheets as $sheet) {
+        $exact = $sheet['lines'];
+        $whole = [];
+        $frac = [];
+        foreach ($exact as $id => $v) {
+            $whole[$id] = floor($v + 1e-9);
+            $frac[$id] = $v - $whole[$id];
+        }
+        $left = (int)round($sheet['value']) - (int)array_sum($whole);
+        if ($left < 0 || $left > count($whole)) {
+            // the sheet's stored value doesn't fit its lines (should not happen): use the lines' own total
+            $left = (int)round(array_sum($exact)) - (int)array_sum($whole);
+        }
+        uksort($frac, function ($a, $b) use ($frac) {
+            return ($frac[$b] <=> $frac[$a]) ?: ($a <=> $b);
+        });
+        foreach (array_slice(array_keys($frac), 0, max(0, $left)) as $id) {
+            $whole[$id] += 1;
+        }
+        foreach ($whole as $id => $v) $out[$id] = (int)$v;
+    }
+    return $out;
+}
+
+/**
+ * Values are whole rupees: 'done' adds up each bill's lines as the bill shows them (sbr_rounded_line_values), and
+ * 'pending' is rounded per cell. Totals are sums of the cells, so every row and column adds up.
+ *
  * Returns:
  *   'columns' => [ ['id' => billing_terms_id, 'short_form' => ..., 'pct' => % of W.O. value,
  *                   'drill_ids' => billing terms a click on the column opens (own id + Aluminium when folded),
@@ -87,7 +154,8 @@ function sbr_load($conn, $work_order_id, $from_date = '', $to_date = '') {
     $types .= 'i';
     $params[] = $work_order_id;
     $stmt = $conn->prepare("
-        SELECT " . wo_window_root_sql('wod') . " AS root_id, bs.billing_terms_id AS term_id, bsd.this_bill_qty AS qty, bsd.rate
+        SELECT " . wo_window_root_sql('wod') . " AS root_id, bs.billing_terms_id AS term_id, bsd.this_bill_qty AS qty, bsd.rate,
+               bsd.bill_summary_details_id AS line_id, bs.bill_summary_id AS sheet_id
         FROM bill_summary_details bsd
         JOIN bill_summary bs ON bs.bill_summary_id = bsd.bill_summary_id
         JOIN bill_entries be ON be.bill_entry_id = bs.bill_entry_id AND be.work_order_id = ?{$date_sql}
@@ -99,22 +167,23 @@ function sbr_load($conn, $work_order_id, $from_date = '', $to_date = '') {
     $stmt->execute();
     $lines = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
+    $line_values = sbr_rounded_line_values($conn, $work_order_id, array_column($lines, 'sheet_id'));
 
     $agg = [];   // window (lineage root) => ['qty' => [term => qty], 'val' => [term => value], 'alu_qty', 'alu_val']
     foreach ($lines as $l) {
         $root = (int)$l['root_id'];
         $term = (int)$l['term_id'];
         $qty = (float)$l['qty'];
-        $rate = (float)$l['rate'];
+        $value = (float)($line_values[(int)$l['line_id']] ?? 0);   // whole rupees, as on the bill
         if (!isset($agg[$root])) $agg[$root] = ['qty' => [], 'val' => [], 'alu_qty' => 0.0, 'alu_val' => 0.0];
         $a = &$agg[$root];
         if ($fold_alu && $term === $alu_id) {
             // folded into FRAMES / SHUTTERS: quantity as it is, value at ALUMINIUM's own percentage
             $a['alu_qty'] += $qty;
-            $a['alu_val'] += $qty * $rate * $alu_pct / 100;
+            $a['alu_val'] += $value;
         } elseif (isset($col_by_id[$term])) {
             $a['qty'][$term] = ($a['qty'][$term] ?? 0.0) + $qty;
-            $a['val'][$term] = ($a['val'][$term] ?? 0.0) + $qty * $rate * $col_by_id[$term]['pct'] / 100;
+            $a['val'][$term] = ($a['val'][$term] ?? 0.0) + $value;
         }
         unset($a);
     }
@@ -158,9 +227,9 @@ function sbr_load($conn, $work_order_id, $from_date = '', $to_date = '') {
                 $pending_qty = max(0, $ordered - $combined);
                 $own_share = $combined > 0 ? $own_qty / $combined : 0.5;
                 $blended = ($own_share * $c['pct']) + ((1 - $own_share) * $alu_pct);
-                $row['pending'][$id] = $pending_qty * $rate * $blended / 100;
+                $row['pending'][$id] = round($pending_qty * $rate * $blended / 100);
             } else {
-                $row['pending'][$id] = max(0, $ordered - $own_qty) * $rate * $c['pct'] / 100;
+                $row['pending'][$id] = round(max(0, $ordered - $own_qty) * $rate * $c['pct'] / 100);
             }
             $row['done_total'] += $row['done'][$id];
             $row['pending_total'] += $row['pending'][$id];

@@ -361,9 +361,9 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                                                         // x the window's current rate x the term's % of the W.O. value. FRAMES/SHUTTERS share
                                                         // one stock pool with ALUMINIUM -- see config/summary_billing_report.php.
                                                         foreach ($billing_terms as $term) {
-                                                            echo "<td>" . inr_format($row['pending'][$term['id']] ?? 0) . "</td>";
+                                                            echo "<td>" . inr_format($row['pending'][$term['id']] ?? 0, 0) . "</td>";
                                                         }
-                                                        echo "<td>" . inr_format($row['pending_total']) . "</td>";
+                                                        echo "<td>" . inr_format($row['pending_total'], 0) . "</td>";
                                                         echo "</tr>";
                                                     }
 
@@ -374,9 +374,9 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                                                     echo "<td>" . number_format($report['totals']['ordered'], 2) . "</td>";
                                                     echo "<td>" . inr_format($report['totals']['order_value']) . "</td>";
                                                     foreach ($billing_terms as $term) {
-                                                        echo "<td>" . inr_format($report['totals']['pending'][$term['id']]) . "</td>";
+                                                        echo "<td>" . inr_format($report['totals']['pending'][$term['id']], 0) . "</td>";
                                                     }
-                                                    echo "<td>" . inr_format($report['totals']['pending_total']) . "</td>";
+                                                    echo "<td>" . inr_format($report['totals']['pending_total'], 0) . "</td>";
                                                     echo "</tr>";
                                                 } else {
                                                     $colspan = 11 + count($billing_terms);

@@ -16,19 +16,19 @@ function bill_advance_options($conn) {
 }
 
 /**
- * The <select> behind the pick-or-type box (made searchable / typeable by includes/bill_advance_select.js).
- * $current is what the bill holds now: it is always offered and selected, even when the master no longer lists it.
+ * The Advance description box: a plain text box (any text, fully editable) with a suggestion list (<datalist>).
+ * The list starts with the master wordings; includes/bill_advance_select.js puts the wordings already used on
+ * earlier bills of the same client + site + work order in front of them (get_previous_bill_advances.php).
+ * $readonly gives the same box without suggestions (view mode).
  */
-function bill_advance_select_html(array $options, $current) {
-    $current = trim((string)$current);
-    if ($current !== '' && !in_array($current, $options, true)) {
-        array_unshift($options, $current);
-    }
-    $html = '<select id="advance_description" name="advance_description" class="advance-select" data-placeholder="Advance description">';
-    $html .= '<option value=""></option>';
+function bill_advance_input_html(array $options, $current, $readonly = false) {
+    $e = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES); };
+    $html = '<input type="text" id="advance_description" name="advance_description" maxlength="255" placeholder="Advance description" autocomplete="off"'
+        . ' value="' . $e(trim((string)$current)) . '"' . ($readonly ? ' readonly' : ' list="advance_description_list"') . '>';
+    if ($readonly) return $html;
+    $html .= '<datalist id="advance_description_list" data-master="' . $e(json_encode(array_values($options))) . '">';
     foreach ($options as $text) {
-        $e = htmlspecialchars($text, ENT_QUOTES);
-        $html .= '<option value="' . $e . '"' . ($text === $current ? ' selected' : '') . '>' . $e . '</option>';
+        $html .= '<option value="' . $e($text) . '"></option>';
     }
-    return $html . '</select>';
+    return $html . '</datalist>';
 }

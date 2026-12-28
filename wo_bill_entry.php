@@ -5,7 +5,7 @@ include_once "./config/format_helpers.php";
 include_once "./config/bill_advance.php";
 include "./config/globals.php";
 include "./config/bill_draft.php";
-include "./config/bill_chain.php";
+require_once "./config/bill_chain.php";
 
 $alert_message = '';
 $alert_type = '';
@@ -703,39 +703,14 @@ if (isset($_POST['submit'])) {
             color: #212529 !important;
         }
         .value-summary-table tr.advance-row td.value-label {
-            text-align: left !important;
+            text-align: right !important;
         }
         .value-summary-table tr.advance-row td.value-label input {
             width: 100% !important;
             font-size: 15px !important;
             font-weight: 600 !important;
-            text-align: left !important;
+            text-align: right !important;
             padding: 4px 8px !important;
-        }
-        /* Advance description: pick-or-type box (Select2) styled like the other boxes of this row */
-        .value-summary-table tr.advance-row td.value-label .select2-container { width: 100% !important; }
-        .value-summary-table tr.advance-row td.value-label .select2-container .select2-selection--single {
-            height: 32px !important;
-            border: 1px solid #9da0a3 !important;
-            border-radius: 3px !important;
-            background-color: #fff !important;
-        }
-        .value-summary-table tr.advance-row td.value-label .select2-container .select2-selection__rendered {
-            line-height: 30px !important;
-            padding-left: 8px !important;
-            padding-right: 30px !important;
-            font-size: 15px !important;
-            font-weight: 600 !important;
-            text-align: left !important;
-            color: #212529 !important;
-        }
-        .value-summary-table tr.advance-row td.value-label .select2-container .select2-selection__placeholder { color: #6c757d !important; font-weight: 400 !important; }
-        .value-summary-table tr.advance-row td.value-label .select2-container .select2-selection__arrow { height: 30px !important; }
-        .value-summary-table tr.advance-row td.value-label .select2-container .select2-selection__clear { margin-right: 22px !important; }
-        /* the list that opens under it is attached to <body> */
-        .select2-container--open .select2-results__option { font-size: 15px; }
-        .select2-container--open .select2-search--dropdown .select2-search__field {
-            width: 100% !important; border: 1px solid #9da0a3 !important; border-radius: 3px !important; padding: 4px 8px !important; font-size: 15px !important; box-sizing: border-box !important;
         }
         .value-summary-table .value-cell {
             padding: 3px !important;
@@ -932,7 +907,7 @@ if (isset($_POST['submit'])) {
         }
 
         #addSummaryModal .as-challan-list {
-            max-height: 96px;
+            max-height: calc(10 * 24px + 10px);
             overflow-y: auto;
             border: 1px solid #ced4da;
             border-radius: 4px;
@@ -946,6 +921,7 @@ if (isset($_POST['submit'])) {
             gap: 8px;
             margin: 0;
             padding: 1px 0;
+            line-height: 22px;
             font-weight: 500;
             cursor: pointer;
         }
@@ -972,8 +948,8 @@ if (isset($_POST['submit'])) {
         }
         #asDetailsTable tfoot .footer-value-cell input {
             width: 100% !important;
-            font-size: 12px !important;
-            font-weight: 700 !important;
+            font-size: 16px !important;
+            font-weight: 800 !important;
             text-align: right !important;
             color: #000 !important;
             background-color: #fff !important;
@@ -1309,10 +1285,10 @@ if (isset($_POST['submit'])) {
                                             <tfoot>
                                                 <tr class="grand-total">
                                                     <td colspan="3" class="value-label">This Bill Value</td>
-                                                    <td class="value-cell"><input type="text" id="this_bill_value_show" value="<?php echo inr_format((float)(number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0)), 2, '.', '')), 0); ?>" readonly tabindex="-1"><input type="hidden" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0)), 2, '.', ''); ?>"></td>
+                                                    <td class="value-cell"><input type="text" id="this_bill_value_show" value="<?php echo inr_format(round((float)($bill_entry['taxable_value_for_gst'] ?? 0)) + round((float)($bill_entry['cgst_value'] ?? 0)) + round((float)($bill_entry['sgst_value'] ?? 0)) + round((float)($bill_entry['igst_value'] ?? 0)), 0); ?>" readonly tabindex="-1"><input type="hidden" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)(($bill_entry['taxable_value_for_gst'] ?? 0) + ($bill_entry['cgst_value'] ?? 0) + ($bill_entry['sgst_value'] ?? 0) + ($bill_entry['igst_value'] ?? 0)), 2, '.', ''); ?>"></td>
                                                 </tr>
                                                 <tr class="advance-row">
-                                                    <td colspan="3" class="value-label"><?php echo bill_advance_select_html(bill_advance_options($conn), $bill_entry['advance_description'] ?? ''); ?></td>
+                                                    <td colspan="3" class="value-label"><?php echo bill_advance_input_html(bill_advance_options($conn), $bill_entry['advance_description'] ?? ''); ?></td>
                                                     <td class="value-cell"><input type="text" id="advance_amount" name="advance_amount" placeholder="Advance amount" inputmode="decimal" autocomplete="off" oninput="check_decimal(this);" value="<?php $adv_amt = $bill_entry['advance_amount'] ?? ''; echo ($adv_amt === '' || (float)$adv_amt == 0) ? '' : htmlspecialchars($adv_amt); ?>" ></td>
                                                 </tr>
                                             </tfoot>
@@ -1322,7 +1298,7 @@ if (isset($_POST['submit'])) {
                                 <div class="card">
                                     <div class="card-body">
                                         <div class="d-flex justify-content-end">
-                                            <button type="button" class="btn btn-warning action-btn" id="fetch_prev_notes_btn" title="Fill lines 1-3 from the last bill of this client, site and work order"><i class="fa-solid fa-clock-rotate-left"></i> Fetch from previous bill</button>
+                                            <button type="button" class="btn btn-warning action-btn" id="fetch_prev_notes_btn" title="Fill lines 1-3 and the advance description from the last bill of this client, site and work order"><i class="fa-solid fa-clock-rotate-left"></i> Fetch from previous bill</button>
                                         </div>
                                         <div class="row pt-2">
                                             <div class="col-md-1"><label for="note_line_1"><b>LINE 1 :</b></label></div>
@@ -1609,13 +1585,17 @@ if (isset($_POST['submit'])) {
                 syncDraftHeader('bill_date', $(this).val());
             });
             $('#advance_amount').on('input', function() { syncDraftHeader('advance_amount', $(this).val()); });
-            // Advance description: pick a Billing Advance Master wording or type your own; staged in the draft like the other header fields.
-            initAdvanceSelect($('select#advance_description'), function(value) { syncDraftHeader('advance_description', value); });
+            // Advance description: a free text box; its suggestions are the wordings used on earlier bills of this
+            // client + site + work order, then the Billing Advance Master. Staged in the draft like the other header fields.
+            var refreshAdvanceOptions = initAdvanceInput($('#advance_description'), function() {
+                return { client_id: $('#client_id').val(), site_id: $('#site_id').val(), work_order_id: $('#work_order_id').val(), exclude_bill_entry_id: <?php echo (int)$bill_entry_id; ?> };
+            }, function(value) { syncDraftHeader('advance_description', value); });
             $('#note_line_1, #note_line_2, #note_line_3').on('input', function() {
                 syncDraftHeader(this.id, $(this).val());
             });
 
-            // Fill LINE 1-3 from the most recently inserted bill of the same client + site + work order.
+            // Fill LINE 1-3 and the advance description from the most recently inserted bills of the same client + site +
+            // work order (the advance description comes from the latest bill that has one).
             $('#fetch_prev_notes_btn').on('click', function() {
                 var client_id = $('#client_id').val();
                 var site_id = $('#site_id').val();
@@ -1637,18 +1617,27 @@ if (isset($_POST['submit'])) {
                             return;
                         }
                         var apply = function() {
-                            [1, 2, 3].forEach(function(n) {
-                                $('#note_line_' + n).val((res['note_line_' + n] || '').substring(0, 90)).trigger('input');
-                            });
+                            if (res.has_notes) {
+                                [1, 2, 3].forEach(function(n) {
+                                    $('#note_line_' + n).val((res['note_line_' + n] || '').substring(0, 90)).trigger('input');
+                                });
+                            }
+                            if (res.has_advance) {
+                                $('#advance_description').val((res.advance_description || '').substring(0, 255)).trigger('input');
+                            }
                         };
-                        var hasText = [1, 2, 3].some(function(n) { return $('#note_line_' + n).val().trim() !== ''; });
-                        if (!hasText) {
+                        var linesTaken = res.has_notes && [1, 2, 3].some(function(n) { return $('#note_line_' + n).val().trim() !== ''; });
+                        var advanceTaken = res.has_advance && $.trim($('#advance_description').val()) !== '' && $.trim($('#advance_description').val()) !== res.advance_description;
+                        if (!linesTaken && !advanceTaken) {
                             apply();
                             return;
                         }
+                        var what = [];
+                        if (linesTaken) what.push('Lines 1-3 (from bill ' + res.bill_no + ')');
+                        if (advanceTaken) what.push('the advance description (from bill ' + res.advance_bill_no + ')');
                         Swal.fire({
-                            title: 'Replace the current lines?',
-                            text: 'Lines 1-3 will be replaced with those from bill ' + res.bill_no + '.',
+                            title: 'Replace what is already filled in?',
+                            text: what.join(' and ') + ' will replace what you have entered.',
                             icon: 'question',
                             showCancelButton: true,
                             reverseButtons: true,
@@ -1678,6 +1667,7 @@ if (isset($_POST['submit'])) {
                             $('#site_id').append('<option value="' + site.site_id + '">' + site.site_name + '</option>');
                         });
                         $('#work_order_id').html('<option value="">Select Work Order</option>');
+                        refreshAdvanceOptions();
                         $('#work_order_date').val('');
                         toggleSubmitButton();
                     },
@@ -1698,6 +1688,7 @@ if (isset($_POST['submit'])) {
                     dataType: 'json',
                     success: function(data) {
                         $('#work_order_id').html('<option value="">Select Work Order</option>');
+                        refreshAdvanceOptions();
                         $('#work_order_date').val('');
                         $.each(data, function(index, work_order) {
                             $('#work_order_id').append('<option value="' + work_order.work_order_id + '" data-date="' + work_order.work_order_date + '">' + work_order.work_order_no + '</option>');
@@ -1714,6 +1705,7 @@ if (isset($_POST['submit'])) {
                 var selectedDate = $(this).find('option:selected').data('date') || '';
                 $('#work_order_date').val(selectedDate ? selectedDate.split('-').reverse().join('/') : '');
                 applyBillDateLimits();
+                refreshAdvanceOptions();
                 var work_order_id = $(this).val();
 
                 // work_order_id is what actually creates the session draft (see
@@ -1762,10 +1754,14 @@ if (isset($_POST['submit'])) {
             function inrFmt(v) { var r = Math.round(Math.abs(v)); return (v < 0 && r > 0 ? -r : r).toLocaleString('en-IN'); }
 
             function syncTotalDisplays() {
-                ['taxable_value_for_gst', 'cgst_value', 'sgst_value', 'igst_value', 'this_bill_value'].forEach(function(id) {
+                // This Bill Value shown = the sum of the rounded figures shown above it, as on the printed bill.
+                var shownTotal = 0;
+                ['taxable_value_for_gst', 'cgst_value', 'sgst_value', 'igst_value'].forEach(function(id) {
                     var v = parseFloat($('#' + id).val()) || 0;
                     $('#' + id + '_show').val(inrFmt(v));
+                    shownTotal += Math.round(v);
                 });
+                $('#this_bill_value_show').val(inrFmt(shownTotal));
             }
 
             function syncValueDisplays() {
@@ -2169,7 +2165,7 @@ if (isset($_POST['submit'])) {
                         '<td><input type="text" class="as-this-challan" value="' + thisBill.toFixed(2) + '" readonly tabindex="-1" data-rate="' + rate + '"></td>' +
                         '<td class="as-total-qty">0.00</td>' +
                         '<td class="as-rate">' + rate.toFixed(2) + '</td>' +
-                        '<td class="as-total-amount">0.00</td>' +
+                        '<td class="as-total-amount">0</td>' +
                         '</tr>'
                     );
                 });
@@ -2187,7 +2183,7 @@ if (isset($_POST['submit'])) {
                     var totalAmount = thisChallan * rate;
 
                     $(this).find('.as-total-qty').text(totalQty.toFixed(2));
-                    $(this).find('.as-total-amount').text(inrFmt2(totalAmount));
+                    $(this).find('.as-total-amount').text(inrFmt(totalAmount));
 
                     // A window counts once in Ordered, even when the sheet holds two versions of it.
                     if ($(this).attr('data-count-ordered') !== '0') totalOrdered += orderQty;

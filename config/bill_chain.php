@@ -4,7 +4,8 @@
  *
  *   Order of bills      : bills of one work order are ordered by bill date, then bill number.
  *   "Previous" figure   : for a window, the sum of This Bill quantities of the EARLIER bills of that work
- *                         order for that window -- every version of the window counts (see
+ *                         order for that window AND THAT BILL FOR (bill_previous_term_ids: same as the Summary of
+ *                         Billing Done (Qty) columns) -- every version of the window counts (see
  *                         config/wo_window_identity.php). The bill's own sheets never count. When one sheet holds
  *                         two versions of a window, the figure is shown on the first of them only.
  *
@@ -17,6 +18,38 @@
  */
 
 require_once __DIR__ . '/wo_window_identity.php';
+
+/**
+ * The Bill Fors whose earlier bills count towards Previous on a sheet of $billing_terms_id: the Bill For itself,
+ * and -- for FRAMES / SHUTTERS on a work order that also has ALUMINIUM -- ALUMINIUM too, because Aluminium is
+ * folded into those two (the same fold as the Summary of Billing reports, config/summary_billing_report.php).
+ */
+function bill_previous_term_ids($conn, $work_order_id, $billing_terms_id) {
+    static $cache = [];
+    $work_order_id = (int)$work_order_id;
+    $billing_terms_id = (int)$billing_terms_id;
+    if (!isset($cache[$work_order_id])) {
+        $stmt = $conn->prepare("SELECT bt.billing_terms_id, UPPER(TRIM(bm.short_form)) AS sf
+                                FROM work_order_billing_terms bt
+                                JOIN billing_terms_master bm ON bm.billing_terms_id = bt.billing_terms_id
+                                WHERE bt.work_order_id = ?");
+        $stmt->bind_param("i", $work_order_id);
+        $stmt->execute();
+        $cache[$work_order_id] = [];
+        foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $t) {
+            $cache[$work_order_id][(int)$t['billing_terms_id']] = $t['sf'];
+        }
+        $stmt->close();
+    }
+    $terms = $cache[$work_order_id];
+    $ids = [$billing_terms_id];
+    $sf = $terms[$billing_terms_id] ?? '';
+    if ($sf === 'FRAMES' || $sf === 'SHUTTERS') {
+        $alu = array_search('ALUMINIUM', $terms, true);
+        if ($alu !== false) $ids[] = (int)$alu;
+    }
+    return $ids;
+}
 
 /** Locks the work order row so two edits of the same work order's bills run one after the other. */
 function bill_lock_work_order($conn, $work_order_id) {
@@ -36,7 +69,7 @@ function bill_lock_work_order($conn, $work_order_id) {
 function bill_recalc_previous_for_work_order($conn, $work_order_id) {
     $work_order_id = (int)$work_order_id;
     $stmt = $conn->prepare("
-        SELECT be.bill_entry_id, bs.bill_summary_id, bsd.bill_summary_details_id, bsd.work_order_detail_id AS wod,
+        SELECT be.bill_entry_id, bs.bill_summary_id, bs.billing_terms_id AS term, bsd.bill_summary_details_id, bsd.work_order_detail_id AS wod,
                bsd.this_bill_qty, bsd.previous_qty
         FROM bill_entries be
         JOIN bill_summary bs ON bs.bill_entry_id = be.bill_entry_id
@@ -52,8 +85,8 @@ function bill_recalc_previous_for_work_order($conn, $work_order_id) {
     // A window is one lineage: bill lines of any version of it count towards the same running total.
     $roots = wo_window_roots_for_work_order($conn, $work_order_id);
 
-    $running = [];          // window (lineage root) => qty billed on earlier bills
-    $pending = [];          // window => qty of the bill being walked (added once the bill is finished)
+    $running = [];          // "window|Bill For" => qty billed on earlier bills (window = lineage root)
+    $pending = [];          // "window|Bill For" => qty of the bill being walked (added once the bill is finished)
     $current_bill = null;
     $current_sheet = null;
     $seen_in_sheet = [];    // windows already given their Previous on the sheet being walked
@@ -73,7 +106,14 @@ function bill_recalc_previous_for_work_order($conn, $work_order_id) {
         }
         $wod = (int)$r['wod'];
         $win = $roots[$wod] ?? $wod;
-        $prev = isset($seen_in_sheet[$win]) ? 0.0 : round((float)($running[$win] ?? 0.0), 4);
+        $prev = 0.0;
+        if (!isset($seen_in_sheet[$win])) {
+            // earlier bills of this window for this sheet's Bill For (ALUMINIUM folded into FRAMES / SHUTTERS)
+            foreach (bill_previous_term_ids($conn, $work_order_id, (int)$r['term']) as $t) {
+                $prev += (float)($running[$win . '|' . $t] ?? 0.0);
+            }
+        }
+        $prev = round($prev, 4);
         $seen_in_sheet[$win] = true;
         if (abs($prev - (float)$r['previous_qty']) > 0.0001) {
             $id = (int)$r['bill_summary_details_id'];
@@ -81,7 +121,8 @@ function bill_recalc_previous_for_work_order($conn, $work_order_id) {
             $stmt_u->execute();
             $changed++;
         }
-        $pending[$win] = ($pending[$win] ?? 0.0) + (float)$r['this_bill_qty'];
+        $key = $win . '|' . (int)$r['term'];
+        $pending[$key] = ($pending[$key] ?? 0.0) + (float)$r['this_bill_qty'];
         $sid = (int)$r['bill_summary_id'];
         $sheet_total[$sid] = ($sheet_total[$sid] ?? 0.0) + $prev;
     }
@@ -280,7 +321,8 @@ function bill_log_edit($conn, $bill_entry_id, $action, $detail = '') {
  * Returns [description or null, amount]; throws when the amount is not a number.
  */
 function bill_clean_advance($description, $amount) {
-    $description = trim((string)$description);
+    // Extra spaces are collapsed (the advance box on the bill pages does the same when you leave it).
+    $description = trim(preg_replace('/\s+/u', ' ', (string)$description));
     if (mb_strlen($description) > 255) {
         throw new Exception('Advance description cannot be longer than 255 characters.');
     }

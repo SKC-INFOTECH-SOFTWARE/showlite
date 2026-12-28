@@ -129,9 +129,9 @@ $col_count = 10 + count($billing_terms);
                     <td align="right" style="text-align:right; mso-number-format:'0\.00';"><?php echo number_format($row['ordered'], 2, '.', ''); ?></td>
                     <td align="right" style="text-align:right; mso-number-format:'\@';"><?php echo inr_format($row['order_value']); ?></td>
                     <?php foreach ($billing_terms as $term): ?>
-                        <td align="right" style="text-align:right; mso-number-format:'\@';"><?php echo inr_format($row['done'][$term['id']] ?? 0); ?></td>
+                        <td align="right" style="text-align:right; mso-number-format:'\@';"><?php echo inr_format($row['done'][$term['id']] ?? 0, 0); ?></td>
                     <?php endforeach; ?>
-                    <td align="right" style="text-align:right; mso-number-format:'\@';"><?php echo inr_format($row['done_total']); ?></td>
+                    <td align="right" style="text-align:right; mso-number-format:'\@';"><?php echo inr_format($row['done_total'], 0); ?></td>
                 </tr>
             <?php endforeach; ?>
             <tr>
@@ -140,9 +140,9 @@ $col_count = 10 + count($billing_terms);
                 <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'0\.00';"><?php echo number_format($report['totals']['ordered'], 2, '.', ''); ?></td>
                 <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($report['totals']['order_value']); ?></td>
                 <?php foreach ($billing_terms as $term): ?>
-                    <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($report['totals']['done'][$term['id']]); ?></td>
+                    <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($report['totals']['done'][$term['id']], 0); ?></td>
                 <?php endforeach; ?>
-                <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($report['totals']['done_total']); ?></td>
+                <td align="right" style="text-align:right; font-weight:bold; background-color:#f1f3f5; mso-number-format:'\@';"><?php echo inr_format($report['totals']['done_total'], 0); ?></td>
             </tr>
         <?php else: ?>
             <tr>

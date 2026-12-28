@@ -361,9 +361,8 @@ $total_bill_value = 0.0;
             $i = 1;
             if ($result && $result->num_rows > 0) {
                 while ($row = $result->fetch_assoc()) {
-                    $tax_total = (float)$row['cgst_value'] + (float)$row['sgst_value'] + (float)$row['igst_value'] + (float)$row['utgst_value'];
-                    $bill_value = (float)$row['taxable_value_for_gst'] + $tax_total;
-                    $total_basic += (float)$row['taxable_value_for_gst'];
+                    [$basic_value, $tax_total, $bill_value] = bill_register_row_amounts($row); // whole rupees, as printed on the bill
+                    $total_basic += $basic_value;
                     $total_tax += $tax_total;
                     $total_bill_value += $bill_value;
 
@@ -376,9 +375,9 @@ $total_bill_value = 0.0;
                     <td class="text-center"><?php echo $i++; ?></td>
                     <td class="text-center" style="white-space:nowrap;"><?php echo htmlspecialchars($bill_no_display); ?></td>
                     <td class="text-center"><?php echo ($row['bill_date'] ? date('d/m/Y', strtotime($row['bill_date'])) : 'N/A'); ?></td>
-                    <td class="text-right"><?php echo inr_format($row['taxable_value_for_gst']); ?></td>
-                    <td class="text-right"><?php echo inr_format($tax_total); ?></td>
-                    <td class="text-right"><?php echo inr_format($bill_value); ?></td>
+                    <td class="text-right"><?php echo inr_format($basic_value, 0); ?></td>
+                    <td class="text-right"><?php echo inr_format($tax_total, 0); ?></td>
+                    <td class="text-right"><?php echo inr_format($bill_value, 0); ?></td>
                     <td class="text-center"><?php echo htmlspecialchars($row['bill_through']); ?></td>
                     <td class="text-left"><?php echo htmlspecialchars($wo_no_display); ?></td>
                     <td class="text-left"><?php echo htmlspecialchars($row['client_name'] ?? ''); ?></td>
@@ -397,9 +396,9 @@ $total_bill_value = 0.0;
         <tfoot>
             <tr>
                 <td colspan="3" class="text-right">TOTAL</td>
-                <td class="text-right"><?php echo inr_format($total_basic); ?></td>
-                <td class="text-right"><?php echo inr_format($total_tax); ?></td>
-                <td class="text-right"><?php echo inr_format($total_bill_value); ?></td>
+                <td class="text-right"><?php echo inr_format($total_basic, 0); ?></td>
+                <td class="text-right"><?php echo inr_format($total_tax, 0); ?></td>
+                <td class="text-right"><?php echo inr_format($total_bill_value, 0); ?></td>
                 <td colspan="4"></td>
             </tr>
         </tfoot>

@@ -212,6 +212,7 @@ $modules = [
         'get_bill_sheet_preview.php'                => 'endpoint',
         'get_challan_window_qty_for_draft.php'      => 'endpoint',
         'get_previous_bill_notes.php'               => 'endpoint',
+        'get_previous_bill_advances.php'            => 'endpoint',
         'check_bill_submit.php'                     => ['type' => 'endpoint', 'any' => $bill_draft],
         // Deletes both bill types; the endpoint re-checks against the bill's own type.
         'delete_wo_bill.php' => ['type' => 'endpoint', 'any' => ['wo_bill.delete', 'direct_bill.delete']],

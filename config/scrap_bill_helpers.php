@@ -185,7 +185,7 @@ function scrap_bill_validate_challans($conn, $client_id, array $challan_ids, $sc
 /**
  * Reads and checks what the scrap bill form posted (entry and details/edit use the same rules).
  * Returns the cleaned values: bill_date, client_id, site_db (null when none), bank_db (null when none),
- * description, hsn_code, quantity, unit_rate, way_db, veh_db (null when blank), challan_ids.
+ * description, hsn_code, quantity, unit_rate, way_db, veh_db (null when blank), challan_ids, rcm_applicable (0/1).
  * Customer, Ship-To (must belong to the customer) and bank are looked up here. Throws Exception with a
  * message for the user. $unit is the unit text used in the quantity message (e.g. "KG").
  */
@@ -206,6 +206,10 @@ function scrap_bill_read_form($conn, array $post, $unit = 'KG') {
     $way_bill_no = trim(preg_replace('/\s+/', ' ', (string)($post['way_bill_no'] ?? '')));
     $vehicle_text = trim(preg_replace('/\s+/', ' ', (string)($post['vehicle_text'] ?? '')));
     $challan_ids = array_map('intval', (array)($post['challan_ids'] ?? []));
+    // Whether the amount is chargeable to RCM: "1" = Yes, "0" = No (the default).
+    $rcm_raw = (string)($post['rcm_applicable'] ?? '0');
+    if ($rcm_raw !== '0' && $rcm_raw !== '1') throw new Exception("Select Yes or No for Chargeable To RCM.");
+    $rcm_applicable = (int)$rcm_raw;
 
     $d = DateTime::createFromFormat('Y-m-d', $bill_date);
     if (!$d || $d->format('Y-m-d') !== $bill_date) throw new Exception("Enter a valid bill date.");
@@ -254,6 +258,7 @@ function scrap_bill_read_form($conn, array $post, $unit = 'KG') {
         'description' => $description, 'hsn_code' => $hsn_code, 'quantity' => $quantity, 'unit_rate' => $unit_rate,
         'way_db' => $way_bill_no === '' ? null : $way_bill_no,
         'veh_db' => $vehicle_text === '' ? null : $vehicle_text,
+        'rcm_applicable' => $rcm_applicable,
         'challan_ids' => $challan_ids,
     ];
 }

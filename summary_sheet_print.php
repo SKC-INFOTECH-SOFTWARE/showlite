@@ -2,6 +2,7 @@
 include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
+include_once "./config/format_helpers.php";
 include "number_to_words_inr.php";
 
 // Get bill_entry_id and (optionally) bill_summary_id from query parameters. With bill_summary_id,
@@ -251,6 +252,25 @@ if ($bill_entry_id) {
                 display: none !important;
             }
         }
+        /* Challan list at the bottom of each sheet (NO. / CHL.NO./DETAIL / DATE / SET): a bordered grid. */
+        .chl-table {
+            width: 45%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        .chl-table th,
+        .chl-table td {
+            border: 1px solid #333;
+            padding: 3px 4px;
+            text-align: center;
+            vertical-align: middle;
+            font-weight: normal;
+        }
+        .chl-table th { font-weight: bold; }
+        /* The sheet box already draws the outer left and bottom lines. */
+        .chl-table tr > :first-child { border-left: none; }
+        .chl-table tr.chl-total td { border-bottom: none; font-weight: bold; }
+        .chl-table tr.chl-total td:first-child { text-align: right; padding-right: 8px; }
     </style>
 </head>
 <body>
@@ -370,8 +390,8 @@ if ($bill_entry_id) {
                                         <div style="width: 10%; text-align:center;"><?php echo round($detail['previous_qty']); ?></div>
                                         <div style="width: 10%; text-align:center;"><?php echo round($detail['this_bill_qty']); ?></div>
                                         <div style="width: 10%; text-align:center;"><?php echo round($detail['total_qty']); ?></div>
-                                        <div style="width: 10%; text-align:right; padding-right:5px;"><?php echo number_format(round($detail['rate'])); ?></div>
-                                        <div style="width: 10%; text-align:right; padding-right:5px;"><?php echo number_format(round($detail['total_amount'])); ?></div>
+                                        <div style="width: 10%; text-align:right; padding-right:5px;"><?php echo inr_format($detail['rate'], 2); ?></div>
+                                        <div style="width: 10%; text-align:right; padding-right:5px;"><?php echo inr_format(round($detail['total_amount']), 0); ?></div>
                                     </div>
                                 </div>
                             </div>
@@ -403,10 +423,10 @@ if ($bill_entry_id) {
                                         <b><?php echo round($summary_data['total_qty_all']); ?></b>
                                     </div>
                                     <div style="width: 10%; padding-top: 5px; padding-bottom: 5px; text-align:right; border-top: 1px solid #333; border-bottom: 1px solid #333; padding-right:5px;">
-                                        <b><?php echo number_format(round($summary_data['total_qty_all'] ? $summary_data['total_amount_all'] / $summary_data['total_qty_all'] : 0)); ?></b>
+                                        <!-- no total for FULL UNIT RATE PER WINDOW: a sum of rates means nothing -->
                                     </div>
                                     <div style="width: 10%; padding-top: 5px; padding-bottom: 5px; text-align:right; border-top: 1px solid #333; border-bottom: 1px solid #333; padding-right:5px;">
-                                        <b><?php echo number_format(round($summary_data['total_amount_all'])); ?></b>
+                                        <b><?php echo inr_format(round($summary_data['total_amount_all']), 0); ?></b>
                                     </div>
                                 </div>
                             </div>
@@ -424,7 +444,7 @@ if ($bill_entry_id) {
                                         <b><?php echo htmlspecialchars($summary_data['billing_term_description']); ?> (<?php echo number_format($summary_data['wo_value_percentage'], 2); ?>% OF THE ABOVE)</b>
                                     </div>
                                     <div style="width: 16%; padding-top: 5px; padding-bottom: 5px; text-align:right; border-top: 1px solid #333; border-bottom: 1px solid #333; border-left: 1px solid #333; padding-right:5px; font-size: 10.5px;">
-                                        <b><?php echo number_format(round($summary_data['bill_for_parcentage_value'])); ?></b>
+                                        <b><?php echo inr_format(round($summary_data['bill_for_parcentage_value']), 0); ?></b>
                                     </div>
                                 </div>
                                 <div style="display: flex; margin-top: 8px;">
@@ -444,52 +464,28 @@ if ($bill_entry_id) {
                          length varied and risked mid-page cuts in the PDF). -->
                     <div style="flex: 1 0 auto;"></div>
 
-                    <div style="display: flex;">
-                        <div style="width: 10%; text-align: center; border-top: 1px solid #333; border-bottom: 1px solid #333;">
-                            <div style="margin-top: 3px; margin-bottom: 3px;"><b>NO.</b></div>
-                        </div>
-                        <div style="width: 15%; text-align: center; border-top: 1px solid #333; border-bottom: 1px solid #333;">
-                            <div style="margin-top: 3px; margin-bottom: 3px;"><b>CHL.NO./DETAIL</b></div>
-                        </div>
-                        <div style="width: 10%; text-align: center; border-top: 1px solid #333; border-bottom: 1px solid #333;">
-                            <div style="margin-top: 3px; margin-bottom: 3px;"><b>DATE</b></div>
-                        </div>
-                        <div style="width: 10%; text-align: center; border-top: 1px solid #333; border-bottom: 1px solid #333; border-right: 1px solid #333;">
-                            <div style="margin-top: 3px; margin-bottom: 3px;"><b>SET</b></div>
-                        </div>
-                    </div>
-
-                    <?php foreach ($challans as $ci => $ch): ?>
-                    <div style="display: flex;">
-                        <div style="width: 10%; text-align: center;">
-                            <div style="margin-top: 3px; margin-bottom: 3px;"><?php echo $ci + 1; ?></div>
-                        </div>
-                        <div style="width: 15%; text-align: center;">
-                            <div style="margin-top: 3px; margin-bottom: 3px;"><?php echo htmlspecialchars($ch['challan_no']); ?></div>
-                        </div>
-                        <div style="width: 10%; text-align: center;">
-                            <div style="margin-top: 3px; margin-bottom: 3px;"><?php echo $ch['challan_date'] ? date('d/m/Y', strtotime($ch['challan_date'])) : ''; ?></div>
-                        </div>
-                        <div style="width: 10%; text-align: center; border-right: 1px solid #333;">
-                            <div style="margin-top: 3px; margin-bottom: 3px;"><?php echo round($ch['total_qty']); ?></div>
-                        </div>
-                    </div>
-                    <?php endforeach; ?>
-
-                    <div style="display: flex;">
-                        <div style="width: 10%; text-align: center;">
-                            <div style="margin-top: 3px; margin-bottom: 3px;"></div>
-                        </div>
-                        <div style="width: 15%; text-align: center;">
-                            <div style="margin-top: 3px; margin-bottom: 3px;"></div>
-                        </div>
-                        <div style="width: 10%; text-align: center; border-top: 1px solid #333; border-left: 1px solid #333;">
-                            <div style="margin-top: 3px; margin-bottom: 3px;"><b>TOTAL</b></div>
-                        </div>
-                        <div style="width: 10%; text-align: center; border-top: 1px solid #333; border-right: 1px solid #333;">
-                            <div style="margin-top: 3px; margin-bottom: 3px;"><?php echo round($challans_total_sets); ?></div>
-                        </div>
-                    </div>
+                    <!-- Challan list: a bordered grid. It sits in the bottom-left corner of the sheet box, so the
+                         first column has no left border and the TOTAL row no bottom border (the box draws those). -->
+                    <table class="chl-table">
+                        <colgroup><col style="width: 22%;"><col style="width: 34%;"><col style="width: 22%;"><col style="width: 22%;"></colgroup>
+                        <thead>
+                            <tr><th>NO.</th><th>CHL.NO./DETAIL</th><th>DATE</th><th>SET</th></tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($challans as $ci => $ch): ?>
+                            <tr>
+                                <td><?php echo $ci + 1; ?></td>
+                                <td><?php echo htmlspecialchars($ch['challan_no']); ?></td>
+                                <td><?php echo $ch['challan_date'] ? date('d/m/Y', strtotime($ch['challan_date'])) : ''; ?></td>
+                                <td><?php echo round($ch['total_qty']); ?></td>
+                            </tr>
+                            <?php endforeach; ?>
+                            <tr class="chl-total">
+                                <td colspan="3">TOTAL</td>
+                                <td><?php echo round($challans_total_sets); ?></td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
         </div>
     </section>

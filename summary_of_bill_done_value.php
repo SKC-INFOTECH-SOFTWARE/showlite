@@ -386,14 +386,14 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                                                         // click is by window identity, not by window number.
                                                         foreach ($billing_terms as $term) {
                                                             $term_value = $row['done'][$term['id']] ?? 0;
-                                                            $value = inr_format($term_value);
+                                                            $value = inr_format($term_value, 0);
                                                             if (round($term_value, 2) > 0) {
                                                                 echo "<td class='clickable' data-billing-terms-ids='" . implode(',', $term['drill_ids']) . "' data-window-id='" . (int)$row['root'] . "' data-work-order-id='{$workOrderId}'>" . htmlspecialchars($value) . "</td>";
                                                             } else {
                                                                 echo "<td>" . htmlspecialchars($value) . "</td>";
                                                             }
                                                         }
-                                                        echo "<td>" . inr_format($row['done_total']) . "</td>";
+                                                        echo "<td>" . inr_format($row['done_total'], 0) . "</td>";
                                                         echo "</tr>";
                                                     }
 
@@ -404,9 +404,9 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                                                     echo "<td>" . number_format($report['totals']['ordered'], 2) . "</td>";
                                                     echo "<td>" . inr_format($report['totals']['order_value']) . "</td>";
                                                     foreach ($billing_terms as $term) {
-                                                        echo "<td>" . inr_format($report['totals']['done'][$term['id']]) . "</td>";
+                                                        echo "<td>" . inr_format($report['totals']['done'][$term['id']], 0) . "</td>";
                                                     }
-                                                    echo "<td>" . inr_format($report['totals']['done_total']) . "</td>";
+                                                    echo "<td>" . inr_format($report['totals']['done_total'], 0) . "</td>";
                                                     echo "</tr>";
                                                 } else {
                                                     $colspan = 10 + count($billing_terms);
@@ -538,7 +538,7 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                             let html = '';
                             let footer = '';
                             const esc = s => $('<div>').text(s == null ? '' : String(s)).html();
-                            const inr = n => (parseFloat(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            const inr = n => Math.round(parseFloat(n) || 0).toLocaleString('en-IN'); // whole rupees, as on the bill
                             if (data.length > 0) {
                                 let totalQty = 0, totalValue = 0;
                                 data.forEach(item => {
@@ -547,8 +547,8 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                                     const d = String(item.bill_date || '').split('-');
                                     const billDate = d.length === 3 ? d[2] + '/' + d[1] + '/' + d[0] : esc(item.bill_date);
                                     totalQty += parseFloat(item.quantity) || 0;
-                                    totalValue += parseFloat(item.bill_value) || 0;
-                                    html += '<tr><td class="col-bill">' + billLink + '</td><td class="col-date">' + billDate + '</td><td class="col-num">' + (parseFloat(item.quantity) || 0).toFixed(2) + '</td><td class="col-num">' + inr(item.bill_value) + '</td></tr>';
+                                    totalValue += parseInt(item.bill_value_rounded, 10) || 0;
+                                    html += '<tr><td class="col-bill">' + billLink + '</td><td class="col-date">' + billDate + '</td><td class="col-num">' + (parseFloat(item.quantity) || 0).toFixed(2) + '</td><td class="col-num">' + inr(item.bill_value_rounded) + '</td></tr>';
                                 });
                                 footer = '<tr><th class="col-bill" colspan="2">Total</th><th class="col-num">' + totalQty.toFixed(2) + '</th><th class="col-num">' + inr(totalValue) + '</th></tr>';
                             } else {

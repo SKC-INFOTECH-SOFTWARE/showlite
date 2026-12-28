@@ -77,6 +77,12 @@ if ($_GET['bill_entry_id']) {
     $result1 = $stmt1->get_result();
     $bill_entry = $result1->fetch_assoc();
     $stmt1->close();
+    // This Bill Value is the sum of the lines as they are printed (each rounded to the rupee), so the bill adds
+    // up on paper and matches the Bill Register. Receivable and the amount in words use it too.
+    if ($bill_entry) {
+        $bill_entry['total_taxable_value'] = round((float)$bill_entry['taxable_value_for_gst'])
+            + round((float)$bill_entry['sgst_value']) + round((float)$bill_entry['cgst_value']);
+    }
     // =====================================================================
     // =====================================================================
     $sql2 = "SELECT
@@ -681,8 +687,12 @@ function tax_invoice_challan_text(array $challans) {
                         <div style="width: 17%; text-align: left; white-space: nowrap;">
                             <p><b>Our GSTIN. : </b></p>
                         </div>
-                        <div style="width: 83%; text-align: left; padding-right: 5px;">
+                        <div style="width: 83%; text-align: left; padding-right: 5px; display: flex; white-space: nowrap;">
                             <p><b><?php echo $company_details['gstin']; ?></b></p>
+                            <?php if (!empty($company_details['msme'])): ?>
+                            <!-- MSME (Udyam) No. on the same line as GSTIN, after a gap -->
+                            <p style="margin-left: 30px;">MSME :&nbsp;&nbsp;<?php echo htmlspecialchars($company_details['msme']); ?></p>
+                            <?php endif; ?>
                         </div>
                     </div>
 

@@ -244,9 +244,9 @@ $rows = $report['rows'];
                         <td class="num"><?php echo number_format($row['ordered'], 2); ?></td>
                         <td class="num"><?php echo inr_format($row['order_value']); ?></td>
                         <?php foreach ($billing_terms as $term): ?>
-                            <td class="num"><?php echo inr_format($row['done'][$term['id']] ?? 0); ?></td>
+                            <td class="num"><?php echo inr_format($row['done'][$term['id']] ?? 0, 0); ?></td>
                         <?php endforeach; ?>
-                        <td class="num"><?php echo inr_format($row['done_total']); ?></td>
+                        <td class="num"><?php echo inr_format($row['done_total'], 0); ?></td>
                     </tr>
                 <?php endforeach; ?>
             <?php else: ?>
@@ -263,9 +263,9 @@ $rows = $report['rows'];
                 <td class="num"><?php echo number_format($report['totals']['ordered'], 2); ?></td>
                 <td class="num"><?php echo inr_format($report['totals']['order_value']); ?></td>
                 <?php foreach ($billing_terms as $term): ?>
-                    <td class="num"><?php echo inr_format($report['totals']['done'][$term['id']]); ?></td>
+                    <td class="num"><?php echo inr_format($report['totals']['done'][$term['id']], 0); ?></td>
                 <?php endforeach; ?>
-                <td class="num"><?php echo inr_format($report['totals']['done_total']); ?></td>
+                <td class="num"><?php echo inr_format($report['totals']['done_total'], 0); ?></td>
             </tr>
         </tfoot>
         <?php endif; ?>

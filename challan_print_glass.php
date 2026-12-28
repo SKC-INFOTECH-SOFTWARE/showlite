@@ -733,9 +733,9 @@ if (isset($_GET['challan_id'])) {
                     <td style="vertical-align: top;">
                         <div style="display: flex; font-size: 10px;"><!-- packing note lines: 10px (heading stays 11px) -->
                             <div style="width: 78%;margin-top: 1px;  padding-left: 5px;">
-                                <?php echo ($challan_packing_notes[$i]['note'] ?? '') !== '' ? challan_print_trim($challan_packing_notes[$i]['note'], 75) : '&nbsp;'; ?>
+                                <?php echo ($challan_packing_notes[$i]['note'] ?? '') !== '' ? challan_print_trim($challan_packing_notes[$i]['note'], 80) : '&nbsp;'; ?>
                             </div>
-                            <div style="width: 22%;margin-top: 1px;  padding-left: 5px;">
+                            <div style="width: 22%;margin-top: 1px;  padding-right: 5px; text-align: right; white-space: nowrap;"><!-- HSN right aligned -->
                                 <?php echo ($challan_packing_notes[$i]['hsn'] ?? '') !== '' ? challan_print_trim($challan_packing_notes[$i]['hsn'], 20) : '&nbsp;'; ?>
                             </div>
                         </div>

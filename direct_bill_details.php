@@ -498,7 +498,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                     <td class="label-cell">Direct Order No. <span class="text-danger">*</span></td>
                                                     <td><input style="font-size: 15px !important;" type="text" class="form-control form-control-sm" id="direct_order_no" name="direct_order_no" value="<?php echo htmlspecialchars($bill_entry_data['direct_order_no'] ?? ''); ?>" autocomplete="off" <?php echo $view_mode ? 'readonly' : 'required'; ?>></td>
                                                     <td colspan="2">
-                                                        <button type="button" id="direct_challan_btn" class="btn btn-primary action-btn w-100 justify-content-center"><i class="fa-solid fa-truck"></i> DIRECT CHALLAN <span class="badge bg-light text-dark" id="dc_count"><?php echo count($challan_data); ?></span></button>
+                                                        <button type="button" id="direct_challan_btn" class="btn btn-primary action-btn w-100 justify-content-center"><i class="fa-solid fa-truck"></i> DIRECT CHALLAN CONNECTED IN THIS BILL <span class="badge bg-light text-dark" id="dc_count"><?php echo count($challan_data); ?></span></button>
                                                     </td>
                                                 </tr>
                                             </tbody>
@@ -651,7 +651,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                                             <tfoot>
                                                 <tr class="grand-total">
                                                     <td colspan="7" class="value-label">This Bill Value</td>
-                                                    <td class="value-cell"><input type="text" id="this_bill_value_show" value="<?php echo inr_format((float)(number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0) + ($gst_inter_initial ? (float)($bill_entry_data['igst_value'] ?? 0) : (float)($bill_entry_data['cgst_value'] ?? 0) + (float)($bill_entry_data['sgst_value'] ?? 0) + (float)($bill_entry_data['utgst_value'] ?? 0)), 2, '.', '')), 0); ?>" readonly tabindex="-1"><input type="hidden" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0) + ($gst_inter_initial ? (float)($bill_entry_data['igst_value'] ?? 0) : (float)($bill_entry_data['cgst_value'] ?? 0) + (float)($bill_entry_data['sgst_value'] ?? 0) + (float)($bill_entry_data['utgst_value'] ?? 0)), 2, '.', ''); ?>"></td>
+                                                    <td class="value-cell"><input type="text" id="this_bill_value_show" value="<?php echo inr_format(round((float)($bill_entry_data['taxable_value_for_gst'] ?? 0)) + ($gst_inter_initial ? round((float)($bill_entry_data['igst_value'] ?? 0)) : round((float)($bill_entry_data['cgst_value'] ?? 0)) + round((float)($bill_entry_data['sgst_value'] ?? 0)) + round((float)($bill_entry_data['utgst_value'] ?? 0))), 0); ?>" readonly tabindex="-1"><input type="hidden" id="this_bill_value" name="this_bill_value" value="<?php echo number_format((float)($bill_entry_data['taxable_value_for_gst'] ?? 0) + ($gst_inter_initial ? (float)($bill_entry_data['igst_value'] ?? 0) : (float)($bill_entry_data['cgst_value'] ?? 0) + (float)($bill_entry_data['sgst_value'] ?? 0) + (float)($bill_entry_data['utgst_value'] ?? 0)), 2, '.', ''); ?>"></td>
                                                     <td></td>
                                                 </tr>
                                             </tfoot>
@@ -705,7 +705,7 @@ if ($edit_mode && isset($_POST['submit'])) {
                                             </tfoot>
                                         </table>
                                         <?php if ($edit_mode): ?>
-                                            <p class="text-muted mb-0 mt-1" style="font-size:12px;">To add or remove challans, use <b>DIRECT CHALLAN</b> above. The change is saved with <b>Update Bill</b>.</p>
+                                            <p class="text-muted mb-0 mt-1" style="font-size:12px;">To add or remove challans, use <b>DIRECT CHALLAN CONNECTED IN THIS BILL</b> above. The change is saved with <b>Update Bill</b>.</p>
                                         <?php endif; ?>
                                     </div>
                                 </div>
@@ -1197,10 +1197,14 @@ if ($edit_mode && isset($_POST['submit'])) {
             function inrFmt(v) { var r = Math.round(Math.abs(v)); return (v < 0 && r > 0 ? -r : r).toLocaleString('en-IN'); }
 
             function syncTotalDisplays() {
-                ['taxable_value_for_gst', 'cgst_value', 'sgst_value', 'igst_value', 'utgst_value', 'this_bill_value'].forEach(function(id) {
+                // This Bill Value shown = the sum of the rounded figures shown above it, as on the printed bill.
+                var shownTotal = 0;
+                ['taxable_value_for_gst', 'cgst_value', 'sgst_value', 'igst_value', 'utgst_value'].forEach(function(id) {
                     var v = parseFloat($('#' + id).val()) || 0;
                     $('#' + id + '_show').val(inrFmt(v));
+                    shownTotal += Math.round(v);
                 });
+                $('#this_bill_value_show').val(inrFmt(shownTotal));
             }
 
             function updateTotals() {

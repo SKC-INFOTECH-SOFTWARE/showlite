@@ -10,6 +10,22 @@
  * a table of all of them with the bill_entries column names (alias `be`), so one filter set serves all three.
  */
 
+/**
+ * A register row's amounts in whole rupees, as the printed bill shows them: [basic, tax, bill value].
+ * Each line is rounded as it is printed, and the bill value is their sum, so every row adds up and the
+ * total row (the sum of the rows) adds up too. Tax follows the direct bill print's rule: IGST only when the
+ * bill has IGST and no CGST / SGST, otherwise CGST + SGST (+ UTGST). That keeps old bill WC/26-27/005, which
+ * holds all three, at its printed total.
+ */
+function bill_register_row_amounts(array $row) {
+    $basic = round((float)$row['taxable_value_for_gst']);
+    $is_igst = (float)$row['igst_value'] > 0 && (float)$row['cgst_value'] == 0 && (float)$row['sgst_value'] == 0;
+    $tax = $is_igst
+        ? round((float)$row['igst_value'])
+        : round((float)$row['cgst_value']) + round((float)$row['sgst_value']) + round((float)$row['utgst_value']);
+    return [$basic, $tax, $basic + $tax];
+}
+
 /** All bills in one table: bill_entries plus scrap_bills (as bill_through = 'SCRAP'). Use as: FROM <this> be */
 function bill_register_source_sql() {
     return "(SELECT bill_entry_id, bill_no, bill_date, client_id, site_id, work_order_id, bill_through, direct_order_no,

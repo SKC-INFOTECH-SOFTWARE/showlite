@@ -335,9 +335,8 @@ $sel = $filter_opts['resolved'];
                                             $total_bill_value = 0.0;
                                             while ($row = $result->fetch_assoc()) {
                                                 $i++;
-                                                $tax_total = (float)$row['cgst_value'] + (float)$row['sgst_value'] + (float)$row['igst_value'] + (float)$row['utgst_value'];
-                                                $bill_value = (float)$row['taxable_value_for_gst'] + $tax_total;
-                                                $total_basic += (float)$row['taxable_value_for_gst'];
+                                                [$basic_value, $tax_total, $bill_value] = bill_register_row_amounts($row); // whole rupees, as printed on the bill
+                                                $total_basic += $basic_value;
                                                 $total_tax += $tax_total;
                                                 $total_bill_value += $bill_value;
 
@@ -363,9 +362,9 @@ $sel = $filter_opts['resolved'];
                                                     <td>{$i}</td>
                                                     <td class='bill-no-col'><a href='{$bill_link}' class='text-decoration-none text-primary' target='_blank'>" . htmlspecialchars($bill_no_display) . "</a></td>
                                                     <td>" . ($row['bill_date'] ? date('d/m/Y', strtotime($row['bill_date'])) : 'N/A') . "</td>
-                                                    <td class='text-end'>" . inr_format($row['taxable_value_for_gst']) . "</td>
-                                                    <td class='text-end'>" . inr_format($tax_total) . "</td>
-                                                    <td class='text-end'>" . inr_format($bill_value) . "</td>
+                                                    <td class='text-end'>" . inr_format($basic_value, 0) . "</td>
+                                                    <td class='text-end'>" . inr_format($tax_total, 0) . "</td>
+                                                    <td class='text-end'>" . inr_format($bill_value, 0) . "</td>
                                                     <td>{$bill_through_badge}</td>
                                                     <td>{$wo_link}</td>
                                                     <td class='text-start'>" . htmlspecialchars($row['client_name'] ?? '') . "</td>
@@ -379,9 +378,9 @@ $sel = $filter_opts['resolved'];
                                         <tfoot>
                                             <tr>
                                                 <td colspan="3">TOTAL</td>
-                                                <td class="text-end"><?php echo inr_format($total_basic); ?></td>
-                                                <td class="text-end"><?php echo inr_format($total_tax); ?></td>
-                                                <td class="text-end"><?php echo inr_format($total_bill_value); ?></td>
+                                                <td class="text-end"><?php echo inr_format($total_basic, 0); ?></td>
+                                                <td class="text-end"><?php echo inr_format($total_tax, 0); ?></td>
+                                                <td class="text-end"><?php echo inr_format($total_bill_value, 0); ?></td>
                                                 <td colspan="4"></td>
                                             </tr>
                                         </tfoot>

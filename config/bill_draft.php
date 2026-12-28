@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/challan_functions.php';
 require_once __DIR__ . '/wo_window_identity.php';
+require_once __DIR__ . '/bill_chain.php';   // bill_previous_term_ids()
 
 /**
  * Session-backed working draft for a NEW work-order bill being built on wo_bill_entry.php.
@@ -346,6 +347,13 @@ function bill_draft_previous_qty($conn, $work_order_detail_id, array $ctx = []) 
         WHERE bsd.work_order_detail_id IN ($in)";
     $types = str_repeat("i", count($lineage));
     $params = $lineage;
+    // Only the sheet's own Bill For counts (ALUMINIUM folded into FRAMES / SHUTTERS): bill_previous_term_ids().
+    if (!empty($ctx['term_ids'])) {
+        $term_ids = array_map('intval', $ctx['term_ids']);
+        $sql .= " AND bs.billing_terms_id IN (" . implode(',', array_fill(0, count($term_ids), '?')) . ")";
+        $types .= str_repeat("i", count($term_ids));
+        array_push($params, ...$term_ids);
+    }
     if (!empty($ctx['bill_entry_id'])) {
         $sql .= " AND be.bill_entry_id != ?";
         $types .= "i";
@@ -684,6 +692,8 @@ function bill_build_merged_summary($conn, $work_order_id, $billing_terms_id, arr
     if (!$work_order_id || !$billing_terms_id || empty($challan_ids)) {
         return ['ok' => false, 'message' => 'Challan(s) and Bill For are required.'];
     }
+    // Previous counts only earlier bills of this Bill For, as the Summary of Billing Done (Qty) report does.
+    $prev_ctx['term_ids'] = bill_previous_term_ids($conn, $work_order_id, $billing_terms_id);
 
     // Every challan must be billed on the same basis (same % and same track scope) to share one
     // summary; a combined FR/SH challan at FRAME%+SHUTTER% cannot be merged with a frame-only one.

@@ -182,7 +182,7 @@ foreach ($challans as $c) {
         table.items tr.sum.bold td.k { font-weight: 600; font-family: 'Segoe UI', Tahoma, Verdana, sans-serif; }
         table.items tr.sum td.rt { text-align: center; }
         table.items tr.first td.amt { border-top: 1px solid #000; }
-        table.items tr.grand td.amt { border-top: 1px solid #000; border-bottom: 3px double #000; font-weight: 700; font-family: 'Segoe UI', Tahoma, Verdana, sans-serif; }
+        table.items tr.grand td.amt { border-top: 1px solid #000; border-bottom: 3px double #000; font-weight: 700; }
         /* TOTAL AMOUNT label and amount: full bold (700), stronger than the TOTAL row above */
         table.items tr.sum.grand td.k { font-weight: 700; }
         /* Our Challan No. / Our Way Bill No. / Vehicle No.: same label width, so their values start in one column */
@@ -323,7 +323,7 @@ foreach ($challans as $c) {
     <div class="foot indent" style="margin-top:14px;">
         <div class="row">
             <div style="width:56%; padding-right:10px;">
-                <p style="margin-top:0;">Whether The Amount Is Chargeable To RCM: <b>No.</b></p>
+                <p style="margin-top:0;">Whether The Amount Is Chargeable To RCM: <b><?php echo !empty($bill['rcm_applicable']) ? 'Yes.' : 'No.'; ?></b></p>
             </div>
             <!-- fixed wording as on the sheet, starting where the Qty column starts (56%) and running to the right edge over Qty / Rate / Amount; the space below it is left free for a hand-written note -->
             <div style="width:44%;">

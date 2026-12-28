@@ -103,8 +103,10 @@ if ($_GET['bill_entry_id']) {
     // CGST + SGST layout and total it always printed.)
     $is_igst_bill = (float)($bill_entry['igst_value'] ?? 0) > 0
         && (float)($bill_entry['cgst_value'] ?? 0) == 0 && (float)($bill_entry['sgst_value'] ?? 0) == 0;
-    $bill_entry['total_taxable_value'] = (float)$bill_entry['taxable_value_for_gst']
-        + ($is_igst_bill ? (float)$bill_entry['igst_value'] : (float)$bill_entry['cgst_value'] + (float)$bill_entry['sgst_value'] + (float)$bill_entry['utgst_value']);
+    // This Bill Value is the sum of the lines as they are printed (each rounded to the rupee), so the bill adds
+    // up on paper and matches the Bill Register. The amount in words uses it too.
+    $bill_entry['total_taxable_value'] = round((float)$bill_entry['taxable_value_for_gst'])
+        + ($is_igst_bill ? round((float)$bill_entry['igst_value']) : round((float)$bill_entry['cgst_value']) + round((float)$bill_entry['sgst_value']) + round((float)$bill_entry['utgst_value']));
     $igst_rate_shown = ((float)($tax_details['igst'] ?? 0) > 0) ? $tax_details['igst'] : ((float)($tax_details['cgst'] ?? 0) + (float)($tax_details['sgst'] ?? 0));
 
 
@@ -132,15 +134,16 @@ if ($_GET['bill_entry_id']) {
 
 
     // ====================================================================================================
-    // Fetch challan details
+    // Fetch challan details: a direct bill's challans are the ones linked on the bill (DIRECT CHALLAN CONNECTED
+    // IN THIS BILL), kept in bill_entry_direct_challan -- not summary sheets, which only work-order bills have.
+    // The link row keeps a copy of the number and date; the challan's own values are used while it still exists.
     $sql3 = "SELECT DISTINCT
-                c.challan_no,
-                c.challan_date
-            FROM bill_summary bs
-            JOIN bill_summary_challan bsc ON bsc.bill_summary_id = bs.bill_summary_id
-            LEFT JOIN challans c ON bsc.challan_id = c.challan_id
-            WHERE bs.bill_entry_id = ?
-            ORDER BY c.challan_date, c.challan_no";
+                COALESCE(c.challan_no, bedc.challan_no) AS challan_no,
+                COALESCE(c.challan_date, bedc.challan_date) AS challan_date
+            FROM bill_entry_direct_challan bedc
+            LEFT JOIN challans c ON c.challan_id = bedc.challan_id
+            WHERE bedc.bill_entry_id = ?
+            ORDER BY challan_date, challan_no";
     $stmt3 = $conn->prepare($sql3);
     $stmt3->bind_param("i", $bill_entry_id);
     $stmt3->execute();
@@ -152,6 +155,36 @@ if ($_GET['bill_entry_id']) {
     // ====================================================================================================
 
     // ====================================================================================================
+}
+
+/**
+ * Challan numbers for the bill, grouped by date (same wording as the tax invoice). Challans of one date are written
+ * together and the part they share is not repeated:  WC/26-27/030, 031 Dated 2026-11-04, WC/26-27/039 Dated 2026-11-11
+ */
+function direct_bill_challan_text(array $challans) {
+    $by_date = [];
+    foreach ($challans as $c) {
+        $by_date[$c['challan_date']][] = $c['challan_no'];
+    }
+    $parts = [];
+    foreach ($by_date as $date => $nos) {
+        $out = [];
+        $prefix = null;
+        foreach ($nos as $no) {
+            $cut = strrpos($no, '/');
+            $p = $cut === false ? '' : substr($no, 0, $cut + 1);
+            if ($prefix !== null && $p !== '' && $p === $prefix) {
+                $out[] = substr($no, $cut + 1);      // same series as the one before: just the number
+            } else {
+                $out[] = $no;
+                $prefix = $p;
+            }
+        }
+        // each challan number (and the date) stays on one line: a number such as WC/26-27/014 is never split at its hyphen
+        $nw = function ($t) { return '<span style="white-space:nowrap;">' . htmlspecialchars($t) . '</span>'; };
+        $parts[] = implode(', ', array_map($nw, $out)) . ' Dated ' . $nw($date);
+    }
+    return implode(', ', $parts);
 }
 ?>
 <!DOCTYPE html>
@@ -621,13 +654,8 @@ if ($_GET['bill_entry_id']) {
                         <div style="width: 85%; text-align: left; padding-right: 5px; border-bottom: 1px solid #333333;">
                             <p>
                                 <?php
-                                $challan_no_count = 0;
-                                foreach ($challan_details as $challan) {
-                                    $no_challan = $challan['challan_no'];
-                                    $date_challan = $challan['challan_date'];
-                                    echo $no_challan . " Dated. " . $date_challan . ", ";
-                                    $challan_no_count++;
-                                }
+                                $challan_no_count = count($challan_details);
+                                echo direct_bill_challan_text($challan_details);
                                 ?>
                             </p>
                             <b>
@@ -655,8 +683,12 @@ if ($_GET['bill_entry_id']) {
                         <div style="width: 15%; text-align: left; padding-left: 5px;">
                             <p><b>Our GSTIN. : </b></p>
                         </div>
-                        <div style="width: 85%; text-align: left; padding-right: 5px;">
+                        <div style="width: 85%; text-align: left; padding-right: 5px; display: flex; white-space: nowrap;">
                             <p><b><?php echo $company_details['gstin']; ?></b></p>
+                            <?php if (!empty($company_details['msme'])): ?>
+                            <!-- MSME (Udyam) No. on the same line as GSTIN, after a gap (same as the tax invoice) -->
+                            <p style="margin-left: 30px;">MSME :&nbsp;&nbsp;<?php echo htmlspecialchars($company_details['msme']); ?></p>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>

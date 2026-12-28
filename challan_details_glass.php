@@ -1114,21 +1114,21 @@ if (isset($_POST['submit']) && $edit_mode) {
                                             <?php endif; ?>
                                             <div class="row">
                                                 <div class="col-md-8">
-                                                    <div class="card">
+                                                    <div class="card" style="max-width: 738px;"><!-- packing notes: sized for an 80-character note -->
                                                         <div class="card-body">
                                                             <h5>Packing Notes - HSN <small class="text-muted" style="font-size:12px;">(both fields optional)</small></h5>
-                                                            <table id="packingNoteTable">
+                                                            <table id="packingNoteTable" style="width: 100% !important; table-layout: fixed;"><!-- HSN and delete columns fixed (a 20-character HSN shows in full); the note box takes the rest -->
                                                                 <thead>
                                                                     <tr>
-                                                                        <th style="width: 78% !important;">Packing/Note</th>
-                                                                        <th style="width: 17% !important;">HSN</th>
-                                                                        <th style="width: 5% !important;"></th>
+                                                                        <th>Packing/Note</th>
+                                                                        <th style="width: 155px !important;">HSN</th>
+                                                                        <th style="width: 45px !important;"></th>
                                                                     </tr>
                                                                 </thead>
                                                                 <tbody id="packingNoteRows">
                                                                     <?php foreach ($packing_notes as $note): ?>
                                                                         <tr class="packing-note-row">
-                                                                            <td><input type="text" style="font-size:14px !important;" name="note[]" class="note form-control form-control-sm" value="<?php echo htmlspecialchars($note['note']); ?>" maxlength="75" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
+                                                                            <td><input type="text" style="font-size:14px !important;" name="note[]" class="note form-control form-control-sm" value="<?php echo htmlspecialchars($note['note']); ?>" maxlength="80" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
                                                                             <td><input type="text" style="font-size:14px !important;" name="hsn[]" class="hsn form-control form-control-sm" value="<?php echo htmlspecialchars($note['hsn']); ?>" maxlength="20" <?php echo $edit_mode ? '' : 'readonly'; ?>></td>
                                                                             <td class="text-center">
                                                                                 <?php if ($edit_mode): ?>
@@ -1139,7 +1139,7 @@ if (isset($_POST['submit']) && $edit_mode) {
                                                                     <?php endforeach; ?>
                                                                     <?php if (empty($packing_notes) && $edit_mode): ?>
                                                                         <tr class="packing-note-row">
-                                                                            <td><input type="text" style="font-size:14px !important;" name="note[]" class="note form-control form-control-sm" maxlength="75"></td>
+                                                                            <td><input type="text" style="font-size:14px !important;" name="note[]" class="note form-control form-control-sm" maxlength="80"></td>
                                                                             <td><input type="text" style="font-size:14px !important;" name="hsn[]" class="hsn form-control form-control-sm" maxlength="20"></td>
                                                                             <td class="text-center">
                                                                                 <button type="button" class="btn-remove" title="Remove row"><i class="fa-regular fa-trash-can"></i></button>
@@ -1720,7 +1720,7 @@ if (isset($_POST['submit']) && $edit_mode) {
 
                                 }
 
-                                $target.find('.note').val(String(r.note || '').trim().substring(0, 75));
+                                $target.find('.note').val(String(r.note || '').trim().substring(0, 80));
 
                                 $target.find('.hsn').val(String(r.hsn || '').trim().substring(0, 20));
 
