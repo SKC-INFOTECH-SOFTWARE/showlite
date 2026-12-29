@@ -321,9 +321,9 @@ if ($filters['client_id'] && $filters['site_id'] && $filters['work_order_id']) {
                                                     <th>X</th>
                                                     <th>HEIGHT <span style="text-transform:none;">(mm)</span></th>
                                                     <th>DESCRIPTION</th>
-                                                    <th>RATE</th>
-                                                    <th>QTY</th>
-                                                    <th>VALUE</th>
+                                                    <th>RATE <span style="text-transform:none;">(Rs.)</span></th>
+                                                    <th>QTY <span style="text-transform:none;">(Nos.)</span></th>
+                                                    <th>VALUE <span style="text-transform:none;">(Rs.)</span></th>
                                                     <?php
                                                     // Columns and lines come from one shared calculation (config/summary_billing_report.php) -- the same
                                                     // one behind the print and the Excel. One line per window; ALUMINIUM is folded into FRAMES / SHUTTERS

@@ -147,6 +147,8 @@ foreach ($challans as $c) {
         .copies { font-size: 10.8px; text-align: right; white-space: nowrap; }
         /* Customer / Ship To block, as on the paper sheet: Times type; the customer side has a small
            Name: / Address: / State: label column, the ship-to side does not. */
+        .party { display: grid; grid-template-columns: 60% 40%; align-items: baseline; }
+        .party > :nth-child(odd) { padding-right: 14px; }
         .party, .party p, .party div { font-family: 'Times New Roman', Times, serif; }
         .party p { font-size: 12px; line-height: 1.45; }
         .party .head { font-size: 13.5px; font-weight: 700; }
@@ -179,6 +181,8 @@ foreach ($challans as $c) {
         table.items.compact tr.item td { height: 40px; }
         table.items tr.sum td { padding-top: 3px; padding-bottom: 3px; }
         table.items tr.sum td.k { text-align: right; padding-right: 10px; }
+        /* TOTAL / SGST @ / CGST @ / IGST @ stand centred under Qty, their % under Rate */
+        table.items tr.sum td.k.q { text-align: center; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
         table.items tr.sum.bold td.k { font-weight: 600; font-family: 'Segoe UI', Tahoma, Verdana, sans-serif; }
         table.items tr.sum td.rt { text-align: center; }
         table.items tr.first td.amt { border-top: 1px solid #000; }
@@ -236,24 +240,21 @@ foreach ($challans as $c) {
     </div>
     <hr style="border:0; border-top:1px solid #333; margin:14px 0 18px;">
 
-    <!-- customer | ship to (as on the paper sheet) -->
-    <div class="row party">
-        <div style="width:50%; padding-right:14px;">
-            <p class="head">Customer's Name:</p>
-            <div class="rw" style="margin-top:12px;"><span class="lb">Name:</span><span class="nm"><?php echo challan_print_text($bill['client_name']); ?></span></div>
-            <div class="rw"><span class="lb">Address:</span><span class="ad"><?php echo sbp_lines($bill['client_address']); ?></span></div>
-            <div class="rw"><span class="lb">State:</span><span class="sv"><?php echo strtoupper(challan_print_text($bill['client_state'])); ?> &nbsp;State Code: <?php echo challan_print_text($bill['client_state_code']); ?></span></div>
-            <p class="big">GSTIN: <?php echo challan_print_text($bill['client_gstin']); ?></p>
-            <p class="big">INCOME TAX PAN: &nbsp;<?php echo challan_print_text($bill['client_pan']); ?></p>
-        </div>
-        <div style="width:50%;">
-            <p class="head">Ship To :</p>
-            <p class="nm" style="margin-top:12px;"><?php echo challan_print_text($ship_name); ?></p>
-            <p class="ad" style="margin-top:8px;"><?php echo sbp_lines($ship_address); ?></p>
-            <div class="rw"><span class="lb st">State:</span><span class="sv"><?php echo strtoupper(challan_print_text($ship_state)); ?> &nbsp;State Code: <?php echo challan_print_text($ship_state_code); ?></span></div>
-            <p class="big">GSTIN: <?php echo challan_print_text($bill['client_gstin']); ?></p>
-            <p class="big">INCOME TAX PAN: &nbsp;<?php echo challan_print_text($bill['client_pan']); ?></p>
-        </div>
+    <!-- customer (60%) | ship to (40%), as on the paper sheet. One grid row per line (name, address, state, GSTIN, PAN),
+         so both sides stay level even when a name or address takes more lines on one side. -->
+    <div class="party">
+        <p class="head">Customer's Name:</p>
+        <p class="head">Ship To :</p>
+        <div class="rw" style="margin-top:12px;"><span class="lb">Name:</span><span class="nm"><?php echo challan_print_text($bill['client_name']); ?></span></div>
+        <p class="nm" style="margin-top:12px;"><?php echo challan_print_text($ship_name); ?></p>
+        <div class="rw"><span class="lb">Address:</span><span class="ad"><?php echo sbp_lines($bill['client_address']); ?></span></div>
+        <p class="ad" style="margin-top:8px;"><?php echo sbp_lines($ship_address); ?></p>
+        <div class="rw"><span class="lb">State:</span><span class="sv"><?php echo strtoupper(challan_print_text($bill['client_state'])); ?> &nbsp;State Code: <?php echo challan_print_text($bill['client_state_code']); ?></span></div>
+        <div class="rw"><span class="lb st">State:</span><span class="sv"><?php echo strtoupper(challan_print_text($ship_state)); ?> &nbsp;State Code: <?php echo challan_print_text($ship_state_code); ?></span></div>
+        <p class="big">GSTIN: <?php echo challan_print_text($bill['client_gstin']); ?></p>
+        <p class="big">GSTIN: <?php echo challan_print_text($bill['client_gstin']); ?></p>
+        <p class="big">INCOME TAX PAN: &nbsp;<?php echo challan_print_text($bill['client_pan']); ?></p>
+        <p class="big">INCOME TAX PAN: &nbsp;<?php echo challan_print_text($bill['client_pan']); ?></p>
     </div>
 
     <!-- item table -->
@@ -283,24 +284,24 @@ foreach ($challans as $c) {
         </tr>
         <tr class="sum bold first">
             <td class="l1"></td><td class="l2"></td>
-            <td class="k">TOTAL</td><td></td><td></td>
+            <td></td><td class="k q">TOTAL</td><td></td>
             <td class="amt"><?php echo inr_format($taxable, 0); ?></td>
         </tr>
         <?php if ($is_igst): ?>
         <tr class="sum">
             <td class="l1"></td><td class="l2"></td>
-            <td class="k">IGST @</td><td class="rt"><?php echo sbp($rate_pct['igst']); ?></td><td></td>
+            <td></td><td class="k q">IGST @</td><td class="rt"><?php echo sbp($rate_pct['igst']); ?></td>
             <td class="amt"><?php echo inr_format($igst, 0); ?></td>
         </tr>
         <?php else: ?>
         <tr class="sum">
             <td class="l1"></td><td class="l2"></td>
-            <td class="k">SGST @</td><td class="rt"><?php echo sbp($rate_pct['sgst']); ?></td><td></td>
+            <td></td><td class="k q">SGST @</td><td class="rt"><?php echo sbp($rate_pct['sgst']); ?></td>
             <td class="amt"><?php echo inr_format($sgst, 0); ?></td>
         </tr>
         <tr class="sum">
             <td class="l1"></td><td class="l2"></td>
-            <td class="k">CGST @</td><td class="rt"><?php echo sbp($rate_pct['cgst']); ?></td><td></td>
+            <td></td><td class="k q">CGST @</td><td class="rt"><?php echo sbp($rate_pct['cgst']); ?></td>
             <td class="amt"><?php echo inr_format($cgst, 0); ?></td>
         </tr>
         <?php endif; ?>

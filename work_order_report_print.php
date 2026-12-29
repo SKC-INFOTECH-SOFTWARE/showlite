@@ -248,11 +248,11 @@ $has_filters = ($from_date != '' || $to_date != '' || $work_order_no != '' || $c
 
         .data-table th, .data-table td {
             border: 1px solid #ccc;
-            padding: 6px 8px;
+            padding: 4px 8px;
             vertical-align: middle;
             overflow-wrap: break-word;
             word-break: break-word;
-            font-size: 12px;
+            font-size: 12px; /* same size in the preview and on paper: the page split is measured on the preview */
         }
 
         .data-table th {
@@ -294,19 +294,23 @@ $has_filters = ($from_date != '' || $to_date != '' || $work_order_no != '' || $c
             color: #444;
         }
 
-        /* Perfect Print Rules override */
+        /* Print: only the dark workspace, the buttons and the sheet's own margins go (@page gives the margins).
+           Text sizes and paddings must NOT change here, or the page split no longer matches the paper. */
         @media print {
             html, body {
                 background-color: #ffffff;
+                width: 100%;
             }
             .workspace-container {
                 padding: 0;
+                width: 100%;
             }
             .print-btn-container {
                 display: none;
             }
             .a4-page {
-                width: 100%;
+                width: 100% !important;
+                max-width: 100% !important;
                 min-height: 285mm; /* portrait: 297mm page minus 2 x 6mm @page margin */
                 padding: 0;
                 margin: 0;
@@ -319,52 +323,7 @@ $has_filters = ($from_date != '' || $to_date != '' || $work_order_no != '' || $c
             .a4-page:last-child {
                 page-break-after: auto;
             }
-            .data-table th {
-                font-size: 11px;
-            }
             tr { page-break-inside: avoid; }
-        }
-
-        @media print{
-            html, body { 
-                background-color: #ffffff;
-                width: 100%;
-            }
-            .workspace-container { 
-                padding: 0; 
-                width: 100%;
-            }
-            .print-btn-container { 
-                display: none; 
-            }
-            .a4-page { 
-                width: 100% !important; 
-                max-width: 100% !important;
-                min-height: 285mm; 
-                padding: 0; 
-                margin: 0; 
-                box-shadow: none; 
-                page-break-after: always; 
-                box-sizing: border-box;
-            } 
-            body.landscape .a4-page { 
-                min-height: 198mm; 
-                width: 100% !important;
-            }
-            .a4-page:last-child { 
-                page-break-after: auto; 
-            }
-            .data-table {
-                width: 100% !important;
-                table-layout: fixed;
-            }
-            .data-table th, .data-table td { 
-                font-size: 10px; 
-                padding: 4px 5px;
-            }
-            tr { 
-                page-break-inside: avoid; 
-            }
         }
     </style>
 </head>
@@ -493,10 +452,8 @@ $has_filters = ($from_date != '' || $to_date != '' || $work_order_no != '' || $c
     <script>
         (function() {
             var MM_TO_PX = 96 / 25.4; // CSS px per mm at the standard 96dpi reference
-            var PAGE_PADDING_MM = 6; // matches .a4-page padding: 6mm (all sides)
-            var FOOTER_RESERVE_PX = 70; // space for the page-number line + its margin/border
-            var SAFETY_FACTOR = 0.92; // headroom against drift between our on-screen estimate
-                                       // and how the real print engine actually rasterizes text
+            var ALLOWANCE_PX = 10;   // small headroom between the browser's layout and the print engine
+            var ROWS_WITH_TOTAL = 3; // the last page has at least this many rows above the TOTAL
 
             var pagesContainer = document.getElementById('pagesContainer');
             var masterRowsBody = document.querySelector('#masterRows tbody');
@@ -511,10 +468,17 @@ $has_filters = ($from_date != '' || $to_date != '' || $work_order_no != '' || $c
             var tableHeadHTML = tableHeadHTMLPortrait; // updated at the top of paginate() per current orientation
             var tableFootHTML = document.getElementById('tableFootTemplate').innerHTML;
 
-            function pageContentHeightPx(landscape) {
-                var pageHeightMm = landscape ? 210 : 297;
-                var usableMm = pageHeightMm - (PAGE_PADDING_MM * 2);
-                return ((usableMm * MM_TO_PX) - FOOTER_RESERVE_PX) * SAFETY_FACTOR;
+            // Full height of the sheet. The measured page includes its own 6mm margins and the page-number line,
+            // so nothing else is subtracted here.
+            function pageHeightPx(landscape) {
+                return ((landscape ? 210 : 297) * MM_TO_PX) - ALLOWANCE_PX;
+            }
+
+            function buildFooter(text) {
+                var footer = document.createElement('div');
+                footer.className = 'page-footer';
+                footer.textContent = text;
+                return footer;
             }
 
             // Builds one offscreen page (not attached to pagesContainer) used purely to
@@ -526,7 +490,8 @@ $has_filters = ($from_date != '' || $to_date != '' || $work_order_no != '' || $c
             // would always report at least a full page's height regardless of how little
             // content is on it -- which made every page look "full" after just one row.
             // The measurement clone below strips min-height/flex so scrollHeight reflects
-            // only the actual stacked content (header + optional filter box + table).
+            // only the actual stacked content (margins + header + optional filter box + table +
+            // page-number line).
             function buildMeasurePage(isFirstPage) {
                 var page = document.createElement('div');
                 page.className = 'a4-page';
@@ -548,6 +513,7 @@ $has_filters = ($from_date != '' || $to_date != '' || $work_order_no != '' || $c
                 table.appendChild(tbody);
                 body.appendChild(table);
                 page.appendChild(body);
+                page.appendChild(buildFooter('Page 1 of 1'));
 
                 document.body.appendChild(page);
                 return { page: page, tbody: tbody };
@@ -623,7 +589,7 @@ $has_filters = ($from_date != '' || $to_date != '' || $work_order_no != '' || $c
             function paginate() {
                 pagesContainer.innerHTML = '';
                 var landscape = document.body.classList.contains('landscape');
-                var maxHeight = pageContentHeightPx(landscape);
+                var maxHeight = pageHeightPx(landscape);
                 tableHeadHTML = landscape ? tableHeadHTMLLandscape : tableHeadHTMLPortrait;
 
                 var pagesOfRows = [];
@@ -643,16 +609,18 @@ $has_filters = ($from_date != '' || $to_date != '' || $work_order_no != '' || $c
                 // The TOTAL row only gets attached to whichever page ends up last, AFTER
                 // the row-fit decisions above were made -- so a last page whose rows just
                 // barely fit can overflow once that row is added, spilling onto a blank
-                // extra physical page when actually printed. Verify the real last page
-                // (rows + TOTAL row) still fits, and bump rows onto a fresh final page
-                // until it does.
+                // extra physical page when actually printed. If the real last page (rows + TOTAL
+                // row) does not fit, its last few rows move to a new page together with the TOTAL.
                 if (!hasNoDataRow && pagesOfRows.length > 0) {
                     var lastIdx = pagesOfRows.length - 1;
-                    while (pagesOfRows[lastIdx].length > 1 &&
-                           !lastPageFitsWithTotals(pagesOfRows[lastIdx], lastIdx === 0, maxHeight)) {
-                        var overflowRow = pagesOfRows[lastIdx].pop();
-                        pagesOfRows.push([overflowRow]);
-                        lastIdx = pagesOfRows.length - 1;
+                    var lastRows = pagesOfRows[lastIdx];
+                    if (lastRows.length > 1 && !lastPageFitsWithTotals(lastRows, lastIdx === 0, maxHeight)) {
+                        pagesOfRows.push(lastRows.splice(-Math.min(ROWS_WITH_TOTAL, lastRows.length - 1)));
+                    } else if (lastIdx > 0 && lastRows.length < ROWS_WITH_TOTAL) {
+                        // Only 1-2 rows were left over for the last page: bring some down from the page before.
+                        var prevRows = pagesOfRows[lastIdx - 1];
+                        var need = Math.min(ROWS_WITH_TOTAL - lastRows.length, prevRows.length - 1);
+                        if (need > 0) pagesOfRows[lastIdx] = prevRows.splice(-need).concat(lastRows);
                     }
                 }
 
@@ -681,10 +649,7 @@ $has_filters = ($from_date != '' || $to_date != '' || $work_order_no != '' || $c
                     body.appendChild(table);
                     page.appendChild(body);
 
-                    var footer = document.createElement('div');
-                    footer.className = 'page-footer';
-                    footer.textContent = 'Page ' + (pageIndex + 1) + ' of ' + totalPages;
-                    page.appendChild(footer);
+                    page.appendChild(buildFooter('Page ' + (pageIndex + 1) + ' of ' + totalPages));
 
                     pagesContainer.appendChild(page);
                 });

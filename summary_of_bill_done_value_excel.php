@@ -106,9 +106,9 @@ $col_count = 10 + count($billing_terms);
             <th style="background-color:#dfe6ec; font-weight:bold; text-align:center;" align="center">X</th>
             <th style="background-color:#dfe6ec; font-weight:bold; text-align:center;" align="center">Height (mm)</th>
             <th style="background-color:#dfe6ec; font-weight:bold; text-align:left;" align="left">Description</th>
-            <th style="background-color:#dfe6ec; font-weight:bold; text-align:right;" align="right">Rate</th>
-            <th style="background-color:#dfe6ec; font-weight:bold; text-align:right;" align="right">Qty</th>
-            <th style="background-color:#dfe6ec; font-weight:bold; text-align:right;" align="right">Value</th>
+            <th style="background-color:#dfe6ec; font-weight:bold; text-align:right;" align="right">Rate (Rs.)</th>
+            <th style="background-color:#dfe6ec; font-weight:bold; text-align:right;" align="right">Qty (Nos.)</th>
+            <th style="background-color:#dfe6ec; font-weight:bold; text-align:right;" align="right">Value (Rs.)</th>
             <?php foreach ($billing_terms as $term): ?>
                 <th style="background-color:#ecd9c4; font-weight:bold; text-align:right;" align="right"><?php echo htmlspecialchars(strtoupper($term['short_form'])); ?></th>
             <?php endforeach; ?>

@@ -1,4 +1,6 @@
 <?php
+date_default_timezone_set('Asia/Kolkata');
+
 include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
@@ -20,7 +22,7 @@ $position = wo_chart_portfolio($book['open'], 8);
 $analysis_base = 'work_order_analysis.php' . ($client_id ? '?client_id=' . $client_id : '');
 $position['links'] = array_map(fn($id) => $id === null ? null : 'work_order_analysis.php?' . http_build_query(array_filter(['client_id' => $client_id, 'work_order_id' => $id])), $position['ids']);
 $chart_data = ['monthly' => $monthly, 'position' => $position];
-$monthly_has_data = array_sum($monthly['wo']) + array_sum($monthly['direct']) > 0;
+$monthly_has_data = array_sum($monthly['wo']) + array_sum($monthly['direct']) + array_sum($monthly['scrap']) > 0;
 $position_has_data = array_sum($position['billed']) + array_sum($position['ready']) + array_sum($position['not_done']) > 0;
 // At least as tall as the Monthly Billing chart beside it, so the two cards line up.
 $position_height = max(300, 70 + 40 * count($position['labels']));
@@ -262,15 +264,15 @@ foreach ($clients as $c) {
             <div class="tile" style="--tile-accent:#2a78d6;">
               <div class="tile-label">Sets Dispatched</div>
               <div class="tile-value"><?php echo wo_qty($flow['dispatch_sets']); ?> <small><?php echo $flow['challan_count']; ?> challan<?php echo $flow['challan_count'] == 1 ? '' : 's'; ?></small></div>
-              <div class="tile-sub">Materials <b><?php echo wo_qty($flow['dispatch']['MATERIALS']); ?></b> · Glass <b><?php echo wo_qty($flow['dispatch']['GLASS']); ?></b><br>Site Work done <b><?php echo wo_qty($flow['dispatch']['SITE WORK']); ?></b> <span style="color:var(--dash-ink-faint);">(<?php echo $flow['site_challan_count']; ?> challan<?php echo $flow['site_challan_count'] == 1 ? '' : 's'; ?>, not in total)</span></div>
+              <div class="tile-sub">Frames/Shutters <b><?php echo wo_qty($flow['dispatch']['FRAMES/SHUTTERS']); ?></b> · Glass <b><?php echo wo_qty($flow['dispatch']['GLASS']); ?></b><br>Site Work done <b><?php echo wo_qty($flow['dispatch']['SITE WORK']); ?></b> <span style="color:var(--dash-ink-faint);">(<?php echo $flow['site_challan_count']; ?> challan<?php echo $flow['site_challan_count'] == 1 ? '' : 's'; ?>, not in total)</span></div>
             </div>
             <div class="tile" style="--tile-accent:#198754;">
               <div class="tile-label">Billed (Taxable)</div>
               <div class="tile-value">₹ <?php echo wo_money($flow['billed_total']); ?> <small><?php echo $flow['bill_count']; ?> bill<?php echo $flow['bill_count'] == 1 ? '' : 's'; ?></small></div>
-              <div class="tile-sub">W.O. <b>₹ <?php echo wo_money($flow['billed']['WORK ORDER']); ?></b> · Direct <b>₹ <?php echo wo_money($flow['billed']['DIRECT']); ?></b> · incl. GST <b>₹ <?php echo wo_money($flow['billed_total'] + $flow['gst']); ?></b></div>
+              <div class="tile-sub">W.O. <b>₹ <?php echo wo_money($flow['billed']['WORK ORDER']); ?></b> · Direct <b>₹ <?php echo wo_money($flow['billed']['DIRECT']); ?></b> · Scrap <b>₹ <?php echo wo_money($flow['billed']['SCRAP']); ?></b><br>incl. GST <b>₹ <?php echo wo_money($flow['billed_total'] + $flow['gst']); ?></b></div>
             </div>
           </div>
-          <p class="foot-note">All ₹ are basic (pre-GST). Billed (Taxable) is the bill value before GST, including charges/discounts and direct bills, so it can differ slightly from the stage-billed figure on W.O. Analysis.</p>
+          <p class="foot-note">All ₹ are basic (pre-GST). Billed (Taxable) is the bill value before GST, including charges/discounts, direct bills and scrap bills (same as the Bill Register), so it can differ from the stage-billed figure on W.O. Analysis.</p>
 
           <!-- D. Charts -->
           <div class="row g-3 chart-row">
@@ -283,7 +285,7 @@ foreach ($clients as $c) {
                 <div class="card-body">
                   <?php if ($monthly_has_data): ?>
                     <div class="chart-box" style="height: 300px;">
-                      <canvas id="monthlyChart" role="img" aria-label="Stacked column chart of billed taxable value per month, work order bills and direct bills. The same figures are in the Bill Register."></canvas>
+                      <canvas id="monthlyChart" role="img" aria-label="Stacked column chart of billed taxable value per month, work order bills, direct bills and scrap bills. The same figures are in the Bill Register."></canvas>
                     </div>
                   <?php else: ?>
                     <div class="chart-empty">No bills in <?php echo htmlspecialchars(strtolower($period['label'])); ?>.</div>
@@ -319,8 +321,8 @@ foreach ($clients as $c) {
           <div class="attn-row">
             <?php
             $attn_cards = [
-                'ready'   => ['id' => 'attnReady', 'title' => 'Ready to Bill', 'dot' => '#198754', 'desc' => 'Done on challans but not yet billed.', 'more' => $analysis_base],
-                'stalled' => ['id' => 'attnStalled', 'title' => 'Stalled', 'dot' => '#fd7e14', 'desc' => 'Open work orders with no challan for 30+ days.', 'more' => $analysis_base],
+                'ready'   => ['id' => 'attnReady', 'title' => 'Ready to Bill', 'dot' => '#198754', 'desc' => 'Done on challans but not yet billed.', 'more' => 'work_order_analysis.php?' . http_build_query(array_filter(['client_id' => $client_id, 'view' => 'ready']))],
+                'stalled' => ['id' => 'attnStalled', 'title' => 'Stalled', 'dot' => '#fd7e14', 'desc' => 'Open work orders with no challan for 30+ days.', 'more' => 'work_order_analysis.php?' . http_build_query(array_filter(['client_id' => $client_id, 'view' => 'stalled']))],
                 'close'   => ['id' => 'attnClose', 'title' => 'Ready to Close', 'dot' => '#507596', 'desc' => 'Site work complete, billing not finished.', 'more' => 'work_order_analysis.php?' . http_build_query(array_filter(['client_id' => $client_id, 'status' => 'site_complete']))],
             ];
             ?>

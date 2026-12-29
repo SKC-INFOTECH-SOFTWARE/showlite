@@ -8,11 +8,13 @@
  *   - Flow (in the chosen period): new work orders, sets dispatched and billed value,
  *     by work_order_date / challan_date / bill_date.
  *
- * All rupee figures are basic (pre-GST). Billed flow is bill taxable value (it includes
- * charges/discounts and DIRECT bills), matching the Bill Register's "WC Basic Value".
+ * All rupee figures are basic (pre-GST). Billed flow is bill taxable value: work order (with
+ * charges/discounts), DIRECT and SCRAP bills. It reads the Bill Register's own source and rounding
+ * (config/bill_register_filters.php), so it always equals the register's "WC Basic Value".
  */
 
 require_once __DIR__ . '/wo_analysis_functions.php';
+require_once __DIR__ . '/bill_register_filters.php';
 
 /** Period keys => labels, in the order the filter bar shows them. */
 function dash_period_options()
@@ -123,9 +125,24 @@ function dash_query($conn, $sql, $types = '', array $params = [])
     return $rows;
 }
 
+/** Every bill in the period (work order, direct and scrap) with the Bill Register's column names. */
+function dash_bills($conn, array $period, $client_id)
+{
+    return dash_query($conn, "SELECT be.* FROM " . bill_register_source_sql() . " be
+        WHERE be.bill_date BETWEEN ? AND ?" . ($client_id ? ' AND be.client_id = ?' : ''),
+        'ss' . ($client_id ? 'i' : ''),
+        array_merge([$period['from'], $period['to']], $client_id ? [(int)$client_id] : []));
+}
+
+/** 'WORK ORDER' | 'DIRECT' | 'SCRAP' for a bill row. */
+function dash_bill_kind(array $bill)
+{
+    return in_array($bill['bill_through'], ['DIRECT', 'SCRAP'], true) ? $bill['bill_through'] : 'WORK ORDER';
+}
+
 /**
- * Flow in the period: new work orders (count + item value), sets dispatched per
- * challan group, and billed taxable value split WORK ORDER vs DIRECT (+ GST).
+ * Flow in the period: new work orders (count + item value), sets dispatched (frames/shutters,
+ * glass, site work), and billed taxable value split WORK ORDER / DIRECT / SCRAP (+ GST).
  */
 function dash_flow($conn, array $period, $client_id)
 {
@@ -141,49 +158,45 @@ function dash_flow($conn, array $period, $client_id)
                    GROUP BY work_order_id) d ON d.work_order_id = wo.work_order_id
         WHERE wo.work_order_date BETWEEN ? AND ?" . sprintf($client_sql, 'wo'), $types, $params)[0];
 
-    // Sets dispatched, per challan group. OTHERS (direct/scrap challans) aren't window sets, and Site Work
-    // (erection, glazing, completion) is work done on site, not dispatch - so the dispatched total is
-    // Materials + Glass (the same three things as the Dispatch tile) and Site Work is reported beside it.
-    $dispatch = ['MATERIALS' => 0.0, 'GLASS' => 0.0, 'SITE WORK' => 0.0];
-    $challan_count = 0;       // challans behind the dispatched total (Materials + Glass)
+    // Sets dispatched, by what the challan carries. Glass goes out on two kinds of challan (GLASS on the Materials
+    // page and GLASS DETAILS on the Glass page), so the track decides, not the page. OTHERS (direct/scrap challans)
+    // aren't window sets, and Site Work (erection, glazing, completion) is work done on site, not dispatch - so the
+    // dispatched total is Frames/Shutters + Glass (the same as the Dispatch tile), with Site Work beside it.
+    $dispatch = ['FRAMES/SHUTTERS' => 0.0, 'GLASS' => 0.0, 'SITE WORK' => 0.0];
+    $challan_count = 0;       // challans behind the dispatched total (Frames/Shutters + Glass)
     $site_challan_count = 0;
-    foreach (dash_query($conn, "SELECT COALESCE(cfm.challan_related_to, 'OTHERS') AS grp,
+    foreach (dash_query($conn, "SELECT c.challan_for_id, COALESCE(cfm.challan_related_to, 'OTHERS') AS grp,
                 SUM(c.total_this_challan) AS sets, COUNT(*) AS cnt
             FROM challans c
             LEFT JOIN challan_for_master cfm ON cfm.challan_for_id = c.challan_for_id
             WHERE c.challan_date BETWEEN ? AND ?" . sprintf($client_sql, 'c') . "
-            GROUP BY grp", $types, $params) as $r) {
+            GROUP BY c.challan_for_id, grp", $types, $params) as $r) {
         if ($r['grp'] === 'SITE WORK') {
             $site_challan_count += (int)$r['cnt'];
+            $dispatch['SITE WORK'] += (float)$r['sets'];
         } elseif ($r['grp'] === 'MATERIALS' || $r['grp'] === 'GLASS') {
+            $is_glass = $r['grp'] === 'GLASS' || in_array('glass', get_track_column((int)$r['challan_for_id']), true);
             $challan_count += (int)$r['cnt'];
-        }
-        if (isset($dispatch[$r['grp']])) {
-            $dispatch[$r['grp']] = (float)$r['sets'];
+            $dispatch[$is_glass ? 'GLASS' : 'FRAMES/SHUTTERS'] += (float)$r['sets'];
         }
     }
 
-    // Billed taxable value (pre-GST), WORK ORDER vs DIRECT, plus the GST on it. A bill is charged either IGST or
-    // CGST + SGST, never both - some bills have all three stored, so IGST wins when it is there.
-    $billed = ['WORK ORDER' => 0.0, 'DIRECT' => 0.0];
+    // Billed taxable value (pre-GST) per kind of bill, plus the GST on it, in the register's whole rupees.
+    $billed = ['WORK ORDER' => 0.0, 'DIRECT' => 0.0, 'SCRAP' => 0.0];
     $bill_count = 0;
     $gst = 0.0;
-    foreach (dash_query($conn, "SELECT bill_through, COUNT(*) AS cnt, SUM(taxable_value_for_gst) AS taxable,
-                SUM(IF(igst_value > 0, igst_value, cgst_value + sgst_value + utgst_value)) AS gst
-            FROM bill_entries be
-            WHERE be.bill_date BETWEEN ? AND ?" . sprintf($client_sql, 'be') . "
-            GROUP BY bill_through", $types, $params) as $r) {
-        $through = $r['bill_through'] === 'DIRECT' ? 'DIRECT' : 'WORK ORDER';
-        $billed[$through] += (float)$r['taxable'];
-        $bill_count += (int)$r['cnt'];
-        $gst += (float)$r['gst'];
+    foreach (dash_bills($conn, $period, $client_id) as $bill) {
+        [$basic, $tax] = bill_register_row_amounts($bill);
+        $billed[dash_bill_kind($bill)] += $basic;
+        $bill_count++;
+        $gst += $tax;
     }
 
     return [
         'new_wo_count'  => (int)$wo['cnt'],
         'new_wo_value'  => (float)$wo['value'],
         'dispatch'      => $dispatch,
-        'dispatch_sets' => $dispatch['MATERIALS'] + $dispatch['GLASS'],
+        'dispatch_sets' => $dispatch['FRAMES/SHUTTERS'] + $dispatch['GLASS'],
         'challan_count' => $challan_count,
         'site_challan_count' => $site_challan_count,
         'billed'        => $billed,
@@ -194,13 +207,16 @@ function dash_flow($conn, array $period, $client_id)
 }
 
 /**
- * Billed taxable value per month across the period, WORK ORDER vs DIRECT. Every month
+ * Billed taxable value per month across the period, WORK ORDER / DIRECT / SCRAP. Every month
  * in range is present (0 when nothing was billed). A current period stops at this month
- * rather than drawing empty future months.
+ * rather than drawing empty future months - unless a bill is already dated later (allowed), when
+ * it runs up to that bill's month so the chart always adds up to the Billed tile.
  */
 function dash_monthly_billing($conn, array $period, $client_id)
 {
-    $end = min($period['to'], date('Y-m-t'));
+    $bills = dash_bills($conn, $period, $client_id);
+    $last_bill = $bills ? max(array_column($bills, 'bill_date')) : '';
+    $end = min($period['to'], max(date('Y-m-t'), $last_bill));
     $start = substr($period['from'], 0, 7) . '-01';
     if ($end < $start) {
         $end = $period['to']; // a wholly past/future range: keep it as asked
@@ -208,17 +224,12 @@ function dash_monthly_billing($conn, array $period, $client_id)
 
     $months = [];
     for ($m = strtotime($start); $m <= strtotime($end); $m = strtotime('+1 month', $m)) {
-        $months[date('Y-m', $m)] = ['WORK ORDER' => 0.0, 'DIRECT' => 0.0];
+        $months[date('Y-m', $m)] = ['WORK ORDER' => 0.0, 'DIRECT' => 0.0, 'SCRAP' => 0.0];
     }
-
-    $types = 'ss' . ($client_id ? 'i' : '');
-    $params = array_merge([$period['from'], $period['to']], $client_id ? [(int)$client_id] : []);
-    foreach (dash_query($conn, "SELECT DATE_FORMAT(bill_date, '%Y-%m') AS ym, bill_through, SUM(taxable_value_for_gst) AS taxable
-            FROM bill_entries
-            WHERE bill_date BETWEEN ? AND ?" . ($client_id ? ' AND client_id = ?' : '') . "
-            GROUP BY ym, bill_through", $types, $params) as $r) {
-        if (isset($months[$r['ym']])) {
-            $months[$r['ym']][$r['bill_through'] === 'DIRECT' ? 'DIRECT' : 'WORK ORDER'] += round((float)$r['taxable']);
+    foreach ($bills as $bill) {
+        $ym = substr($bill['bill_date'], 0, 7);
+        if (isset($months[$ym])) {
+            $months[$ym][dash_bill_kind($bill)] += bill_register_row_amounts($bill)[0];
         }
     }
 
@@ -226,36 +237,22 @@ function dash_monthly_billing($conn, array $period, $client_id)
         'labels' => array_map(fn($ym) => date('M y', strtotime($ym . '-01')), array_keys($months)),
         'wo'     => array_column(array_values($months), 'WORK ORDER'),
         'direct' => array_column(array_values($months), 'DIRECT'),
+        'scrap'  => array_column(array_values($months), 'SCRAP'),
     ];
 }
 
 /**
  * Needs-attention lists over the open work orders (top $limit each, plus full counts):
- *   ready    - most value ready to bill now (done on challans, not yet billed)
- *   stalled  - no challan for $stall_days+ days (or none since the W.O. date)
+ *   ready    - most value ready to bill now (wo_view_rows(), same rule as W.O. Analysis ?view=ready)
+ *   stalled  - no challan for 30+ days (wo_view_rows(), same rule as W.O. Analysis ?view=stalled)
  *   close    - site work complete but not fully billed
  */
-function dash_attention($conn, array $open, $limit = 5, $stall_days = 30)
+function dash_attention($conn, array $open, $limit = 5)
 {
-    $ready = array_values(array_filter($open, fn($r) => $r['ready'] >= 1));
+    $ready = wo_view_rows($conn, $open, 'ready');
     usort($ready, fn($a, $b) => $b['ready'] <=> $a['ready']);
 
-    $last_challan = [];
-    foreach (dash_query($conn, "SELECT work_order_id, MAX(challan_date) AS last_date FROM challans
-            WHERE work_order_id IS NOT NULL GROUP BY work_order_id") as $r) {
-        $last_challan[(int)$r['work_order_id']] = $r['last_date'];
-    }
-    $today = strtotime(date('Y-m-d'));
-    $stalled = [];
-    foreach ($open as $r) {
-        $since = $last_challan[$r['work_order_id']] ?? $r['work_order_date'];
-        $days = $since ? (int)floor(($today - strtotime($since)) / 86400) : null;
-        if ($days !== null && $days >= $stall_days) {
-            $r['idle_days'] = $days;
-            $r['idle_basis'] = isset($last_challan[$r['work_order_id']]) ? 'last challan' : 'W.O. date, no challans';
-            $stalled[] = $r;
-        }
-    }
+    $stalled = wo_view_rows($conn, $open, 'stalled');
     usort($stalled, fn($a, $b) => $b['idle_days'] <=> $a['idle_days']);
 
     $close = array_values(array_filter($open, fn($r) => $r['status'] === 'site_complete'));

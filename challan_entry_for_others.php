@@ -563,7 +563,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
                                             </tbody>
                                         </table>
 
-                                        <h5>Challan Details <small class="text-muted" style="font-size:12px;">(max 15 rows)</small></h5>
+                                        <h5>Challan Details <small class="text-muted" style="font-size:12px;">(max 16 rows)</small></h5>
                                         <div class="table-container">
                                             <table id="challanDetailsTable">
                                                 <colgroup>
@@ -587,7 +587,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
                                                 <tbody id="dynamicRows">
                                                     <tr class="dynamic-row" draggable="true">
                                                         <td class="row-number" title="Drag to reorder">1</td>
-                                                        <td><input type="text" class="location" name="location[]" required></td>
+                                                        <td><input type="text" class="location" name="location[]"></td>
                                                         <td><input type="text" class="description" name="description[]" required></td>
                                                         <td><input type="text" class="this_challan" name="this_challan[]" oninput="check_decimal(this);" maxlength="10" autocomplete="off" required></td>
                                                         <td><input type="text" class="remarks" name="remarks[]"></td>
@@ -658,7 +658,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
         <script src="includes/form_invalid_fields.js"></script>
         <script>
         $(document).ready(function() {
-            var MAX_DETAIL_ROWS = 15;
+            var MAX_DETAIL_ROWS = 16;
             var MAX_PACKING_ROWS = 10;
 
             // Tab / Shift+Tab skips readonly/disabled fields in the details table

@@ -1419,7 +1419,7 @@ if (isset($_POST['submit'])) {
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary action-btn" data-bs-dismiss="modal">Close</button>
-                        <button type="button" class="btn btn-primary action-btn" id="save_summary_btn"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+                        <button type="button" class="btn btn-success action-btn" id="save_summary_btn"><i class="fa-solid fa-floppy-disk"></i> Save</button>
                     </div>
                 </div>
             </div>
@@ -1530,7 +1530,7 @@ if (isset($_POST['submit'])) {
                         </table>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-danger action-btn js-hidden" id="as_remove_btn"><i class="fa-regular fa-trash-can"></i> Remove from Bill</button>
+                        <button type="button" class="btn btn-danger action-btn me-3 js-hidden" id="as_remove_btn"><i class="fa-regular fa-trash-can"></i> Remove from Bill</button>
                         <button type="button" class="btn btn-secondary action-btn" id="as_cancel_btn" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i> <span>Close</span></button>
                         <button type="button" class="btn btn-success action-btn" id="as_save_btn"><i class="fa-solid fa-floppy-disk"></i> <span>Add to Bill</span></button>
                     </div>

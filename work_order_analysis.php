@@ -1,4 +1,6 @@
 <?php
+date_default_timezone_set('Asia/Kolkata');
+
 include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
@@ -16,6 +18,7 @@ $filters = [
     'from_date' => $_GET['from_date'] ?? '',
     'to_date'   => $_GET['to_date'] ?? '',
     'status'    => isset($_GET['status'], wo_status_labels()[$_GET['status']]) ? $_GET['status'] : '',
+    'view'      => isset($_GET['view'], wo_view_labels()[$_GET['view']]) ? $_GET['view'] : '',   // dashboard "View all" lists
 ];
 require_once "./config/date_range.php"; [$filters['from_date'], $filters['to_date']] = report_date_range($filters['from_date'], $filters['to_date']);  // valid dates only, reversed range swapped
 $work_order_id = isset($_GET['work_order_id']) ? intval($_GET['work_order_id']) : 0;
@@ -221,6 +224,9 @@ function an_num_cell($text, $cls = '')
         .status-tab:hover { background: #f1f3f5; color: #212529; }
         .status-tab.active { background: #507596; border-color: #507596; color: #fff; }
         .status-tab.active .cnt { background: rgba(255,255,255,.25); color: #fff; }
+        .view-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border: 1px solid #b6d4c4; border-radius: 16px; background: #eef8f2; font-size: 13px; color: #212529; }
+        .view-chip a { color: #6c757d; text-decoration: none; }
+        .view-chip a:hover { color: #dc3545; }
         .status-tab.st-secondary { border-left: 4px solid #6c757d; }
         .status-tab.st-primary   { border-left: 4px solid #0d6efd; }
         .status-tab.st-info      { border-left: 4px solid #0dcaf0; }
@@ -284,6 +290,7 @@ function an_num_cell($text, $cls = '')
                     <div class="card mb-3">
                         <div class="card-body">
                             <form method="GET" action="" id="reportFilterForm">
+                                <?php if ($filters['view']): ?><input type="hidden" name="view" value="<?php echo htmlspecialchars($filters['view']); ?>"><?php endif; ?>
                                 <table class="filter-table mb-2">
                                     <colgroup>
                                         <col style="width:12%"><col style="width:38%"><col style="width:12%"><col style="width:38%">
@@ -383,6 +390,14 @@ function an_num_cell($text, $cls = '')
                             <div class="row-count-label mb-2">
                                 Showing <?php echo $from_r; ?>–<?php echo $to_r; ?> of <?php echo $total_rows; ?> work order<?php echo $total_rows === 1 ? '' : 's'; ?>
                             </div>
+
+                            <?php if ($filters['view']): ?>
+                                <?php $no_view = http_build_query(array_filter(array_diff_key($filters, ['view' => 1]), fn($v) => $v !== '' && $v !== 0)); ?>
+                                <div class="mb-2">
+                                    <span class="view-chip">Showing: <b><?php echo htmlspecialchars(wo_view_labels()[$filters['view']]); ?></b>
+                                        <a href="work_order_analysis.php<?php echo $no_view ? '?' . htmlspecialchars($no_view) : ''; ?>" title="Show all work orders" aria-label="Show all work orders"><i class="fa-solid fa-xmark"></i></a></span>
+                                </div>
+                            <?php endif; ?>
 
                             <!-- Status tabs: counts across the current client/site/date filters; click to narrow the list -->
                             <div class="status-tabs mb-3">

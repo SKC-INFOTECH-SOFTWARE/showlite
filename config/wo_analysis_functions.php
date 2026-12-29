@@ -101,10 +101,18 @@ function wo_rollup_tracks(array $track_done, array $track_total, array $contract
     return $sum;
 }
 
-/** Status of one work order from its value, billed value and track roll-up. */
-function wo_status($value, $billed, array $rollup)
+/**
+ * Status of one work order from its value, billed value and track roll-up. $pending is the value still
+ * to bill and $terms_pct the sum of its billing term percentages: when a rate changed after some sets were
+ * billed at the old rate, billed never reaches the order value, so "nothing left to bill" also closes it
+ * (only when the terms cover the whole order, otherwise part of the value has no term to be billed under).
+ */
+function wo_status($value, $billed, array $rollup, $pending, $terms_pct)
 {
     if ($value > 0 && $billed >= $value - 0.5) {
+        return 'fully_billed';
+    }
+    if ($value > 0 && $billed > 0 && $pending < 0.5 && $terms_pct >= 99.99) {
         return 'fully_billed';
     }
     if ($rollup['site'][1] > 0 && $rollup['site'][0] >= $rollup['site'][1]) {
@@ -119,12 +127,53 @@ function wo_status($value, $billed, array $rollup)
     return 'running';
 }
 
+/** Extra lists the dashboard's "View all" links open on W.O. Analysis (?view=...): key => label. */
+function wo_view_labels()
+{
+    return [
+        'ready'   => 'Ready to Bill',
+        'stalled' => 'Stalled (no challan for 30+ days)',
+    ];
+}
+
+/**
+ * The portfolio rows that belong to a view, never a fully billed work order:
+ *   ready    - value done on challans but not yet billed
+ *   stalled  - no challan for $stall_days+ days (or none since the W.O. date); adds idle_days / idle_basis
+ */
+function wo_view_rows($conn, array $rows, $view, $stall_days = 30)
+{
+    $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 'fully_billed'));
+    if ($view === 'ready') {
+        return array_values(array_filter($rows, fn($r) => $r['ready'] >= 1));
+    }
+
+    $last_challan = [];
+    $result = $conn->query("SELECT work_order_id, MAX(challan_date) AS last_date FROM challans
+        WHERE work_order_id IS NOT NULL GROUP BY work_order_id");
+    while ($r = $result->fetch_assoc()) {
+        $last_challan[(int)$r['work_order_id']] = $r['last_date'];
+    }
+    $today = strtotime(date('Y-m-d'));
+    $stalled = [];
+    foreach ($rows as $r) {
+        $since = $last_challan[$r['work_order_id']] ?? $r['work_order_date'];
+        $days = $since ? (int)floor(($today - strtotime($since)) / 86400) : null;
+        if ($days !== null && $days >= $stall_days) {
+            $r['idle_days'] = $days;
+            $r['idle_basis'] = isset($last_challan[$r['work_order_id']]) ? 'last challan' : 'W.O. date, no challans';
+            $stalled[] = $r;
+        }
+    }
+    return $stalled;
+}
+
 // =====================================================================================
 // LEVEL 1 - PORTFOLIO
 // =====================================================================================
 
 /**
- * One row per work order, filtered by client / site / work order date / status.
+ * One row per work order, filtered by client / site / work order date / status / view (wo_view_labels()).
  * Progress and bill figures come from grouped queries; pending value is taken from
  * wo_detail() (light mode) so it matches the drill-down exactly.
  */
@@ -217,13 +266,13 @@ function wo_portfolio($conn, array $filters)
         $rollup = wo_rollup_tracks($done, $total, $wo_contracted);
         $value = (float)$r['value'];
         $billed = (float)$r['billed'];
-        $status = wo_status($value, $billed, $rollup);
 
         // Pending value uses the same per-window rule as the drill-down, so a portfolio
         // row always matches that work order's own KPIs.
         $detail = wo_detail($conn, $wo_id, true);
         $pending = $detail ? $detail['totals']['pending_val'] : max(0, $value - $billed);
         $ready = $detail ? $detail['totals']['ready_val'] : 0.0;
+        $status = wo_status($value, $billed, $rollup, $pending, $detail ? $detail['totals']['pct'] : 0);
 
         if (!empty($filters['status']) && $filters['status'] !== $status) {
             continue;
@@ -255,7 +304,7 @@ function wo_portfolio($conn, array $filters)
             'status'         => $status,
         ];
     }
-    return $rows;
+    return empty($filters['view']) ? $rows : wo_view_rows($conn, $rows, $filters['view']);
 }
 
 /** Totals row / KPI figures for a portfolio result. Percentages are weighted, not averaged. */
@@ -677,7 +726,7 @@ function wo_detail($conn, $work_order_id, $light = false)
         'dispatch_pct' => wo_pct($rollup['dispatch'][0], $rollup['dispatch'][1]),
         'site_pct'     => wo_pct($rollup['site'][0], $rollup['site'][1]),
         'ready_val'    => $totals['ready_val'],
-        'status'       => wo_status($order_value, $totals['billed_val'], $rollup),
+        'status'       => wo_status($order_value, $totals['billed_val'], $rollup, $totals['pending_val'], $totals['pct']),
     ];
 
     return [

@@ -221,6 +221,17 @@ function tax_invoice_challan_text(array $challans) {
         .row-keep { break-inside: avoid; page-break-inside: avoid; }
         .wrap-any { overflow-wrap: anywhere; }
 
+        /* customer block + Phone / Mobile / Email: 6% indent, 64% customer, free space, label | colon | value */
+        .top-grid {
+            display: grid;
+            grid-template-columns: 6% 64% 1fr max-content max-content max-content;
+            row-gap: 2px;
+            margin-top: 2px;
+        }
+        .top-grid .tg-left { grid-column: 2; display: flex; }
+        .top-grid .tg-label { grid-column: 4; padding-right: 6px; }
+        .top-grid .tg-value { text-align: right; padding-left: 6px; white-space: nowrap; }
+
         /* ---- Floating print button (screen only), same as challan_print_materials.php ---- */
         .print-btn {
             position: fixed;
@@ -317,47 +328,27 @@ function tax_invoice_challan_text(array $challans) {
             </div>
 
 
-            <div style="display: flex; margin-top: 2px;">
-                <div style="width: 6%;">
-                    <div></div>
-                </div>
-
-                <div style="width: 64%; display: flex;">
+            <!-- Customer on the left; Phone / Mobile / Email on the right. One grid for the three rows, so the labels, the
+                 colons and the values each keep their own column (values right aligned), whatever their length. -->
+            <div class="top-grid">
+                <div class="tg-left">
                     <div style="flex: 0 0 auto;">
                         <span style="font-size: 11px;">CUSTOMER</span>
                     </div>
-                    <div style="padding-left: 5px; padding-right: 5px;">
-                        :
-                    </div>
+                    <div style="padding-left: 5px; padding-right: 5px;">:</div>
                 </div>
-                <div style="width: 30%;">
-                    <div style="text-align:right;">Phone : <?php echo $company_details['phone_no']; ?></div>
-                </div>
-            </div>
+                <div class="tg-label">Phone</div><div>:</div><div class="tg-value"><?php echo $company_details['phone_no']; ?></div>
 
-            <div style="display: flex; margin-top: 2px;">
-                <div style="width: 6%;">
-                    <div></div>
+                <div class="tg-left">
+                    <span style="font-size: 11px;"><b><?php echo $bill_entry['client_name'] . " - PAN: " . $bill_entry['client_pan_no']; ?></b></span>
                 </div>
-                <div style="width: 64%; display: flex;">
-                    <span style="font-size: 11px;"><b><?php echo $bill_entry['client_name'] . " - PAN: " . $bill_entry['client_pan_no']; ?></b> </span>
-                </div>
-                <div style="width: 30%;">
-                    <div style="text-align:right;">Mobile : <?php echo $company_details['phone_no2']; ?></div>
-                </div>
-            </div>
+                <div class="tg-label">Mobile</div><div>:</div><div class="tg-value"><?php echo $company_details['phone_no2']; ?></div>
 
-            <div style="display: flex; margin-top: 2px;">
-                <div style="width: 6%;">
-                    <div></div>
-                </div>
-                <div style="width: 64%; display: flex;">
+                <div class="tg-left">
                     <span style="font-size: 11px; flex: 1 1 auto; border-bottom: 1px solid #333333;">OFFICE : <?php echo $bill_entry['client_address']; ?></span>
                     <span style="font-size: 11px; flex: 0 0 auto; padding-left: 8px; text-align: right;">Dr.</span>
                 </div>
-                <div style="width: 30%;">
-                    <div style="text-align:right;">Email : <?php echo $company_details['email']; ?></div>
-                </div>
+                <div class="tg-label">Email</div><div>:</div><div class="tg-value"><?php echo $company_details['email']; ?></div>
             </div>
 
             <div style="display: flex; ">
@@ -429,7 +420,7 @@ function tax_invoice_challan_text(array $challans) {
 
             <div style="display: flex; margin-top: 8px;">
                 <div style="width: 70%; display: flex;">
-                    <span style="font-size: 10.5px;">Your Order No.&nbsp;&nbsp;&nbsp;&nbsp;<b style="font-size:11px;"><?php echo $bill_entry['work_order_no']; ?>,&nbsp;&nbsp;&nbsp;DATE&nbsp;:&nbsp;<?php echo $bill_entry['work_order_date']; ?></b></span>
+                    <span style="font-size: 10.5px;">Your Order No.&nbsp;&nbsp;&nbsp;&nbsp;<b style="font-size:11px;"><?php echo $bill_entry['work_order_no']; ?>&nbsp;&nbsp;&nbsp;DATE&nbsp;:&nbsp;<?php echo $bill_entry['work_order_date']; ?></b></span>
                 </div>
             </div>
             <div style="margin-top: 10px; width: 100%; flex: 1 1 auto; min-height: 570px; border: 1px solid #333; display: flex; flex-direction: column; box-sizing: border-box;">
@@ -509,7 +500,7 @@ function tax_invoice_challan_text(array $challans) {
                 foreach ($bill_entry_details as $detail) {
                     $description = $detail['description'];
                     $is_item_row = $detail['row_type'] === 'ITEM';
-                    $quantity = $is_item_row ? $detail['quantity'] : '';
+                    $quantity = $is_item_row ? inr_format((float)$detail['quantity'], 2) : '';
                     $value = $detail['value'];
                     if ($is_item_row) {
                         $i++;
@@ -554,12 +545,12 @@ function tax_invoice_challan_text(array $challans) {
                 // etc.) start in the RATE column and run across the RATE | QTY line, which is drawn through them.
                 $gl = 'border-left: 1px solid #333333;';
                 $tax_rows = [
-                    ['label' => 'Taxable Value for GST', 'value' => $bill_entry['taxable_value_for_gst'], 'lsize' => '12px', 'bold' => true,  'vsize' => '11px',   'under' => false],
+                    ['label' => 'Taxable Value for GST', 'value' => $bill_entry['taxable_value_for_gst'], 'lsize' => '12px', 'bold' => true,  'vsize' => '12px',   'under' => false],
                     // 'in_qty': the CGST / SGST amounts are shown in the QTY column (right aligned), not in VALUE
                     ['label' => 'Add : SGST @ ' . $tax_details['sgst'] . '%', 'in_qty' => true, 'value' => $bill_entry['sgst_value'], 'lsize' => '9.5px', 'bold' => false, 'vsize' => '9.5px', 'under' => false],
                     ['label' => 'Add : CGST @ ' . $tax_details['cgst'] . '%', 'in_qty' => true, 'value' => $bill_entry['cgst_value'], 'lsize' => '9.5px', 'bold' => false, 'vsize' => '9.5px', 'under' => false,
                      'vsum' => round($bill_entry['sgst_value']) + round($bill_entry['cgst_value'])],   // SGST + CGST, in VALUE on this row
-                    ['label' => 'This Bill Value', 'value' => $bill_entry['total_taxable_value'], 'lsize' => '12px', 'bold' => true,  'vsize' => '10.5px', 'under' => false, 'top_qv' => true],
+                    ['label' => 'This Bill Value', 'value' => $bill_entry['total_taxable_value'], 'lsize' => '12px', 'bold' => true,  'vsize' => '12px', 'under' => false, 'top_qv' => true],
                 ];
                 // Advance on the bill: LESS <advance description> (amount in QTY), SGST / CGST on that advance (amounts in QTY,
                 // their total with the advance in VALUE), then Receivable = This Bill Value - (advance + SGST + CGST).
@@ -574,7 +565,7 @@ function tax_invoice_challan_text(array $challans) {
                     $tax_rows[] = ['desc' => $adv_text, 'in_qty' => true, 'value' => $adv_amt, 'vsize' => '10.5px'];
                     $tax_rows[] = ['label' => 'SGST @ ' . $tax_details['sgst'] . '% thereon', 'in_qty' => true, 'value' => $adv_sgst, 'lsize' => '9.5px', 'bold' => false, 'vsize' => '9.5px'];
                     $tax_rows[] = ['label' => 'CGST @ ' . $tax_details['cgst'] . '% thereon', 'in_qty' => true, 'value' => $adv_cgst, 'lsize' => '9.5px', 'bold' => false, 'vsize' => '9.5px', 'vsum' => $adv_total];
-                    $tax_rows[] = ['label' => 'Receivable', 'value' => round($bill_entry['total_taxable_value']) - $adv_total, 'lsize' => '12px', 'bold' => true, 'vsize' => '10.5px', 'top_qv' => true, 'double' => true];
+                    $tax_rows[] = ['label' => 'Receivable', 'value' => round($bill_entry['total_taxable_value']) - $adv_total, 'lsize' => '12px', 'bold' => true, 'vsize' => '12px', 'top_qv' => true, 'double' => true];
                 } else {
                     $tax_rows[count($tax_rows) - 1]['double'] = true;
                 }
@@ -691,7 +682,7 @@ function tax_invoice_challan_text(array $challans) {
                             <p><b><?php echo $company_details['gstin']; ?></b></p>
                             <?php if (!empty($company_details['msme'])): ?>
                             <!-- MSME (Udyam) No. on the same line as GSTIN, after a gap -->
-                            <p style="margin-left: 30px;">MSME :&nbsp;&nbsp;<?php echo htmlspecialchars($company_details['msme']); ?></p>
+                            <p style="margin-left: 30px;"><b>MSME :&nbsp;&nbsp;<?php echo htmlspecialchars($company_details['msme']); ?></b></p>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -699,7 +690,7 @@ function tax_invoice_challan_text(array $challans) {
 
                 </div>
                 <div style="flex: 0 0 auto; text-align: center; margin-top: 5px; padding-left: 10px; padding-right: 18px; font-size: 10px;">
-                    <p><b>E. & O.E.</b></p>
+                    <p style="text-align: right; margin-right: -18px;"><b>E. & O.E.</b></p>
                     <p style="margin-top: 45px; white-space: nowrap;">For Showlite Aluminium Industries (P) Ltd.</p>
                 </div>
             </div>

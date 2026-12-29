@@ -254,6 +254,17 @@ function direct_bill_challan_text(array $challans) {
         .row-keep { break-inside: avoid; page-break-inside: avoid; }
         .wrap-any { overflow-wrap: anywhere; }
 
+        /* customer block + Phone / Mobile / Email: 6% indent, 64% customer, free space, label | colon | value */
+        .top-grid {
+            display: grid;
+            grid-template-columns: 6% 64% 1fr max-content max-content max-content;
+            row-gap: 2px;
+            margin-top: 2px;
+        }
+        .top-grid .tg-left { grid-column: 2; display: flex; }
+        .top-grid .tg-label { grid-column: 4; padding-right: 6px; }
+        .top-grid .tg-value { text-align: right; padding-left: 6px; white-space: nowrap; }
+
         /* ---- Floating print button (screen only), same as tax_invoice_print.php ---- */
         .print-btn {
             position: fixed;
@@ -333,38 +344,27 @@ function direct_bill_challan_text(array $challans) {
                 <div style="width: 33.33%;"></div>
             </div>
 
-            <div style="display: flex; margin-top: 2px;">
-                <div style="width: 6%;"></div>
-                <div style="width: 64%; display: flex;">
+            <!-- Customer on the left; Phone / Mobile / Email on the right. One grid for the three rows, so the labels, the
+                 colons and the values each keep their own column (values right aligned), whatever their length. -->
+            <div class="top-grid">
+                <div class="tg-left">
                     <div style="flex: 0 0 auto;">
                         <span style="font-size: 11px;">CUSTOMER</span>
                     </div>
                     <div style="padding-left: 5px; padding-right: 5px;">:</div>
                 </div>
-                <div style="width: 30%;">
-                    <div style="text-align:right;">Phone : <?php echo $company_details['phone_no']; ?></div>
-                </div>
-            </div>
+                <div class="tg-label">Phone</div><div>:</div><div class="tg-value"><?php echo $company_details['phone_no']; ?></div>
 
-            <div style="display: flex; margin-top: 2px;">
-                <div style="width: 6%;"></div>
-                <div style="width: 64%; display: flex;">
+                <div class="tg-left">
                     <span style="font-size: 11px;"><b><?php echo $bill_entry['client_name'] . " - PAN: " . $bill_entry['client_pan_no']; ?></b></span>
                 </div>
-                <div style="width: 30%;">
-                    <div style="text-align:right;">Mobile : <?php echo $company_details['phone_no2']; ?></div>
-                </div>
-            </div>
+                <div class="tg-label">Mobile</div><div>:</div><div class="tg-value"><?php echo $company_details['phone_no2']; ?></div>
 
-            <div style="display: flex; margin-top: 2px;">
-                <div style="width: 6%;"></div>
-                <div style="width: 64%; display: flex;">
+                <div class="tg-left">
                     <span style="font-size: 11px; flex: 1 1 auto; border-bottom: 1px solid #333333;">OFFICE : <?php echo $bill_entry['client_address']; ?></span>
                     <span style="font-size: 11px; flex: 0 0 auto; padding-left: 8px; text-align: right;">Dr.</span>
                 </div>
-                <div style="width: 30%;">
-                    <div style="text-align:right;">Email : <?php echo $company_details['email']; ?></div>
-                </div>
+                <div class="tg-label">Email</div><div>:</div><div class="tg-value"><?php echo $company_details['email']; ?></div>
             </div>
 
             <div style="display: flex;">
@@ -433,7 +433,7 @@ function direct_bill_challan_text(array $challans) {
 
             <div style="display: flex; margin-top: 8px;">
                 <div style="width: 70%; display: flex;">
-                    <span style="font-size: 10.5px;">Your Order No.&nbsp;&nbsp;&nbsp;&nbsp;<b style="font-size:11px;"><?php echo $bill_entry['bill_no']; ?>,&nbsp;&nbsp;&nbsp;DATE&nbsp;:&nbsp;<?php echo $bill_entry['bill_date']; ?></b></span>
+                    <span style="font-size: 10.5px;">Your Order No.&nbsp;&nbsp;&nbsp;&nbsp;<b style="font-size:11px;"><?php echo $bill_entry['bill_no']; ?>&nbsp;&nbsp;&nbsp;DATE&nbsp;:&nbsp;<?php echo $bill_entry['bill_date']; ?></b></span>
                 </div>
             </div>
             <div style="margin-top: 10px; width: 100%; flex: 1 1 auto; min-height: 570px; border: 1px solid #333; display: flex; flex-direction: column; box-sizing: border-box;">
@@ -526,8 +526,8 @@ function direct_bill_challan_text(array $challans) {
                     // (stored width/height/rate = 0, qty = 1), so they get no item number and
                     // blank dimension/rate/qty cells -- same as tax_invoice_print.php.
                     $is_item_row = ($detail['row_type'] ?? 'ITEM') === 'ITEM';
-                    $unit_rate = $is_item_row ? inr_format(round((float)$detail['unit_rate']), 0) : '';
-                    $quantity = $is_item_row ? $detail['quantity'] : '';
+                    $unit_rate = $is_item_row ? inr_format((float)$detail['unit_rate'], 2) : '';
+                    $quantity = $is_item_row ? inr_format((float)$detail['quantity'], 2) : '';
                     $value = $detail['value'];
                     if ($is_item_row) {
                         $i++;
@@ -574,7 +574,7 @@ function direct_bill_challan_text(array $challans) {
                 // rows the SGST + CGST total (or the IGST amount) is shown in VALUE. The double line closes This Bill Value.
                 $gl = 'border-left: 1px solid #333333;';
                 $tax_rows = [
-                    ['label' => 'Taxable Value for GST', 'value' => $bill_entry['taxable_value_for_gst'], 'lsize' => '12px', 'bold' => true, 'vsize' => '11px'],
+                    ['label' => 'Taxable Value for GST', 'value' => $bill_entry['taxable_value_for_gst'], 'lsize' => '12px', 'bold' => true, 'vsize' => '12px'],
                 ];
                 if ($is_igst_bill) {
                     $tax_rows[] = ['label' => 'Add : IGST @ ' . $igst_rate_shown . '%', 'in_qty' => true, 'value' => $bill_entry['igst_value'], 'lsize' => '9.5px', 'bold' => false, 'vsize' => '9.5px',
@@ -584,7 +584,7 @@ function direct_bill_challan_text(array $challans) {
                     $tax_rows[] = ['label' => 'Add : CGST @ ' . $tax_details['cgst'] . '%', 'in_qty' => true, 'value' => $bill_entry['cgst_value'], 'lsize' => '9.5px', 'bold' => false, 'vsize' => '9.5px',
                                    'vsum' => round($bill_entry['sgst_value']) + round($bill_entry['cgst_value'])];
                 }
-                $tax_rows[] = ['label' => 'This Bill Value', 'value' => $bill_entry['total_taxable_value'], 'lsize' => '12px', 'bold' => true, 'vsize' => '10.5px', 'top_qv' => true, 'double' => true];
+                $tax_rows[] = ['label' => 'This Bill Value', 'value' => $bill_entry['total_taxable_value'], 'lsize' => '12px', 'bold' => true, 'vsize' => '12px', 'top_qv' => true, 'double' => true];
                 foreach ($tax_rows as $ti => $tr) {
                     $vcell = 'width: 14%; text-align: right;';
                     if ($ti === 0) $vcell .= ' border-top: 1px solid #333333;';
@@ -687,13 +687,13 @@ function direct_bill_challan_text(array $challans) {
                             <p><b><?php echo $company_details['gstin']; ?></b></p>
                             <?php if (!empty($company_details['msme'])): ?>
                             <!-- MSME (Udyam) No. on the same line as GSTIN, after a gap (same as the tax invoice) -->
-                            <p style="margin-left: 30px;">MSME :&nbsp;&nbsp;<?php echo htmlspecialchars($company_details['msme']); ?></p>
+                            <p style="margin-left: 30px;"><b>MSME :&nbsp;&nbsp;<?php echo htmlspecialchars($company_details['msme']); ?></b></p>
                             <?php endif; ?>
                         </div>
                     </div>
                 </div>
                 <div style="width:30%; text-align: center; margin-top: 5px; font-size: 10.5px;">
-                    <p><b>E. & O.E.</b></p>
+                    <p style="text-align: right;"><b>E. & O.E.</b></p>
                     <p style="margin-top: 45px;">For Showlite Aluminium Industries (P) Ltd.</p>
                 </div>
             </div>

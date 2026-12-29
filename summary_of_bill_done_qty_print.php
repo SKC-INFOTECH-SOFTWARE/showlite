@@ -231,8 +231,8 @@ $rows = $report['rows'];
                 <th class="ctr">X</th>
                 <th class="ctr">HEIGHT <span style="text-transform:none;">(mm)</span></th>
                 <th class="text-left">DESCRIPTION</th>
-                <th class="rate-col num">RATE</th>
-                <th class="num">QTY</th>
+                <th class="rate-col num">RATE <span style="text-transform:none;">(Rs.)</span></th>
+                <th class="num">QTY <span style="text-transform:none;">(Nos.)</span></th>
                 <?php foreach ($billing_terms as $term): ?>
                     <th class="billing-term-col num"><?php echo strtoupper(htmlspecialchars($term['short_form'])); ?></th>
                 <?php endforeach; ?>

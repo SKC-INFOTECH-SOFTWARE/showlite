@@ -365,7 +365,19 @@ if (isset($_POST['submit'])) {
         a.challan-link:hover { color: #0a58ca; }
 
         /* ---------- Direct Challan modal: same theme as the order-summary modals ---------- */
-        #challanModal .modal-content { border: none !important; border-radius: 6px !important; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25) !important; overflow: hidden; }
+        #challanModal .modal-content { border: none !important; border-radius: 6px !important; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25) !important; overflow: visible; }
+        #challanModal .modal-header { border-radius: 6px 6px 0 0 !important; }
+        #challanModal .modal-footer { border-radius: 0 0 6px 6px !important; }
+        /* Select Challan: dropdown with a tick box per challan; it stays open while ticking */
+        #challanModal .dc-picker .dc-toggle { width: 100% !important; text-align: left !important; font-size: 15px !important; padding: 5px 32px 5px 8px !important; border: 1px solid #9da0a3 !important; border-radius: 4px !important; background-color: #fff; }
+        #challanModal .dc-picker .dc-toggle:focus { border-color: #507596 !important; box-shadow: 0 0 0 2px rgba(80, 117, 150, 0.25) !important; }
+        #challanModal .dc-picker .dc-menu { width: 100%; max-height: 260px; overflow-y: auto; padding: 0; margin: 0; border: 1px solid #9da0a3; border-radius: 4px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2); }
+        #challanModal .dc-picker .dc-option { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 7px 10px; font-size: 15px; cursor: pointer; border-bottom: 1px solid #e9ecef; }
+        #challanModal .dc-picker .dc-option:last-child { border-bottom: none; }
+        #challanModal .dc-picker .dc-option:hover { background-color: #eef1f4; }
+        #challanModal .dc-picker .dc-option:has(input:checked) { background-color: #e3ebf2; font-weight: 600; }
+        #challanModal .dc-picker .dc-option input { flex: none; width: 17px; height: 17px; margin: 3px 0 0 0; cursor: pointer; accent-color: #507596; }
+        #challanModal .dc-picker .dc-msg { padding: 10px; font-size: 14px; color: #6c757d; font-style: italic; }
         #challanModal .modal-header { background-color: #507596 !important; border-bottom: none !important; padding: 14px 20px !important; }
         #challanModal .modal-title { color: #ffffff !important; font-size: 16px !important; font-weight: 700 !important; display: flex; align-items: center; gap: 8px; margin: 0 !important; }
         #challanModal .modal-body { padding: 18px 20px !important; background-color: #fbfcfd !important; }
@@ -493,6 +505,37 @@ if (isset($_POST['submit'])) {
                                         </table>
                                     </div>
                                     <div class="card-body">
+                                        <!-- Challans saved from the Select Direct Challans popup (these go on the bill); filled by showSavedChallans() -->
+                                        <div id="savedChallansBox" class="mb-2" style="display:none;">
+                                            <h5><i class="fa-solid fa-truck"></i> Selected Challans</h5>
+                                            <table id="connectedChallansTable">
+                                                <colgroup>
+                                                    <col style="width:5%">
+                                                    <col style="width:20%">
+                                                    <col style="width:12%">
+                                                    <col style="width:27%">
+                                                    <col style="width:24%">
+                                                    <col style="width:12%">
+                                                </colgroup>
+                                                <thead>
+                                                    <tr>
+                                                        <th>#</th>
+                                                        <th style="text-align:left !important;">Challan No</th>
+                                                        <th>Date</th>
+                                                        <th style="text-align:left !important;">Challan For</th>
+                                                        <th style="text-align:left !important;">Reference / Linked To</th>
+                                                        <th style="text-align:right !important;">Sets</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="connectedChallansBody"></tbody>
+                                                <tfoot>
+                                                    <tr>
+                                                        <td colspan="5" style="text-align:right;">Total Sets</td>
+                                                        <td style="text-align:right;" id="cc_total">0.00</td>
+                                                    </tr>
+                                                </tfoot>
+                                            </table>
+                                        </div>
                                         <div class="d-flex gap-2 mb-2 justify-content-end">
                                             <button type="button" id="addChargeRow" class="btn btn-charges action-btn"><i class="fa-solid fa-plus"></i> Additional Charges</button>
                                             <button type="button" id="addDiscountRow" class="btn btn-discount action-btn"><i class="fa-solid fa-minus"></i> Discount</button>
@@ -650,14 +693,15 @@ if (isset($_POST['submit'])) {
                                                         <tr>
                                                             <td class="label-cell">Select Challan</td>
                                                             <td colspan="3">
-                                                                <select class="form-select form-select-sm" id="challan_select">
-                                                                    <option value="">Select Challan</option>
-                                                                </select>
+                                                                <div class="dropdown dc-picker">
+                                                                    <button type="button" class="form-select dc-toggle" id="challan_picker_btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Select Challan</button>
+                                                                    <div class="dropdown-menu dc-menu" id="challan_picker_list"></div>
+                                                                </div>
                                                             </td>
                                                         </tr>
                                                     </tbody>
                                                 </table>
-                                                <p class="dc-hint">Challans of this client and site that are not billed yet. Each line shows: Challan No — Date — what the challan is for — reference / linked work order — sets.</p>
+                                                <p class="dc-hint">Tick one or more challans to add them below; untick to remove. The list has the challans of this client and site that are not billed yet. Each line shows: Challan No — Date — what the challan is for — reference / linked work order — sets.</p>
                                                 <div class="dc-section-title">Selected challans</div>
                                                 <div class="modal-table-container">
                                                     <table id="challanDetailsTable">
@@ -699,7 +743,7 @@ if (isset($_POST['submit'])) {
                                                                 <?php endforeach; ?>
                                                             <?php else: ?>
                                                                 <tr class="empty-row">
-                                                                    <td colspan="7">No challans added yet — pick one above to add it here.</td>
+                                                                    <td colspan="7">No challans added yet — tick them in the list above.</td>
                                                                 </tr>
                                                             <?php endif; ?>
                                                         </tbody>
@@ -750,14 +794,23 @@ if (isset($_POST['submit'])) {
                 parts.push(parseFloat(c.this_challan || 0).toFixed(2) + ' sets');
                 return parts.join(' — ');
             }
+            // One line of the picker: a tick box with the challan's details.
             function dcBuildOption(c) {
-                return $('<option>').val(c.challan_id)
-                    .attr('data-no', c.challan_no)
-                    .attr('data-date', c.challan_date)
-                    .attr('data-for', c.challan_for || '')
-                    .attr('data-link', c.link_text || '')
-                    .attr('data-this-challan', c.this_challan)
-                    .text(dcOptionLabel(c));
+                return $('<label class="dc-option">').append(
+                    $('<input type="checkbox" class="dc-check">').val(c.challan_id).data('challan', c),
+                    $('<span>').text(dcOptionLabel(c))
+                );
+            }
+            function dcPickerMessage(text) {
+                $('#challan_picker_list').empty().append($('<div class="dc-msg">').text(text));
+            }
+            // Keeps the tick boxes and the text on the closed dropdown in step with the table below.
+            function dcSyncPicker() {
+                var added = $('.challan-dynamic-row .challan_id').map(function() { return String($(this).val()); }).get();
+                $('#challan_picker_list .dc-check').each(function() {
+                    $(this).prop('checked', added.indexOf(String($(this).val())) !== -1);
+                });
+                $('#challan_picker_btn').text(added.length ? added.length + (added.length === 1 ? ' challan' : ' challans') + ' selected' : 'Select Challan');
             }
             // One row of the "selected challans" table. The challan number is a link (new tab) to the challan.
             function dcBuildRow(c) {
@@ -782,10 +835,31 @@ if (isset($_POST['submit'])) {
                 return $tr;
             }
             function dcEmptyRow() {
-                return '<tr class="empty-row"><td colspan="7">No challans added yet — pick one above to add it here.</td></tr>';
+                return '<tr class="empty-row"><td colspan="7">No challans added yet — tick them in the list above.</td></tr>';
             }
-            function dcRefreshCount() {
-                $('#dc_count').text($('.challan-dynamic-row').length);
+            // Shows the challans saved for this bill above the item table, and their number on the button.
+            // Called when the page opens and after Save in the popup: ticks that are not saved yet don't count.
+            function showSavedChallans() {
+                var $body = $('#connectedChallansBody').empty();
+                var total = 0;
+                $('.challan-dynamic-row').each(function(i) {
+                    var $r = $(this);
+                    var $a = $r.find('a.challan-link').first();
+                    var sets = parseFloat($r.find('.this_challan').val()) || 0;
+                    total += sets;
+                    $body.append($('<tr>').append(
+                        $('<td class="text-center">').text(i + 1),
+                        $('<td>').append($('<a class="challan-link" target="_blank" rel="noopener">').attr('href', $a.attr('href')).text($a.text())),
+                        $('<td class="text-center">').text(dcFormatDate($r.find('.challan_date').val())),
+                        $('<td>').text($r.children('td').eq(3).text().trim()),
+                        $('<td>').text($r.children('td').eq(4).text().trim()),
+                        $('<td class="text-end">').text(sets.toFixed(2))
+                    ));
+                });
+                var count = $body.children().length;
+                $('#cc_total').text(total.toFixed(2));
+                $('#dc_count').text(count);
+                $('#savedChallansBox').toggle(count > 0);
             }
             // DIRECT CHALLAN only makes sense once both Client and Site are picked
             // (challans are looked up by that pair) - keep the button disabled until
@@ -848,59 +922,48 @@ if (isset($_POST['submit'])) {
                     loadEligibleChallans();
                 });
 
-                // Fills the picker with this client + site's unbilled challans, minus the ones already
-                // added in the table below (so the same challan can't be added twice).
+                // Fills the picker with this client + site's unbilled challans, with the ones
+                // already in the table below shown ticked.
                 function loadEligibleChallans() {
                     var client_id = $('#client_id').val();
                     var site_id = $('#site_id').val();
                     if (!client_id || !site_id) return;
+                    dcPickerMessage('Loading challans…');
                     $.ajax({
                         url: 'get_direct_challans.php',
                         type: 'POST',
                         data: { client_id: client_id, site_id: site_id },
                         dataType: 'json',
                         success: function(data) {
-                            var $sel = $('#challan_select').empty().append('<option value="">Select Challan</option>');
-                            var staged = $('.challan_id').map(function() { return String($(this).val()); }).get();
-                            var eligible = (data || []).filter(function(c) { return c && c.challan_id && staged.indexOf(String(c.challan_id)) === -1; });
-                            if (!eligible.length) {
-                                $sel.empty().append('<option value="">No eligible challans found</option>');
+                            var challans = (data || []).filter(function(c) { return c && c.challan_id; });
+                            if (!challans.length) {
+                                dcPickerMessage('No eligible challans found');
                                 return;
                             }
-                            eligible.forEach(function(c) { $sel.append(dcBuildOption(c)); });
+                            var $list = $('#challan_picker_list').empty();
+                            challans.forEach(function(c) { $list.append(dcBuildOption(c)); });
+                            dcSyncPicker();
                         },
                         error: function(xhr, status, error) {
+                            dcPickerMessage('Could not load the challans');
                             Swal.fire({ icon: 'error', title: 'Failed to load challans', text: error });
                         }
                     });
                 }
 
-                $('#challan_select').change(function() {
-                    var selected = $(this).find('option:selected');
-                    var challan_id = $(this).val();
-                    if (!challan_id) return;
-                    var c = {
-                        challan_id: challan_id,
-                        challan_no: selected.attr('data-no'),
-                        challan_date: selected.attr('data-date'),
-                        challan_for: selected.attr('data-for'),
-                        link_text: selected.attr('data-link'),
-                        this_challan: selected.attr('data-this-challan')
-                    };
-
-                    var isDuplicate = $('.challan-dynamic-row .challan_id').filter(function() { return String($(this).val()) === String(challan_id); }).length > 0;
-                    if (isDuplicate) {
-                        Swal.fire({ icon: 'warning', title: 'Already added', text: 'Challan ' + c.challan_no + ' is already added.' });
-                        $(this).val('');
-                        return;
+                // Tick = add the challan to the table below, untick = take it out. The list stays open.
+                $('#challan_picker_list').on('change', '.dc-check', function() {
+                    var id = String($(this).val());
+                    var $row = $('.challan-dynamic-row').filter(function() { return String($(this).find('.challan_id').val()) === id; });
+                    if (this.checked && !$row.length) {
+                        $('#challanDynamicRows .empty-row').remove();
+                        $('#challanDynamicRows').append(dcBuildRow($(this).data('challan')));
+                    } else if (!this.checked) {
+                        $row.remove();
+                        if (!$('.challan-dynamic-row').length) $('#challanDynamicRows').html(dcEmptyRow());
                     }
-
-                    $('#challanDynamicRows .empty-row').remove();
-                    $('#challanDynamicRows').append(dcBuildRow(c));
                     updateChallanRowNumbers();
                     updateChallanTotal();
-                    $(this).val('');
-                    $(this).find('option[value="' + challan_id + '"]').remove();
                 });
                 $('#addRow').click(function() {
                     var row = $('.dynamic-row.item-row').first().clone();
@@ -994,7 +1057,6 @@ if (isset($_POST['submit'])) {
                     if ($('.challan-dynamic-row').length === 0) {
                         $('#challanDynamicRows').html(dcEmptyRow());
                     }
-                    loadEligibleChallans();
                 });
                 $(document).on('input', '.quantity, .unit_rate', function() {
                     var row = $(this).closest('.dynamic-row');
@@ -1033,6 +1095,7 @@ if (isset($_POST['submit'])) {
                             $btn.prop('disabled', false);
                             if (response.success) {
                                 updateChallanTotal();
+                                showSavedChallans();
                                 $('#challanModal').modal('hide');
                                 Swal.fire({
                                     icon: 'success',
@@ -1185,7 +1248,7 @@ if (isset($_POST['submit'])) {
                     total_sets += parseFloat($(this).find('.this_challan').val()) || 0;
                 });
                 $('#challan_total_sets').val(total_sets.toFixed(2));
-                dcRefreshCount();
+                dcSyncPicker();
             }
 
             // ---------- GST switch: CGST + SGST  <->  IGST ----------
@@ -1224,9 +1287,7 @@ if (isset($_POST['submit'])) {
             updateTotals();
             updateChallanRowNumbers();
             updateChallanTotal();
-            <?php if (!empty($challan_data)): ?>
-                updateChallanTotal();
-            <?php endif; ?>
+            showSavedChallans();
         });
     </script>
 </body>

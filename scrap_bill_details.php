@@ -169,8 +169,8 @@ $form = [
     'rcm_applicable' => (string)(int)$bill['rcm_applicable'],
     'description' => $bill['description'],
     'hsn_code' => $bill['hsn_code'],
-    'quantity' => rtrim(rtrim(number_format((float)$bill['quantity'], 3, '.', ''), '0'), '.'),
-    'unit_rate' => rtrim(rtrim(number_format((float)$bill['unit_rate'], 2, '.', ''), '0'), '.'),
+    'quantity' => number_format((float)$bill['quantity'], 3, '.', ''),
+    'unit_rate' => number_format((float)$bill['unit_rate'], 2, '.', ''),
     'challan_ids' => array_map('intval', array_column($bill_challans, 'challan_id')),
 ];
 if ($posted !== null) {

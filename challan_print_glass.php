@@ -235,10 +235,21 @@ if (isset($_GET['challan_id'])) {
            for its column breaks inside the cell instead of running over the border. */
         .ch-data-row, .ch-data-row div, .ch-data-row p { font-size: 10.5px; }
         .ch-data-row div { overflow-wrap: anywhere; }
-        /* Consignee block: address (left 61%) and W.O. No / Date (right 39%) each keep their share and wrap
-           inside it; the W.O. No never breaks (the right side grows, the address wraps more). */
+        /* Item box: rows are as high as their text (1px = never stretched); only the blank .ch-fill rows stretch. */
+        .ch-head, .ch-foot, .ch-data-row, .ch-note-row { height: 1px; }
+        .ch-items { height: 262px; }   /* room for 16 rows of 16px (MAX_DETAIL_ROWS on the entry / details pages) + 6px */
+        .ch-fill td { padding: 0; }
+        .ch-fill div { height: 1px; }
+        /* Quantity: the unit's box is as wide as the longest unit on the challan (hidden ::after copy in the TOTAL's font,
+           the widest), so digits end and units start at the same place in every row and in the TOTAL. HTML from
+           challan_qty_html(). */
+        .qty-unit { display: inline-grid; margin-left: 4px; text-align: left; }
+        .qty-unit > span { width: 0; }
+        .qty-unit::after { content: attr(data-unit); height: 0; overflow: hidden; visibility: hidden; font: bold 11.5px Tahoma, Verdana, sans-serif; }
+        /* Consignee block: W.O. No / Date (right) takes 32%, or more when the W.O. No is long (it never breaks). The
+           address (left) gets all the rest, so that it stays on one line with its pincode. */
         .hdr-left { flex: 1 1 0; min-width: 0; }
-        .hdr-right { flex: 0 0 auto; width: auto !important; min-width: 39%; }   /* grows when the W.O. No needs more room */
+        .hdr-right { flex: 0 0 auto; width: auto !important; min-width: 32%; margin-left: 6px; }   /* grows when the W.O. No needs more room */
         .hdr-right .hdr-val { flex: 0 0 auto; }
         /* Regd.Office / Place of Despatch rows: Email / Phones take only the room they need, the address gets the rest */
         .co-aside { flex: 0 0 auto; width: auto !important; padding-left: 8px; white-space: nowrap; }
@@ -334,12 +345,12 @@ if (isset($_GET['challan_id'])) {
                 <div style="width: 29.33%;">
                     <div>
                         <div style="display:flex;">
-                            <div style="width: 90px; flex-shrink: 0; text-align: left; white-space: nowrap;">Challan No</div>
+                            <div style="width: 80px; flex-shrink: 0; text-align: left; white-space: nowrap;">Challan No</div>
                             <div style="width: 10px; flex-shrink: 0; text-align: left;">:</div>
                             <div style="text-align: left; padding-left: 4px; white-space: nowrap;"><b><?php echo challan_print_text($row_1['challan_no']);?></b></div>
                         </div>
                         <div style="display:flex;">
-                            <div style="width: 90px; flex-shrink: 0; text-align: left; white-space: nowrap;">Challan Date</div>
+                            <div style="width: 80px; flex-shrink: 0; text-align: left; white-space: nowrap;">Challan Date</div>
                             <div style="width: 10px; flex-shrink: 0; text-align: left;">:</div>
                             <div style="text-align: left; padding-left: 4px; white-space: nowrap;"><?php echo date('d/m/Y', strtotime($row_1['challan_date']));?></div>
                         </div>
@@ -459,7 +470,7 @@ if (isset($_GET['challan_id'])) {
             </div>
             <!-- client_address ---------WORK ORDER NO -->
             <div style="display: flex; margin-top: 2px;">
-                <div class="hdr-left" style="width: 61%; display: flex;">
+                <div class="hdr-left" style="width: 68%; display: flex;">
                     <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
                         <span style="font-size: 11px;">Office Address</span>
                     </div>
@@ -467,14 +478,14 @@ if (isset($_GET['challan_id'])) {
                         :
                     </div>
                     <div class="hdr-val">
-                        <?php echo challan_print_text($row_1['client_address']);?>
+                        <?php echo challan_address_html($row_1['client_address']);?>
                     </div>
                 </div>
-                <div class="hdr-right" style="width: 39%; padding-left: 0;">
+                <div class="hdr-right" style="width: 32%; padding-left: 0;">
                     <div style="display:flex;">
-                        <div style="width: 114px; padding-right: 4px; flex-shrink: 0; text-align: left; white-space: nowrap;"><span style="font-size: 10px; font-weight: bold;">WORK ORDER NO</span></div>
-                        <div style="width: 10px; flex-shrink: 0; text-align: left; font-weight: bold;">:</div>
-                        <div class="hdr-val" style="text-align: left; padding-left: 4px; white-space: nowrap; overflow-wrap: normal;"><?php echo challan_print_text($row_1['work_order_no']);?></div>
+                        <div style="width: 60px; padding-right: 2px; flex-shrink: 0; text-align: left; white-space: nowrap;"><span style="font-size: 9px; font-weight: bold;">W. O. NO.</span></div>
+                        <div style="width: 7px; flex-shrink: 0; text-align: left; font-weight: bold;">:</div>
+                        <div class="hdr-val" style="text-align: left; padding-left: 3px; white-space: nowrap; overflow-wrap: normal;"><span style="font-size: 10px;"><?php echo challan_print_text($row_1['work_order_no']);?></span></div>
                     </div>
                 </div>
             </div>
@@ -497,7 +508,7 @@ if (isset($_GET['challan_id'])) {
             </div>
             <!-- Site Address--------WORK ORDER DATE -->
             <div style="display: flex; margin-top: 2px;">
-                <div class="hdr-left" style="width: 61%; display: flex;">
+                <div class="hdr-left" style="width: 68%; display: flex;">
                     <div style="width: 112px; flex-shrink: 0; white-space: nowrap;">
                         <span style="font-size: 11px;">Site Address</span>
                     </div>
@@ -505,14 +516,14 @@ if (isset($_GET['challan_id'])) {
                         :
                     </div>
                     <div class="hdr-val">
-                       <?php echo challan_print_text($row_1['site_address']);?>
+                       <?php echo challan_address_html($row_1['site_address']);?>
                     </div>
                 </div>
-                <div class="hdr-right" style="width: 39%; padding-left: 0;">
+                <div class="hdr-right" style="width: 32%; padding-left: 0;">
                         <div style="display:flex;">
-                             <div style="width: 114px; padding-right: 4px; flex-shrink: 0; text-align: left; white-space: nowrap;"><span style="font-size: 10px; font-weight: bold;">WORK ORDER DATE</span></div>
-                             <div style="width: 10px; flex-shrink: 0; text-align: left; font-weight: bold;">:</div>
-                             <div class="hdr-val" style="text-align: left; padding-left: 4px; white-space: nowrap;"><?php echo date('d/m/Y', strtotime($row_1['work_order_date']));?></div>
+                             <div style="width: 60px; padding-right: 2px; flex-shrink: 0; text-align: left; white-space: nowrap;"><span style="font-size: 9px; font-weight: bold;">W. O. DATE</span></div>
+                             <div style="width: 7px; flex-shrink: 0; text-align: left; font-weight: bold;">:</div>
+                             <div class="hdr-val" style="text-align: left; padding-left: 3px; white-space: nowrap;"><span style="font-size: 10px;"><?php echo date('d/m/Y', strtotime($row_1['work_order_date']));?></span></div>
                         </div>
                 </div>
             </div>
@@ -558,13 +569,21 @@ if (isset($_GET['challan_id'])) {
                  a pixel from row to row over a tall page -- that drift is
                  what showed up as misaligned/broken borders. A table with
                  border-collapse + a shared colgroup can't drift: every row
-                 is guaranteed the same column widths by construction. -->
-            <table style="width: 100%; margin-top: 6px; border: 1px solid #000000; border-collapse: collapse; table-layout: fixed;">
+                 is guaranteed the same column widths by construction.
+                 Width: 2px less than the page, because the right border of a
+                 collapsed table is drawn just outside the table's width, and the
+                 print cuts off everything outside the page area.
+                 Height: header, room for 16 item rows, 10 packing notes, last
+                 row. The items and the notes each end with a blank row (.ch-fill)
+                 that takes the space left over, so a description that needs a
+                 second line uses blank space before it makes the box taller. -->
+            <table style="width: calc(100% - 2px); height: 585px; margin-top: 6px; border: 1px solid #000000; border-collapse: collapse; table-layout: fixed;">
                 <colgroup>
                     <col style="width: 6%;">
                     <col style="width: 83%;">
                     <col style="width: 11%;">
                 </colgroup>
+                <tbody class="ch-head">
                 <!-- Header row: SL.No / DESCRIPTION OF / TYPE OF GLASS / QUANTITY -->
                 <tr>
                     <td style="border-right: 1px solid #000000; border-bottom: 1px solid #000000; text-align: center; vertical-align: middle;">
@@ -640,12 +659,14 @@ if (isset($_GET['challan_id'])) {
                         <p style="margin-top: 3px;"> </p>
                     </td>
                 </tr>
+                </tbody>
 
+                <!-- item rows -->
+                <tbody class="ch-items">
                 <?php
                 // The unit here is PCS, so the quantity is the glass pieces (sets x pieces per window), not the sets.
-                $total_glass_pcs = 0;
+                $total_glass_pcs = array_sum(array_column($challan_details, 'total_glass_qty'));
                 for ($i = 0; $i < count($challan_details); $i++) {
-                    $total_glass_pcs += $challan_details[$i]['total_glass_qty'];
                 ?>
                 <tr class="ch-data-row">
                     <td style="border-right: 1px solid #000000; text-align: center; vertical-align: top;">
@@ -661,7 +682,7 @@ if (isset($_GET['challan_id'])) {
                     </td>
                     <td style="vertical-align: top;">
                         <div style="width: 100%;margin-top: 1px; ">
-                            <div style="display: flex; ">
+                            <div style="display: flex; align-items: baseline;">
                                 <div style="width: 12%; text-align:center; padding-left: 5px;"><?php echo challan_print_text($challan_details[$i]['window_no']); ?></div>
                                 <div style="width: 9%; text-align:center;"><?php echo challan_print_text($challan_details[$i]['width']); ?></div>
                                 <div style="width: 2%; text-align:center;">X</div>
@@ -674,39 +695,23 @@ if (isset($_GET['challan_id'])) {
                     </td>
                     <td style="border-left: 1px solid #000000; text-align: right; padding-right: 5px; white-space: nowrap; vertical-align: top;">
                         <p style="margin-top: 1px;">
-                            <?php echo challan_print_text($challan_details[$i]['total_glass_qty'])." ".challan_print_text(challan_unit_label($default_unit, $challan_details[$i]['total_glass_qty'])); ?>
+                            <?php echo challan_qty_html($challan_details[$i]['total_glass_qty'], $default_unit, $total_glass_pcs); ?>
                         </p>
                     </td>
                 </tr>
                 <?php
                 }
                 ?>
-                <?php
-                for($i=1; $i <=15-count($challan_details); $i++) {
-                ?>
-                <tr>
-                    <td style="border-right: 1px solid #000000; text-align: center; vertical-align: top;">
-                        <div style="margin-top: 1px;">
-                            &nbsp;
-                        </div>
-                    </td>
-                    <td style="vertical-align: top;">
-                        <div style="width: 100%;margin-top: 1px; font-size: 11.5px;">
-                            <div style="display: flex; ">
-                                <div style="width: 20%; padding-left: 5px;" >&nbsp;</div>
-                                <div style="width: 50%;">&nbsp;</div>
-                                <div style="width: 30%;">&nbsp;</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td style="border-left: 1px solid #000000; text-align: center; vertical-align: top;">
-                        <p style="margin-top: 1px;"></p>
-                    </td>
+                <tr class="ch-fill">
+                    <td style="border-right: 1px solid #000000;"><div></div></td>
+                    <td></td>
+                    <td style="border-left: 1px solid #000000;"></td>
                 </tr>
-                <?php
-                }
-                ?>
-                <tr>
+                </tbody>
+
+                <!-- packing notes (at most 10 lines) -->
+                <tbody>
+                <tr class="ch-note-row">
                     <td style="border-right: 1px solid #000000; text-align: center; vertical-align: top;">
                         <div style="margin-top: 2px;"> </div>
                     </td>
@@ -722,10 +727,10 @@ if (isset($_GET['challan_id'])) {
                     </td>
                 </tr>
                 <?php
-                for($i=0; $i <=9; $i++)
+                for ($i = 0; $i < min(10, count($challan_packing_notes)); $i++)
                 {
                 ?>
-                <tr>
+                <tr class="ch-note-row">
                     <td style="border-right: 1px solid #000000; text-align: center; vertical-align: top;">
                         <div style="margin-top: 1px;">
 
@@ -748,28 +753,15 @@ if (isset($_GET['challan_id'])) {
                 <?php
                 }
                 ?>
-                <tr>
-                    <td style="border-right: 1px solid #000000; text-align: center; vertical-align: top;">
-                        <div>
-                            &nbsp;
-                        </div>
-                    </td>
-                    <td style="vertical-align: top;">
-                        <div style="display: flex;">
-                            <div style="width: 78%;  padding-left: 5px;">
-                                &nbsp;
-                            </div>
-                            <div style="width: 22%;  padding-left: 5px;">
-                                &nbsp;
-                            </div>
-                        </div>
-                    </td>
-                    <td style="border-left: 1px solid #000000; text-align: center; vertical-align: top;">
-                        <p></p>
-                    </td>
+                <tr class="ch-fill">
+                    <td style="border-right: 1px solid #000000;"><div></div></td>
+                    <td></td>
+                    <td style="border-left: 1px solid #000000;"></td>
                 </tr>
+                </tbody>
 
                 <!-- Mode of Despatch / Vehicle No / TOTAL -->
+                <tbody class="ch-foot">
                 <tr>
                     <td colspan="2" style="border-right: 1px solid #000000; border-top: 1px solid #000000; vertical-align: top;">
                         <div style="display: flex;">
@@ -779,9 +771,10 @@ if (isset($_GET['challan_id'])) {
                         </div>
                     </td>
                     <td style="border-top: 1px solid #000000; text-align: right; padding-right: 5px; white-space: nowrap; vertical-align: middle;">
-                        <b><?php echo round($total_glass_pcs, 3)." ".challan_print_text(challan_unit_label($default_unit, $total_glass_pcs));?></b>
+                        <b><?php echo challan_qty_html(round($total_glass_pcs, 3), $default_unit, $total_glass_pcs); ?></b>
                     </td>
                 </tr>
+                </tbody>
             </table>
             <!-- First Section using index 0 -->
             <div style="width:100%; margin-top: 12px; font-size: 11.5px; line-height: 1.1;">

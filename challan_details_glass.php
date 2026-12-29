@@ -1225,7 +1225,7 @@ if (isset($_POST['submit']) && $edit_mode) {
         <script src="includes/form_invalid_fields.js"></script>
         <script>
             $(document).ready(function() {
-                var MAX_DETAIL_ROWS = 15;
+                var MAX_DETAIL_ROWS = 16;
                 var MAX_PACKING_ROWS = 10;
 
                 // Tab / Shift+Tab skips readonly/disabled fields in the details table

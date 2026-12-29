@@ -12,6 +12,7 @@ $filters = [
     'from_date' => $_GET['from_date'] ?? '',
     'to_date'   => $_GET['to_date'] ?? '',
     'status'    => isset($_GET['status'], wo_status_labels()[$_GET['status']]) ? $_GET['status'] : '',
+    'view'      => isset($_GET['view'], wo_view_labels()[$_GET['view']]) ? $_GET['view'] : '',   // dashboard "View all" lists
 ];
 require_once "./config/date_range.php"; [$filters['from_date'], $filters['to_date']] = report_date_range($filters['from_date'], $filters['to_date']);  // valid dates only, reversed range swapped
 $work_order_id = isset($_GET['work_order_id']) ? intval($_GET['work_order_id']) : 0;
@@ -48,7 +49,7 @@ echo "\xEF\xBB\xBF"; // UTF-8 BOM so ₹ and — render in Excel
 <?php if (!$detail): ?>
 <table border="1" cellspacing="0" cellpadding="4">
     <tr><td colspan="18" align="center" style="font-size:16px; font-weight:bold;"><?php echo htmlspecialchars($company['company_name'] ?? 'COMPANY NAME'); ?></td></tr>
-    <tr><td colspan="18" align="center" style="font-weight:bold;">Work Order Analysis - Portfolio</td></tr>
+    <tr><td colspan="18" align="center" style="font-weight:bold;">Work Order Analysis - Portfolio<?php echo $filters['view'] ? ' - ' . htmlspecialchars(wo_view_labels()[$filters['view']]) : ''; ?></td></tr>
     <tr><td colspan="18" align="center" style="font-size:11px;">Exported: <?php echo date('d-m-Y h:i:s A'); ?></td></tr>
     <tr>
         <th colspan="5" style="background-color:#dfe6ec;">WORK ORDER</th><th colspan="2" style="background-color:#d6e4ff;">ORDER</th><th colspan="3" style="background-color:#f6d5d7;">DISPATCH %</th><th colspan="3" style="background-color:#d3ecdf;">SITE WORK %</th><th colspan="4" style="background-color:#ecd9c4;">BILLING</th><th rowspan="2" style="background-color:#dfe6ec;">STATUS</th>

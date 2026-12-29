@@ -363,7 +363,19 @@ if ($edit_mode && isset($_POST['submit'])) {
         a.challan-link:hover { color: #0a58ca; }
 
         /* ---------- Direct Challan modal: same theme as the order-summary modals ---------- */
-        #challanModal .modal-content { border: none !important; border-radius: 6px !important; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25) !important; overflow: hidden; }
+        #challanModal .modal-content { border: none !important; border-radius: 6px !important; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25) !important; overflow: visible; }
+        #challanModal .modal-header { border-radius: 6px 6px 0 0 !important; }
+        #challanModal .modal-footer { border-radius: 0 0 6px 6px !important; }
+        /* Select Challan: dropdown with a tick box per challan; it stays open while ticking */
+        #challanModal .dc-picker .dc-toggle { width: 100% !important; text-align: left !important; font-size: 15px !important; padding: 5px 32px 5px 8px !important; border: 1px solid #9da0a3 !important; border-radius: 4px !important; background-color: #fff; }
+        #challanModal .dc-picker .dc-toggle:focus { border-color: #507596 !important; box-shadow: 0 0 0 2px rgba(80, 117, 150, 0.25) !important; }
+        #challanModal .dc-picker .dc-menu { width: 100%; max-height: 260px; overflow-y: auto; padding: 0; margin: 0; border: 1px solid #9da0a3; border-radius: 4px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2); }
+        #challanModal .dc-picker .dc-option { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 7px 10px; font-size: 15px; cursor: pointer; border-bottom: 1px solid #e9ecef; }
+        #challanModal .dc-picker .dc-option:last-child { border-bottom: none; }
+        #challanModal .dc-picker .dc-option:hover { background-color: #eef1f4; }
+        #challanModal .dc-picker .dc-option:has(input:checked) { background-color: #e3ebf2; font-weight: 600; }
+        #challanModal .dc-picker .dc-option input { flex: none; width: 17px; height: 17px; margin: 3px 0 0 0; cursor: pointer; accent-color: #507596; }
+        #challanModal .dc-picker .dc-msg { padding: 10px; font-size: 14px; color: #6c757d; font-style: italic; }
         #challanModal .modal-header { background-color: #507596 !important; border-bottom: none !important; padding: 14px 20px !important; }
         #challanModal .modal-title { color: #ffffff !important; font-size: 16px !important; font-weight: 700 !important; display: flex; align-items: center; gap: 8px; margin: 0 !important; }
         #challanModal .modal-body { padding: 18px 20px !important; background-color: #fbfcfd !important; }
@@ -505,6 +517,55 @@ if ($edit_mode && isset($_POST['submit'])) {
                                         </table>
                                     </div>
                                     <div class="card-body">
+                                        <div id="connectedChallansCard" class="mb-2">
+                                            <h5><i class="fa-solid fa-truck"></i> Connected Challans</h5>
+                                            <table id="connectedChallansTable">
+                                                <colgroup>
+                                                    <col style="width:5%">
+                                                    <col style="width:20%">
+                                                    <col style="width:12%">
+                                                    <col style="width:27%">
+                                                    <col style="width:24%">
+                                                    <col style="width:12%">
+                                                </colgroup>
+                                                <thead>
+                                                    <tr>
+                                                        <th>#</th>
+                                                        <th style="text-align:left !important;">Challan No</th>
+                                                        <th>Date</th>
+                                                        <th style="text-align:left !important;">Challan For</th>
+                                                        <th style="text-align:left !important;">Reference / Linked To</th>
+                                                        <th style="text-align:right !important;">Sets</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="connectedChallansBody">
+                                                    <?php $cc_total = 0.0; ?>
+                                                    <?php if (!empty($challan_data)): ?>
+                                                        <?php foreach ($challan_data as $i => $challan): $cc_total += (float)$challan['challan_sets']; ?>
+                                                            <tr>
+                                                                <td class="text-center"><?php echo $i + 1; ?></td>
+                                                                <td><a class="challan-link" href="challan_details.php?id=<?php echo (int)$challan['challan_id']; ?>" target="_blank" rel="noopener"><?php echo htmlspecialchars($challan['challan_no']); ?></a></td>
+                                                                <td class="text-center"><?php echo $challan['challan_date'] ? date('d/m/Y', strtotime($challan['challan_date'])) : ''; ?></td>
+                                                                <td><?php echo htmlspecialchars($challan['challan_for'] ?: '—'); ?></td>
+                                                                <td><?php echo htmlspecialchars($challan['link_text'] ?: '—'); ?></td>
+                                                                <td class="text-end"><?php echo number_format((float)$challan['challan_sets'], 2); ?></td>
+                                                            </tr>
+                                                        <?php endforeach; ?>
+                                                    <?php else: ?>
+                                                        <tr class="cc-empty"><td colspan="6" class="text-center text-muted fst-italic" style="padding:14px 8px !important;">No challans are connected to this bill.</td></tr>
+                                                    <?php endif; ?>
+                                                </tbody>
+                                                <tfoot>
+                                                    <tr>
+                                                        <td colspan="5" style="text-align:right;">Total Sets</td>
+                                                        <td style="text-align:right;" id="cc_total"><?php echo number_format($cc_total, 2); ?></td>
+                                                    </tr>
+                                                </tfoot>
+                                            </table>
+                                            <?php if ($edit_mode): ?>
+                                                <p class="text-muted mb-0 mt-1" style="font-size:12px;">To add or remove challans, use <b>DIRECT CHALLAN CONNECTED IN THIS BILL</b> above. The change is saved with <b>Update Bill</b>.</p>
+                                            <?php endif; ?>
+                                        </div>
                                         <?php if ($edit_mode): ?>
                                             <div class="d-flex gap-2 mb-2 justify-content-end">
                                                 <button type="button" id="addChargeRow" class="btn btn-charges action-btn"><i class="fa-solid fa-plus"></i> Additional Charges</button>
@@ -658,57 +719,6 @@ if ($edit_mode && isset($_POST['submit'])) {
                                         </table>
                                     </div>
                                 </div>
-                                <div class="card mb-2" id="connectedChallansCard">
-                                    <div class="card-body">
-                                        <h5><i class="fa-solid fa-truck"></i> Connected Challans</h5>
-                                        <table id="connectedChallansTable">
-                                            <colgroup>
-                                                <col style="width:5%">
-                                                <col style="width:20%">
-                                                <col style="width:12%">
-                                                <col style="width:27%">
-                                                <col style="width:24%">
-                                                <col style="width:12%">
-                                            </colgroup>
-                                            <thead>
-                                                <tr>
-                                                    <th>#</th>
-                                                    <th style="text-align:left !important;">Challan No</th>
-                                                    <th>Date</th>
-                                                    <th style="text-align:left !important;">Challan For</th>
-                                                    <th style="text-align:left !important;">Reference / Linked To</th>
-                                                    <th style="text-align:right !important;">Sets</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody id="connectedChallansBody">
-                                                <?php $cc_total = 0.0; ?>
-                                                <?php if (!empty($challan_data)): ?>
-                                                    <?php foreach ($challan_data as $i => $challan): $cc_total += (float)$challan['challan_sets']; ?>
-                                                        <tr>
-                                                            <td class="text-center"><?php echo $i + 1; ?></td>
-                                                            <td><a class="challan-link" href="challan_details.php?id=<?php echo (int)$challan['challan_id']; ?>" target="_blank" rel="noopener"><?php echo htmlspecialchars($challan['challan_no']); ?></a></td>
-                                                            <td class="text-center"><?php echo $challan['challan_date'] ? date('d/m/Y', strtotime($challan['challan_date'])) : ''; ?></td>
-                                                            <td><?php echo htmlspecialchars($challan['challan_for'] ?: '—'); ?></td>
-                                                            <td><?php echo htmlspecialchars($challan['link_text'] ?: '—'); ?></td>
-                                                            <td class="text-end"><?php echo number_format((float)$challan['challan_sets'], 2); ?></td>
-                                                        </tr>
-                                                    <?php endforeach; ?>
-                                                <?php else: ?>
-                                                    <tr class="cc-empty"><td colspan="6" class="text-center text-muted fst-italic" style="padding:14px 8px !important;">No challans are connected to this bill.</td></tr>
-                                                <?php endif; ?>
-                                            </tbody>
-                                            <tfoot>
-                                                <tr>
-                                                    <td colspan="5" style="text-align:right;">Total Sets</td>
-                                                    <td style="text-align:right;" id="cc_total"><?php echo number_format($cc_total, 2); ?></td>
-                                                </tr>
-                                            </tfoot>
-                                        </table>
-                                        <?php if ($edit_mode): ?>
-                                            <p class="text-muted mb-0 mt-1" style="font-size:12px;">To add or remove challans, use <b>DIRECT CHALLAN CONNECTED IN THIS BILL</b> above. The change is saved with <b>Update Bill</b>.</p>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
                                 <div class="card">
                                     <div class="card-body">
                                         <div class="row pt-2">
@@ -757,16 +767,17 @@ if ($edit_mode && isset($_POST['submit'])) {
                                                         <tr>
                                                             <td class="label-cell">Select Challan</td>
                                                             <td colspan="3">
-                                                                <select class="form-select form-select-sm" id="challan_select">
-                                                                    <option value="">Select Challan</option>
-                                                                </select>
+                                                                <div class="dropdown dc-picker">
+                                                                    <button type="button" class="form-select dc-toggle" id="challan_picker_btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Select Challan</button>
+                                                                    <div class="dropdown-menu dc-menu" id="challan_picker_list"></div>
+                                                                </div>
                                                             </td>
                                                         </tr>
                                                         <?php endif; ?>
                                                     </tbody>
                                                 </table>
                                                 <?php if ($edit_mode): ?>
-                                                    <p class="dc-hint">Challans of this client and site that are not billed yet. Each line shows: Challan No — Date — what the challan is for — reference / linked work order — sets. Removing a challan here makes it available for other bills once you click <b>Update Bill</b>.</p>
+                                                    <p class="dc-hint">Tick one or more challans to add them below; untick to remove. The list has the challans of this client and site that are not billed yet. Each line shows: Challan No — Date — what the challan is for — reference / linked work order — sets. Removing a challan here makes it available for other bills once you click <b>Update Bill</b>.</p>
                                                 <?php endif; ?>
                                                 <div class="dc-section-title">Connected challans</div>
                                                 <div class="modal-table-container">
@@ -877,14 +888,23 @@ if ($edit_mode && isset($_POST['submit'])) {
                 parts.push(parseFloat(c.this_challan || 0).toFixed(2) + ' sets');
                 return parts.join(' — ');
             }
+            // One line of the picker: a tick box with the challan's details.
             function dcBuildOption(c) {
-                return $('<option>').val(c.challan_id)
-                    .attr('data-no', c.challan_no)
-                    .attr('data-date', c.challan_date)
-                    .attr('data-for', c.challan_for || '')
-                    .attr('data-link', c.link_text || '')
-                    .attr('data-this-challan', c.this_challan)
-                    .text(dcOptionLabel(c));
+                return $('<label class="dc-option">').append(
+                    $('<input type="checkbox" class="dc-check">').val(c.challan_id).data('challan', c),
+                    $('<span>').text(dcOptionLabel(c))
+                );
+            }
+            function dcPickerMessage(text) {
+                $('#challan_picker_list').empty().append($('<div class="dc-msg">').text(text));
+            }
+            // Keeps the tick boxes and the text on the closed dropdown in step with the table below.
+            function dcSyncPicker() {
+                var added = $('.challan-dynamic-row .challan_id').map(function() { return String($(this).val()); }).get();
+                $('#challan_picker_list .dc-check').each(function() {
+                    $(this).prop('checked', added.indexOf(String($(this).val())) !== -1);
+                });
+                $('#challan_picker_btn').text(added.length ? added.length + (added.length === 1 ? ' challan' : ' challans') + ' selected' : 'Select Challan');
             }
             // One row of the "selected challans" table. The challan number is a link (new tab) to the challan.
             function dcBuildRow(c) {
@@ -909,10 +929,11 @@ if ($edit_mode && isset($_POST['submit'])) {
                 return $tr;
             }
             function dcEmptyRow() {
-                return '<tr class="empty-row"><td colspan="7">No challans added yet — pick one above to add it here.</td></tr>';
+                return '<tr class="empty-row"><td colspan="7">No challans added yet — tick them in the list above.</td></tr>';
             }
             function dcRefreshCount() {
                 $('#dc_count').text($('.challan-dynamic-row').length);
+                dcSyncPicker();
             }
             // Re-draws the "Connected Challans" card from the rows in the challan popup, so it follows
             // adds / removes straight away (they are saved with Update Bill).
@@ -955,57 +976,48 @@ if ($edit_mode && isset($_POST['submit'])) {
             });
 
             <?php if ($edit_mode): ?>
-            // Challans of this client + site that can be added: not billed on any other bill, and not already
-            // in the table below. This bill's own challans count as available, so one just removed can be re-added.
+            // Challans of this client + site that can be added: not billed on any other bill. This bill's
+            // own challans are listed too (ticked), so one just removed can be added again.
             function loadEligibleChallans() {
                 var client_id = $('#client_id').val();
                 var site_id = $('#site_id').val();
                 if (!client_id || !site_id) return;
+                dcPickerMessage('Loading challans…');
                 $.ajax({
                     url: 'get_direct_challans.php',
                     type: 'POST',
                     data: { client_id: client_id, site_id: site_id, exclude_bill_entry_id: <?php echo (int)$bill_entry_id; ?> },
                     dataType: 'json',
                     success: function(data) {
-                        var $sel = $('#challan_select').empty().append('<option value="">Select Challan</option>');
-                        var staged = $('.challan_id').map(function() { return String($(this).val()); }).get();
-                        var eligible = (data || []).filter(function(c) { return c && c.challan_id && staged.indexOf(String(c.challan_id)) === -1; });
-                        if (!eligible.length) {
-                            $sel.empty().append('<option value="">No eligible challans found</option>');
+                        var challans = (data || []).filter(function(c) { return c && c.challan_id; });
+                        if (!challans.length) {
+                            dcPickerMessage('No eligible challans found');
                             return;
                         }
-                        eligible.forEach(function(c) { $sel.append(dcBuildOption(c)); });
+                        var $list = $('#challan_picker_list').empty();
+                        challans.forEach(function(c) { $list.append(dcBuildOption(c)); });
+                        dcSyncPicker();
                     },
                     error: function(xhr, status, error) {
+                        dcPickerMessage('Could not load the challans');
                         Swal.fire({ icon: 'error', title: 'Failed to load challans', text: error });
                     }
                 });
             }
 
-            $('#challan_select').change(function() {
-                var selected = $(this).find('option:selected');
-                var challan_id = $(this).val();
-                if (!challan_id) return;
-                var c = {
-                    challan_id: challan_id,
-                    challan_no: selected.attr('data-no'),
-                    challan_date: selected.attr('data-date'),
-                    challan_for: selected.attr('data-for'),
-                    link_text: selected.attr('data-link'),
-                    this_challan: selected.attr('data-this-challan')
-                };
-                var isDuplicate = $('.challan-dynamic-row .challan_id').filter(function() { return String($(this).val()) === String(challan_id); }).length > 0;
-                if (isDuplicate) {
-                    Swal.fire({ icon: 'warning', title: 'Already added', text: 'Challan ' + c.challan_no + ' is already added.' });
-                    $(this).val('');
-                    return;
+            // Tick = add the challan to the table below, untick = take it out. The list stays open.
+            $('#challan_picker_list').on('change', '.dc-check', function() {
+                var id = String($(this).val());
+                var $row = $('.challan-dynamic-row').filter(function() { return String($(this).find('.challan_id').val()) === id; });
+                if (this.checked && !$row.length) {
+                    $('#challanDynamicRows .empty-row').remove();
+                    $('#challanDynamicRows').append(dcBuildRow($(this).data('challan')));
+                } else if (!this.checked) {
+                    $row.remove();
+                    if (!$('.challan-dynamic-row').length) $('#challanDynamicRows').html(dcEmptyRow());
                 }
-                $('#challanDynamicRows .empty-row').remove();
-                $('#challanDynamicRows').append(dcBuildRow(c));
                 updateChallanRowNumbers();
                 updateChallanTotal();
-                $(this).val('');
-                $(this).find('option[value="' + challan_id + '"]').remove();
             });
 
             $(document).on('click', '.challan-dynamic-row .btn-remove', function() {
@@ -1015,7 +1027,6 @@ if ($edit_mode && isset($_POST['submit'])) {
                 if ($('.challan-dynamic-row').length === 0) {
                     $('#challanDynamicRows').html(dcEmptyRow());
                 }
-                loadEligibleChallans();
             });
             <?php endif; ?>
             // DIRECT CHALLAN only makes sense once both Client and Site are picked

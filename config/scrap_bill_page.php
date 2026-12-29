@@ -61,6 +61,7 @@ $ro = $is_view ? 'readonly' : '';
         .item-table th, .item-table td { padding: 4px 6px !important; }
         .item-table tbody input { width: 100%; box-sizing: border-box; height: 30px; text-align: right; }
         .item-table tbody input.txt { text-align: left; }
+        .item-table tbody input.mid { text-align: center; }
         /* Summary rows share the item table's column grid: every amount ends under the VALUE column. */
         .item-table tfoot td { padding: 4px 6px !important; background: #fff; }
         .item-table tfoot td.lbl { text-align: right; font-weight: 600; }
@@ -68,7 +69,7 @@ $ro = $is_view ? 'readonly' : '';
         .item-table tfoot tr.grand td { background-color: #507596 !important; color: #fff !important; }
         .item-table tfoot tr.grand td.amt { padding: 3px 6px !important; background-color: #507596 !important; }
         .item-table tfoot tr.grand td.lbl { display: table-cell; }
-        .gst-chip { float: left; font-size: 12px; font-weight: 500; background: rgba(255,255,255,.18); border-radius: 3px; padding: 2px 8px; }
+        .gst-chip { display: inline-block; margin-right: 40px; font-size: 12px; font-weight: 500; background: rgba(255,255,255,.18); border-radius: 3px; padding: 2px 8px; }
         .alert { position: relative; z-index: 1000; }
     </style>
     <script src="./includes/common.js"></script>
@@ -222,9 +223,9 @@ $ro = $is_view ? 'readonly' : '';
                                 <tbody>
                                 <tr>
                                     <td><input type="text" class="txt" id="description" name="description" maxlength="200" value="<?php echo $fv('description', $scrap_type['description']); ?>" <?php echo $is_view ? 'readonly' : 'required'; ?>></td>
-                                    <td><input type="text" class="txt" id="hsn_code" name="hsn_code" maxlength="8" value="<?php echo $fv('hsn_code', '7602'); ?>" <?php echo $is_view ? 'readonly' : 'required'; ?>></td>
-                                    <td><input type="text" id="quantity" name="quantity" maxlength="14" value="<?php echo $fv('quantity'); ?>" oninput="check_decimal(this);" <?php echo $is_view ? 'readonly' : 'required'; ?>></td>
-                                    <td><input type="text" id="unit_rate" name="unit_rate" maxlength="12" value="<?php echo $fv('unit_rate'); ?>" oninput="check_decimal(this);" <?php echo $is_view ? 'readonly' : 'required'; ?>></td>
+                                    <td><input type="text" class="mid" id="hsn_code" name="hsn_code" maxlength="8" value="<?php echo $fv('hsn_code', '7602'); ?>" <?php echo $is_view ? 'readonly' : 'required'; ?>></td>
+                                    <td><input type="text" class="mid" id="quantity" name="quantity" placeholder="0.000" maxlength="14" value="<?php echo $fv('quantity'); ?>" oninput="check_decimal(this);" <?php echo $is_view ? 'readonly' : 'required'; ?>></td>
+                                    <td><input type="text" class="mid" id="unit_rate" name="unit_rate" placeholder="0.00" maxlength="12" value="<?php echo $fv('unit_rate'); ?>" oninput="check_decimal(this);" <?php echo $is_view ? 'readonly' : 'required'; ?>></td>
                                     <td><input type="text" id="value_show" value="<?php echo $is_view ? $h(inr_format($view_data['taxable'], 0)) : ''; ?>" readonly tabindex="-1"></td>
                                 </tr>
                                 </tbody>
@@ -410,6 +411,14 @@ $(document).ready(function () {
     $('#check_all').on('change', function () { $('#challanRows .chk').prop('checked', this.checked); refreshTotal(true); });
     $('#quantity').on('input', function () { refreshTotal(false); });
     $('#unit_rate').on('input', recalc);
+    // On leaving the field: quantity shows 3 decimals and rate 2, the same as they are saved.
+    function fixDecimals(el, places) {
+        var n = parseFloat(el.value);
+        el.value = isNaN(n) ? '' : n.toFixed(places);
+        recalc();
+    }
+    $('#quantity').on('change', function () { fixDecimals(this, 3); });
+    $('#unit_rate').on('change', function () { fixDecimals(this, 2); });
 
 <?php if ($is_new): ?>
     $('#bill_date').on('change', function () {

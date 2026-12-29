@@ -12,6 +12,7 @@ $filters = [
     'from_date' => $_GET['from_date'] ?? '',
     'to_date'   => $_GET['to_date'] ?? '',
     'status'    => isset($_GET['status'], wo_status_labels()[$_GET['status']]) ? $_GET['status'] : '',
+    'view'      => isset($_GET['view'], wo_view_labels()[$_GET['view']]) ? $_GET['view'] : '',   // dashboard "View all" lists
 ];
 require_once "./config/date_range.php"; [$filters['from_date'], $filters['to_date']] = report_date_range($filters['from_date'], $filters['to_date']);  // valid dates only, reversed range swapped
 $work_order_id = isset($_GET['work_order_id']) ? intval($_GET['work_order_id']) : 0;
@@ -125,6 +126,7 @@ function pr_pct($p)
             <?php if ($filters['from_date']): ?><span><strong>W.O. From:</strong> <?php echo wo_date($filters['from_date']); ?></span><?php endif; ?>
             <?php if ($filters['to_date']): ?><span><strong>W.O. To:</strong> <?php echo wo_date($filters['to_date']); ?></span><?php endif; ?>
             <span><strong>Status:</strong> <?php echo $filters['status'] ? $status_labels[$filters['status']] : 'All'; ?></span>
+            <?php if ($filters['view']): ?><span><strong>Showing:</strong> <?php echo htmlspecialchars(wo_view_labels()[$filters['view']]); ?></span><?php endif; ?>
         </div>
 
         <div class="kpis">

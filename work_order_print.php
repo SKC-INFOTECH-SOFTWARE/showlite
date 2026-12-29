@@ -139,6 +139,11 @@ foreach ($charge_rows as $c) {
             width: 29.7cm;
             min-height: 21cm;
         }
+        /* Portrait (weight hidden): right margin 0.5cm instead of 1cm; the extra 0.5cm goes to WINDOW NO.
+           Keep in step with @page in setPageOrientation() and with .wo-measure below. */
+        body.hide-weight .print_page {
+            padding-right: 0.5cm;
+        }
 
         @media print {
             body {
@@ -148,6 +153,7 @@ foreach ($charge_rows as $c) {
                 min-height: 0;
             }
             .print_page,
+            body.hide-weight .print_page,
             body.landscape .print_page {
                 width: auto;
                 min-height: 0;
@@ -231,6 +237,9 @@ foreach ($charge_rows as $c) {
         }
         body.landscape .wo-measure {
             width: 27.7cm;
+        }
+        body.hide-weight .wo-measure {
+            width: 19.5cm; /* 21cm page - 1cm left - 0.5cm right */
         }
 
         .wo-page-height-probe {
@@ -445,18 +454,19 @@ foreach ($charge_rows as $c) {
         .col-frshqty { width: 8%; }
 
         /* Weight columns hidden -> the remaining 11 columns are widened to
-           fill the freed-up width instead of leaving blank space on the right. */
-        body.hide-weight .col-sl      { width: 4.1%; }
-        body.hide-weight .col-window  { width: 6.8%; }
-        body.hide-weight .col-width   { width: 6.8%; }
-        body.hide-weight .col-x       { width: 2.7%; }
-        body.hide-weight .col-height  { width: 6.8%; }
-        body.hide-weight .col-loc     { width: 9.5%; }
-        body.hide-weight .col-desc    { width: 25.3%; }
-        body.hide-weight .col-area    { width: 9%; }
-        body.hide-weight .col-qty     { width: 6.8%; }
-        body.hide-weight .col-rate    { width: 9.9%; }
-        body.hide-weight .col-amount  { width: 12.3%; }
+           fill the freed-up width instead of leaving blank space on the right.
+           WINDOW NO. is wide enough for names like FRAME-21 / FRAMES-31 on one line. */
+        body.hide-weight .col-sl      { width: 3.99%; }
+        body.hide-weight .col-window  { width: 9.58%; }
+        body.hide-weight .col-width   { width: 6.63%; }
+        body.hide-weight .col-x       { width: 2.63%; }
+        body.hide-weight .col-height  { width: 6.63%; }
+        body.hide-weight .col-loc     { width: 9.26%; }
+        body.hide-weight .col-desc    { width: 24.25%; }
+        body.hide-weight .col-area    { width: 8.77%; }
+        body.hide-weight .col-qty     { width: 6.63%; }
+        body.hide-weight .col-rate    { width: 9.65%; }
+        body.hide-weight .col-amount  { width: 11.98%; }
     </style>
 </head>
 <body>
@@ -761,7 +771,7 @@ foreach ($charge_rows as $c) {
         function setPageOrientation(landscape) {
             document.body.classList.toggle('landscape', landscape);
             document.getElementById('wo-page-size-style').textContent =
-                '@page { size: A4 ' + (landscape ? 'landscape' : 'portrait') + '; margin: 1cm; }';
+                '@page { size: A4 ' + (landscape ? 'landscape; margin: 1cm' : 'portrait; margin: 1cm 0.5cm 1cm 1cm') + '; }';
         }
 
         document.getElementById('toggleWeightBtn').addEventListener('click', function () {

@@ -477,7 +477,7 @@ $receipt_invoice_report_pages = [
             <li class="nav-item">
               <a href="weight_consumption_report.php" class="nav-link <?= $current_page == 'weight_consumption_report.php' ? 'active' : '' ?>">
                 <i class="nav-icon bi bi-bar-chart-steps"></i>
-                <p>Consumption Details (Weight)</p>
+                <p>Aluminium Consumption Details (Weight)</p>
               </a>
             </li>
           </ul>

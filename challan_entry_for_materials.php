@@ -725,7 +725,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
                                             </tbody>
                                         </table>
 
-                                        <h5>Challan Details <small class="text-muted" style="font-size:12px;">(max 15 rows)</small></h5>
+                                        <h5>Challan Details <small class="text-muted" style="font-size:12px;">(max 16 rows)</small></h5>
                                         <div class="table-container">
                                             <table id="challanDetailsTable">
                                                 <colgroup>
@@ -792,7 +792,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
                                                             <input type="text" class="pending_qty" name="pending_qty[]" readonly>
                                                         </td>
                                                         <td><input type="text" class="this_challan" name="this_challan[]" oninput="check_decimal(this);" maxlength="10" autocomplete="off" required></td>
-                                                        <td><input type="text" class="remarks" name="remarks[]" maxlength="8"></td>
+                                                        <td><input type="text" class="remarks" name="remarks[]" maxlength="10"></td>
                                                         <td><input type="text" step="0.001" class="total_area_sqft" name="total_area_sqft[]" readonly></td>
                                                         <td><input type="text" class="frame" name="frame[]" readonly></td>
                                                         <td><input type="text" class="shutter" name="shutter[]" readonly></td>
@@ -893,7 +893,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['challan_no']) && $ale
         <script src="includes/form_invalid_fields.js"></script>
         <script>
         $(document).ready(function() {
-            var MAX_DETAIL_ROWS = 15;
+            var MAX_DETAIL_ROWS = 16;
             var MAX_PACKING_ROWS = 10;
 
             // Tab / Shift+Tab skips readonly/disabled fields in the details table
