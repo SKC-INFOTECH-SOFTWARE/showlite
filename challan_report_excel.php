@@ -1,4 +1,7 @@
 <?php
+// Set timezone to Indian Standard Time (the "Exported" time below)
+date_default_timezone_set('Asia/Kolkata');
+
 include "./config/db.php";
 include "./config/session.php";
 include "./config/globals.php";
@@ -6,7 +9,9 @@ include "./config/globals.php";
 $from_date           = isset($_GET['from_date']) ? $_GET['from_date'] : '';
 $to_date             = isset($_GET['to_date']) ? $_GET['to_date'] : '';
 require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_range($from_date, $to_date);  // valid dates only, reversed range swapped
-$work_order_no       = isset($_GET['work_order_no']) ? trim($_GET['work_order_no']) : '';
+// Same values as the Work Order box on challan_report.php: a work_order_id, 'direct' (no work order) or '' (all).
+$work_order_id = isset($_GET['work_order_id']) ? trim($_GET['work_order_id']) : '';
+if ($work_order_id !== 'direct' && !ctype_digit($work_order_id)) $work_order_id = '';
 $client_id           = isset($_GET['client_id']) ? (int)$_GET['client_id'] : '';
 $site_id             = isset($_GET['site_id']) ? (int)$_GET['site_id'] : '';
 $challan_related_to  = isset($_GET['challan_related_to']) ? trim($_GET['challan_related_to']) : '';
@@ -23,6 +28,18 @@ if ($companyQry && $companyQry->num_rows) {
 $filter_client_name = '';
 $filter_site_name = '';
 $filter_challan_for_name = '';
+
+$filter_work_order_no = '';
+if ($work_order_id === 'direct') {
+    $filter_work_order_no = 'Direct (no work order)';
+} elseif ($work_order_id !== '') {
+    $wo_id = (int)$work_order_id;
+    $wStmt = $conn->prepare("SELECT work_order_no FROM work_orders WHERE work_order_id = ?");
+    $wStmt->bind_param("i", $wo_id);
+    $wStmt->execute();
+    $wRes = $wStmt->get_result()->fetch_assoc();
+    $filter_work_order_no = $wRes['work_order_no'] ?? '';
+}
 
 if ($client_id > 0) {
     $cStmt = $conn->prepare("SELECT name FROM client_master WHERE client_id = ?");
@@ -54,7 +71,7 @@ if ($from_date !== '') $applied_filters[] = "From: " . date('d-m-Y', strtotime($
 if ($to_date !== '') $applied_filters[] = "To: " . date('d-m-Y', strtotime($to_date));
 if ($challan_related_to !== '') $applied_filters[] = "Related To: " . $challan_related_to;
 if ($challan_for_id > 0 && $filter_challan_for_name !== '') $applied_filters[] = "Challan For: " . $filter_challan_for_name;
-if ($work_order_no !== '') $applied_filters[] = "W.O. No: " . $work_order_no;
+if ($filter_work_order_no !== '') $applied_filters[] = "W.O. No: " . $filter_work_order_no;
 if ($client_id > 0 && $filter_client_name !== '') $applied_filters[] = "Client: " . $filter_client_name;
 if ($site_id > 0 && $filter_site_name !== '') $applied_filters[] = "Site: " . $filter_site_name;
 
@@ -93,11 +110,12 @@ if ($to_date) {
     $types .= 's';
 }
 
-if ($work_order_no) {
-    $sql .= " AND (w.work_order_no LIKE ? OR (c.work_order_id IS NULL AND ? = 'Direct'))";
-    $params[] = "%$work_order_no%";
-    $params[] = $work_order_no;
-    $types .= 'ss';
+if ($work_order_id === 'direct') {
+    $sql .= " AND c.work_order_id IS NULL";
+} elseif ($work_order_id !== '') {
+    $sql .= " AND c.work_order_id = ?";
+    $params[] = (int)$work_order_id;
+    $types .= 'i';
 }
 
 if ($client_id) {

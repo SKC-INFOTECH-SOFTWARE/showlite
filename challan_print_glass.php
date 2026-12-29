@@ -642,9 +642,10 @@ if (isset($_GET['challan_id'])) {
                 </tr>
 
                 <?php
-                $total_this_challan = 0;
+                // The unit here is PCS, so the quantity is the glass pieces (sets x pieces per window), not the sets.
+                $total_glass_pcs = 0;
                 for ($i = 0; $i < count($challan_details); $i++) {
-                    $total_this_challan += $challan_details[$i]['this_challan'];
+                    $total_glass_pcs += $challan_details[$i]['total_glass_qty'];
                 ?>
                 <tr class="ch-data-row">
                     <td style="border-right: 1px solid #000000; text-align: center; vertical-align: top;">
@@ -673,7 +674,7 @@ if (isset($_GET['challan_id'])) {
                     </td>
                     <td style="border-left: 1px solid #000000; text-align: right; padding-right: 5px; white-space: nowrap; vertical-align: top;">
                         <p style="margin-top: 1px;">
-                            <?php echo challan_print_text($challan_details[$i]['this_challan'])." ".challan_print_text(challan_unit_label($default_unit, $challan_details[$i]['this_challan'])); ?>
+                            <?php echo challan_print_text($challan_details[$i]['total_glass_qty'])." ".challan_print_text(challan_unit_label($default_unit, $challan_details[$i]['total_glass_qty'])); ?>
                         </p>
                     </td>
                 </tr>
@@ -778,7 +779,7 @@ if (isset($_GET['challan_id'])) {
                         </div>
                     </td>
                     <td style="border-top: 1px solid #000000; text-align: right; padding-right: 5px; white-space: nowrap; vertical-align: middle;">
-                        <b><?php echo round($total_this_challan, 3)." ".challan_print_text(challan_unit_label($default_unit, $total_this_challan));?></b>
+                        <b><?php echo round($total_glass_pcs, 3)." ".challan_print_text(challan_unit_label($default_unit, $total_glass_pcs));?></b>
                     </td>
                 </tr>
             </table>

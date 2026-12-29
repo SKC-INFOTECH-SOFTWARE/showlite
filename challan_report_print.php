@@ -8,7 +8,9 @@ include "./config/session.php";
 $from_date          = $_GET['from_date'] ?? '';
 $to_date            = $_GET['to_date'] ?? '';
 require_once "./config/date_range.php"; [$from_date, $to_date] = report_date_range($from_date, $to_date);  // valid dates only, reversed range swapped
-$work_order_no      = trim($_GET['work_order_no'] ?? '');
+// Same values as the Work Order box on challan_report.php: a work_order_id, 'direct' (no work order) or '' (all).
+$work_order_id = isset($_GET['work_order_id']) ? trim($_GET['work_order_id']) : '';
+if ($work_order_id !== 'direct' && !ctype_digit($work_order_id)) $work_order_id = '';
 $client_id          = (int)($_GET['client_id'] ?? 0);
 $site_id            = (int)($_GET['site_id'] ?? 0);
 $challan_related_to = trim($_GET['challan_related_to'] ?? '');
@@ -26,6 +28,18 @@ if ($companyQry && $companyQry->num_rows) {
 $filter_client_name = '';
 $filter_site_name = '';
 $filter_challan_for_name = '';
+
+$filter_work_order_no = '';
+if ($work_order_id === 'direct') {
+    $filter_work_order_no = 'Direct (no work order)';
+} elseif ($work_order_id !== '') {
+    $wo_id = (int)$work_order_id;
+    $wStmt = $conn->prepare("SELECT work_order_no FROM work_orders WHERE work_order_id = ?");
+    $wStmt->bind_param("i", $wo_id);
+    $wStmt->execute();
+    $wRes = $wStmt->get_result()->fetch_assoc();
+    $filter_work_order_no = $wRes['work_order_no'] ?? '';
+}
 
 if ($client_id > 0) {
     $cStmt = $conn->prepare("SELECT name FROM client_master WHERE client_id = ?");
@@ -86,11 +100,12 @@ if ($to_date) {
     $types .= 's';
 }
 
-if ($work_order_no) {
-    $sql .= " AND (w.work_order_no LIKE ? OR (c.work_order_id IS NULL AND ? = 'Direct'))";
-    $params[] = "%$work_order_no%";
-    $params[] = $work_order_no;
-    $types .= 'ss';
+if ($work_order_id === 'direct') {
+    $sql .= " AND c.work_order_id IS NULL";
+} elseif ($work_order_id !== '') {
+    $sql .= " AND c.work_order_id = ?";
+    $params[] = (int)$work_order_id;
+    $types .= 'i';
 }
 
 if ($client_id) {
@@ -330,7 +345,7 @@ $result = $stmt->get_result();
 <tbody><tr><td>
 
     <!-- Conditional Active Filter Header block -->
-    <?php if ($from_date != '' || $to_date != '' || $work_order_no != '' || $client_id > 0 || $site_id > 0 || $challan_related_to != '' || $challan_for_id > 0): ?>
+    <?php if ($from_date != '' || $to_date != '' || $filter_work_order_no != '' || $client_id > 0 || $site_id > 0 || $challan_related_to != '' || $challan_for_id > 0): ?>
     <div class="filter-section">
         <div class="filter-grid">
             <div class="filter-row">
@@ -350,8 +365,8 @@ $result = $stmt->get_result();
                     <div class="filter-item"><strong>Challan For:</strong> <?php echo htmlspecialchars($filter_challan_for_name); ?></div>
                 <?php endif; ?>
                 
-                <?php if ($work_order_no != ''): ?>
-                    <div class="filter-item"><strong>W.O. No:</strong> <?php echo htmlspecialchars($work_order_no); ?></div>
+                <?php if ($filter_work_order_no != ''): ?>
+                    <div class="filter-item"><strong>W.O. No:</strong> <?php echo htmlspecialchars($filter_work_order_no); ?></div>
                 <?php endif; ?>
                 
                 <?php if ($client_id > 0 && !empty($filter_client_name)): ?>

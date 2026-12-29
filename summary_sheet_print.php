@@ -25,6 +25,7 @@ if ($bill_entry_id) {
             be.client_id,
             be.site_id,
             w.work_order_no,
+            COALESCE(NULLIF(w.revised_work_order_no2, ''), w.revised_work_order_no1) AS revised_work_order_no,  -- the latest revision
             w.work_order_date,
             c.name AS client_name,
             c.pan_no AS client_pan,
@@ -324,7 +325,7 @@ if ($bill_entry_id) {
                         </div>
                     </div>
                     <div style="width: 30%;">
-                        <div style="text-align:right;">Revised No.</div>
+                        <div style="text-align:right;">Revised No. <?php echo htmlspecialchars($bill_data['revised_work_order_no'] ?? ''); ?></div>
                     </div>
                 </div>
 
